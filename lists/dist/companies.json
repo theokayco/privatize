@@ -1,7 +1,7 @@
 {
   "list_version": "2026-12-14",
   "map_version": "21e95084d135",
-  "updated_at": "2026-12-20T14:51:02Z",
+  "updated_at": "2026-12-20T19:50:12Z",
   "sources": [
     {
       "name": "ShadowWhisperer/BlockLists",
@@ -24,7 +24,7 @@
     },
     {
       "name": "Privatize company map",
-      "url": "https://github.com/privatize/lists",
+      "url": "https://github.com/theokayco/privatize/tree/main/lists",
       "license": "CC BY-SA 4.0",
       "used_for": [
         "companies",

@@ -2,9 +2,9 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
-## Unreleased (0.1.0)
+## 1.0.0
 
-First version, not published yet.
+First release.
 
 - Free and offline, no account: `who`, `scan`, `report` (HTML and CSV), `audit`, `company`, `version`,
   `update-data`, and `watch` with company names and the built-in scam list.

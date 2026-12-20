@@ -1,7 +1,7 @@
 {
   "list_version": "2026-12-14",
   "map_version": "21e95084d135",
-  "updated_at": "2026-12-20T14:51:02Z",
+  "updated_at": "2026-12-20T19:50:12Z",
   "sources": [
     {
       "name": "ShadowWhisperer/BlockLists",
@@ -24,7 +24,7 @@
     },
     {
       "name": "Privatize company map",
-      "url": "https://github.com/privatize/lists",
+      "url": "https://github.com/theokayco/privatize/tree/main/lists",
       "license": "CC BY-SA 4.0",
       "used_for": [
         "companies",
@@ -43,39 +43,39 @@
   },
   "files": {
     "companies.json": {
-      "sha256": "dad58d0ff04bbc59477c29ec019851a0b73d379ee5470ba9810dd22dd005d9a5",
-      "bytes": 32107
+      "sha256": "4a63499980727c4f6d42856cf578513fc4bcbf8d3d71744404fd43f2c67f4392",
+      "bytes": 32127
     },
     "sdks.json": {
-      "sha256": "3a2cb17f9dcf8063e02996b7463991f325415ebdcc96b99b9ca2ed6848653a9f",
-      "bytes": 19121
+      "sha256": "f10b4d1cae9a5ebe2c68e48772c5c0a760ee7fe1d851c4b60b3e45c0dcc98834",
+      "bytes": 19141
     },
     "companies.csv": {
       "sha256": "28530053ae1b0ac7ca08e75fda7e44ab6085b01d6285a67405ca65de055c8600",
       "bytes": 6106
     },
     "snapshot/privatize-snapshot.json.gz": {
-      "sha256": "f1b16020f8c918bb2937e276c0a3dfc1969d819a9f8bb4fcbfa7784c47fb50d9",
-      "bytes": 2514398
+      "sha256": "a7046f1dd0af60450cc82e9627f07c2629a1255b11b001a32a3bf807db4e2f08",
+      "bytes": 2514424
     },
     "lists/data-collectors-exact.txt": {
-      "sha256": "7ba91c779b1837c24eb6c2e7ef181d501481555c48fec404273e9e112c4e017e",
+      "sha256": "62546c9d150bfeb3abc3ac50ce68f413852b247644b79e3ce5d61beb9bffc1fe",
       "bytes": 2867309
     },
     "lists/data-collectors.txt": {
-      "sha256": "8e2aaafedaa357d05bd665230a0a341b074d036f3c0e693f5e67e958529efa63",
+      "sha256": "dc355e976f21692bb8bb10d065daba6d78c0c6730918da8cae4be2066743f3f5",
       "bytes": 600052
     },
     "lists/scam.txt": {
-      "sha256": "bdb0e4699c52521de88a3af5c74bf1578e55e9465c2f350407163b0e8533f343",
+      "sha256": "1a6ad492a8e97377af20d4ff2fdb8df8dbb662eab2dfc80038c0e8b98980ae17",
       "bytes": 595540
     },
     "lists/adult.txt": {
-      "sha256": "80050924690123d464b0f01753efeec0179c1f8df317e09cd85dce1f0c889d0a",
+      "sha256": "ecad15273767375c9276530e7400c34f19e7079466be44ae65e5c6ea3a3a1139",
       "bytes": 3504139
     },
     "lists/gambling.txt": {
-      "sha256": "ad184b9b6c0139f224eba5b2e6c85ec84b612da27961e6369dca1181c9717ac7",
+      "sha256": "3a551ff5cf67408ba28bcae12afdd35302e05acfdc5cd3ff13d0ddfa05c2980d",
       "bytes": 180584
     }
   },

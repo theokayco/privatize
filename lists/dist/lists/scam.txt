@@ -1,6 +1,6 @@
 # Privatize scam list. Each domain and everything under it.
 # list_version: 2026-12-14
-# updated_at: 2026-12-20T14:51:02Z
+# updated_at: 2026-12-20T19:50:12Z
 # source: ShadowWhisperer/BlockLists (Unlicense) https://github.com/ShadowWhisperer/BlockLists
 # license: Unlicense (public domain)
 0-38.com

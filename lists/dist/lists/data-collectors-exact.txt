@@ -1,6 +1,6 @@
 # Privatize data-collectors-exact list. Exact hosts only.
 # list_version: 2026-12-14
-# updated_at: 2026-12-20T14:51:02Z
+# updated_at: 2026-12-20T19:50:12Z
 # source: ShadowWhisperer/BlockLists (Unlicense) https://github.com/ShadowWhisperer/BlockLists
 # source: AdAway default hosts (CC BY 3.0) https://github.com/AdAway/adaway.github.io
 # license: CC BY 3.0 (includes AdAway's hosts)
