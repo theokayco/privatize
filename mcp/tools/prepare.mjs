@@ -1,5 +1,5 @@
 // Copies the lookup code and the offline data from the lists folder into this package, so it stands alone.
-// Run with `npm run prepare`. If the lists folder isn't next to this package (a standalone checkout), the files
+// Run with `npm run sync-lists` (not run on publish: a release ships the committed, signed files). If the lists folder isn't next to this package (a standalone checkout), the files
 // already here are kept. Set PRIVATIZE_LISTS to point at another lists folder.
 import fs from "node:fs";
 import path from "node:path";

@@ -153,7 +153,7 @@ MCP over stdio: newline-delimited JSON-RPC 2.0 on stdin and stdout, logs on stde
 ## Development
 
 ```sh
-npm run prepare       # copy lookup.mjs and the offline snapshot from ../lists (kept if ../lists isn't there)
+npm run sync-lists    # copy lookup.mjs and the offline snapshot from ../lists (kept if ../lists isn't there)
 npm run sync-config   # rewrite lib/hosts.mjs from ../platform.json
 npm test              # offline session over stdio; online and remote tests when a local API runs on :8917
 ```

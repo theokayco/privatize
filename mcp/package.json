@@ -7,7 +7,7 @@
   "files": ["bin/", "lib/", "data/", "LICENSE", "README.md"],
   "mcpName": "io.github.theokayco/privatize",
   "scripts": {
-    "prepare": "node tools/prepare.mjs",
+    "sync-lists": "node tools/prepare.mjs",
     "sync-config": "node tools/sync-config.mjs",
     "test": "node --test test/*.test.mjs"
   },

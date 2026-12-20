@@ -7,7 +7,7 @@
   "exports": { "./audit": "./lib/audit.mjs", "./lookup": "./lib/lookup.mjs" },
   "files": ["bin/", "lib/", "data/", "LICENSE", "README.md"],
   "scripts": {
-    "prepare": "node tools/prepare.mjs",
+    "sync-lists": "node tools/prepare.mjs",
     "sync-config": "node tools/sync-config.mjs",
     "test": "node --test test/*.test.mjs"
   },

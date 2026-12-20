@@ -75,7 +75,7 @@ brew install theokayco/tap/privatize
 ## Development
 
 ```sh
-npm run prepare       # copy lookup.mjs, the snapshot and sdks.json from ../lists (kept if ../lists isn't there)
+npm run sync-lists    # copy lookup.mjs, the snapshot and sdks.json from ../lists (kept if ../lists isn't there)
 npm run sync-config   # rewrite lib/hosts.mjs from ../platform.json
 npm test              # fixture projects: Expo/React Native, iOS Podfile, Android build.gradle, a clean project
 ```
