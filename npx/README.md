@@ -69,8 +69,10 @@ This package is the quick npx edition. The full Privatize CLI (Go, single binary
 `sync` and `watch`:
 
 ```sh
-brew install theokayco/tap/privatize
+go install github.com/theokayco/privatize/cli/cmd/privatize@latest
 ```
+
+Ready-made downloads and Homebrew come with its first release.
 
 ## Development
 

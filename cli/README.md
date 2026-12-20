@@ -12,8 +12,8 @@ One file for macOS, Linux and Windows. No dependencies beyond Go's standard libr
 ## Quick start (under a minute)
 
 ```sh
-# 1. Install (macOS and Linux; Windows: winget install Privatize.CLI)
-brew install theokayco/tap/privatize        # or download install.sh, read it, then: sh install.sh
+# 1. Install (needs Go 1.27 or newer)
+go install github.com/theokayco/privatize/cli/cmd/privatize@latest
 
 # 2. Ask about an address
 privatize who graph.facebook.com
@@ -25,8 +25,8 @@ privatize scan /var/log/pihole/pihole.log
 privatize report /var/log/pihole/pihole.log --html report.html
 ```
 
-> Not published yet: the Homebrew tap, Scoop bucket and winget package are prepared but not released yet.
-> Until then, build from source: `go install github.com/theokayco/privatize/cli/cmd/privatize@latest` or `make build`.
+> Ready-made downloads for macOS, Linux and Windows, and the Homebrew tap, come with the first release. Until then,
+> install with Go as above, or build from this folder with `make build`.
 
 ## What it looks like
 
