@@ -56,10 +56,8 @@ curl -fsSL -o "$tmp/$archive" "$base/$archive" || fail "couldn't download $archi
 curl -fsSL -o "$tmp/checksums.txt" "$base/checksums.txt" || fail "couldn't download checksums.txt."
 
 if command -v cosign >/dev/null 2>&1 &&
-  curl -fsSL -o "$tmp/checksums.txt.sig" "$base/checksums.txt.sig" 2>/dev/null &&
-  curl -fsSL -o "$tmp/checksums.txt.pem" "$base/checksums.txt.pem" 2>/dev/null; then
-  cosign verify-blob \
-    --certificate "$tmp/checksums.txt.pem" --signature "$tmp/checksums.txt.sig" \
+  curl -fsSL -o "$tmp/checksums.txt.sigstore.json" "$base/checksums.txt.sigstore.json" 2>/dev/null; then
+  cosign verify-blob --bundle "$tmp/checksums.txt.sigstore.json" \
     --certificate-identity-regexp '^https://github.com/theokayco/privatize/' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
     "$tmp/checksums.txt" >/dev/null 2>&1 || fail "the signature on checksums.txt doesn't verify. Nothing was installed."

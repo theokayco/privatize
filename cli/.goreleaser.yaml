@@ -63,13 +63,15 @@ sboms:
 
 signs:
   # cosign keyless: signs checksums.txt with a short-lived certificate from Sigstore (runs in CI only).
+  # One Sigstore bundle (signature, certificate and transparency-log proof) in checksums.txt.sigstore.json; cosign 3
+  # writes only this format. Check it with: cosign verify-blob --bundle checksums.txt.sigstore.json
+  #   --certificate-identity-regexp '^https://github.com/theokayco/privatize/' \
+  #   --certificate-oidc-issuer https://token.actions.githubusercontent.com checksums.txt
   - cmd: cosign
-    signature: "${artifact}.sig"
-    certificate: "${artifact}.pem"
+    signature: "${artifact}.sigstore.json"
     args:
       - sign-blob
-      - "--output-certificate=${certificate}"
-      - "--output-signature=${signature}"
+      - "--bundle=${signature}"
       - "${artifact}"
       - "--yes"
     artifacts: checksum
