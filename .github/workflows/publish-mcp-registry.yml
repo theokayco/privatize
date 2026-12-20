@@ -1,0 +1,50 @@
+# Lists the MCP server (mcp/server.json) in the official MCP Registry under io.github.theokayco/privatize.
+# Started by hand only, and each run waits for approval in the "mcp-registry" environment. It signs in with GitHub's
+# own short-lived identity (OIDC): no registry token is stored anywhere. The publisher is the registry's own release,
+# pinned by version and checked against its SHA-256 before it runs.
+name: Publish to the MCP Registry
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: mcp-registry
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PUBLISHER_VERSION: v1.8.41
+      PUBLISHER_SHA256: 19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the publisher and check it
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/mcp-publisher.tar.gz" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "${PUBLISHER_SHA256}  $RUNNER_TEMP/mcp-publisher.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/mcp-publisher.tar.gz" -C "$RUNNER_TEMP" mcp-publisher
+
+      - name: Check the entry matches the npm package
+        working-directory: mcp
+        run: |
+          node -e '
+            const s = require("./server.json"), p = require("./package.json");
+            const pkg = s.packages.find((x) => x.registryType === "npm");
+            if (p.mcpName !== s.name) { console.error(`mcpName ${p.mcpName} != ${s.name}`); process.exit(1); }
+            if (pkg.identifier !== p.name || pkg.version !== p.version) { console.error("server.json package does not match package.json"); process.exit(1); }
+          '
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+
+      - name: Sign in with GitHub OIDC and publish
+        working-directory: mcp
+        run: |
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish server.json
