@@ -1,5 +1,5 @@
-# Ready to build, not published yet. Published as "privatize-api" ("privatize" is taken on PyPI by an unrelated
-# project); the import stays `privatize`. The "Do Not Upload" classifier below comes out when it's published.
+# Published as "privatize-api" ("privatize" is taken on PyPI by an unrelated
+# project); the import stays `privatize`.
 [build-system]
 requires = ["hatchling>=1.27"]   # build-time only; the installed package has no dependencies
 build-backend = "hatchling.build"
@@ -23,7 +23,6 @@ classifiers = [
   "Topic :: Internet",
   "Topic :: Security",
   "Typing :: Typed",
-  "Private :: Do Not Upload",
 ]
 
 [project.urls]

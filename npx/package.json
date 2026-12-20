@@ -16,6 +16,5 @@
   "license": "MIT",
   "author": "The Okay Company",
   "repository": { "type": "git", "url": "git+https://github.com/theokayco/privatize.git", "directory": "npx" },
-  "homepage": "https://developer.privatize.net/docs",
-  "private": true
+  "homepage": "https://developer.privatize.net/docs"
 }

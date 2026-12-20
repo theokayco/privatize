@@ -24,6 +24,5 @@
     "test": "node --test test/client.test.js test/offline.test.js test/vendored.test.js",
     "test:integration": "PRIVATIZE_INTEGRATION=1 node --test test/integration.test.js"
   },
-  "dependencies": {},
-  "private": true
+  "dependencies": {}
 }
