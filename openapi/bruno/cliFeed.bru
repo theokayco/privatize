@@ -1,0 +1,19 @@
+meta {
+  name: Hourly scam feed for Pi-hole and AdGuard Home
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{base}}/v1/cli/feed
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  Hourly scam feed for Pi-hole and AdGuard Home
+}

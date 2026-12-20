@@ -1,0 +1,84 @@
+name: New company
+description: Add a company that collects data about people (or a service people rely on) to the company map.
+title: "New company: "
+labels: ["company-report", "data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One company per report, please. A maintainer reads it; once labelled **accepted**, a bot opens a pull request.
+  - type: input
+    id: name
+    attributes:
+      label: Company name
+      description: The name the company uses for itself.
+      placeholder: Example Metrics
+    validations:
+      required: true
+  - type: input
+    id: id
+    attributes:
+      label: Company id
+      description: Optional. Lower-case words joined by `-`. Left empty, we make one from the name.
+      placeholder: example-metrics
+  - type: input
+    id: parent
+    attributes:
+      label: Parent company
+      description: Optional. Only if a link below shows it (for example an acquisition announcement).
+  - type: dropdown
+    id: role
+    attributes:
+      label: Kind of service
+      description: What the company's code or servers do. This describes the kind of service, not a finding about the company.
+      options:
+        - Social network (social)
+        - Ad network (ads)
+        - Ad auction (exchange)
+        - Data broker (broker)
+        - Location data broker (location)
+        - Ad tracking (attribution)
+        - App analytics (analytics)
+        - Screen recording (replay)
+        - Notifications (messaging)
+        - Audience measurement (measurement)
+        - Crash reporting (crash)
+        - Service (service)
+        - Data collector, other (other)
+    validations:
+      required: true
+  - type: dropdown
+    id: collects
+    attributes:
+      label: Data collector?
+      options:
+        - "Yes: it collects data about people"
+        - "No: it's a service people rely on (payments, maps, sign-in)"
+    validations:
+      required: true
+  - type: textarea
+    id: domains
+    attributes:
+      label: Domains
+      description: One per line. Each domain covers the names under it.
+      placeholder: |
+        example-metrics.com
+        events.example-metrics.io
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence links
+      description: One or more https links that show this company runs these domains.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the company map and this company isn't in it yet
+          required: true
+        - label: I'm not guessing who owns these domains
+          required: true

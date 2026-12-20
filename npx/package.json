@@ -1,0 +1,21 @@
+{
+  "name": "@privatize/cli",
+  "version": "1.0.0",
+  "description": "Name the data collectors in your project: tracking SDKs and their addresses, offline. npx @privatize/cli audit.",
+  "type": "module",
+  "bin": { "privatize": "bin/privatize.mjs" },
+  "exports": { "./audit": "./lib/audit.mjs", "./lookup": "./lib/lookup.mjs" },
+  "files": ["bin/", "lib/", "data/", "LICENSE", "README.md"],
+  "scripts": {
+    "prepare": "node tools/prepare.mjs",
+    "sync-config": "node tools/sync-config.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "keywords": ["privacy", "data collectors", "sdk", "audit", "app privacy label", "data safety"],
+  "license": "MIT",
+  "author": "The Okay Company",
+  "repository": { "type": "git", "url": "git+https://github.com/theokayco/privatize.git", "directory": "npx" },
+  "homepage": "https://developer.privatize.net/docs",
+  "private": true
+}

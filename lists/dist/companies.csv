@@ -1,0 +1,90 @@
+id,name,parent,role,risk,data_collector,domains
+adjust,Adjust,AppLovin,Ad tracking,medium,true,adjust.com adjust.io
+adobe,Adobe,,App analytics,medium,true,2o7.net demdex.net omtrdc.net
+airship,Airship,,Notifications,medium,true,urbanairship.com
+amazon-ads,Amazon Ads,,Ad network,high,true,amazon-adsystem.com
+amplitude,Amplitude,,App analytics,medium,true,amplitude.com
+apple,Apple,,Usage reports,low,true,api-adservices.apple.com books-analytics-events.apple.com iadsdk.apple.com metrics.apple.com metrics.icloud.com news-events.apple.com pancake.apple.com securemetrics.apple.com stocks-analytics-events.apple.com supportmetrics.apple.com weather-analytics-events.apple.com xp.apple.com
+apple-location-services,Apple Location Services,,Location lookups,low,true,ls-apple.com
+applovin,AppLovin,,Ad network,high,true,applovin.com applvn.com
+appsflyer,AppsFlyer,,Ad tracking,medium,true,appsflyer.com appsflyersdk.com
+branch,Branch,,Ad tracking,medium,true,branch.io
+braze,Braze,,Notifications,medium,true,appboy.com braze.com
+bugsnag,Bugsnag,,Crash reporting,low,true,bugsnag.com
+chartboost,Chartboost,,Ad network,high,true,chartboost.com
+cloudflare-insights,Cloudflare Insights,,App analytics,medium,true,cloudflareinsights.com
+comscore,Comscore,,Audience measurement,medium,true,scorecardresearch.com
+criteo,Criteo,,Ad network,high,true,criteo.com criteo.net
+cuebiq,Cuebiq,,Location data broker,high,true,cuebiq.com
+datadog,Datadog,,Crash reporting,low,true,browser-intake-ap1-datadoghq.com browser-intake-datadoghq.com browser-intake-datadoghq.eu browser-intake-us3-datadoghq.com browser-intake-us5-datadoghq.com datadoghq.com datadoghq.eu
+elastic-cloud,Elastic Cloud,,Service,,false,found.io
+factual,Factual,,Location data broker,high,true,factual.com
+flurry,Flurry,,App analytics,medium,true,flurry.com
+fog-data-science,Fog Data Science,,Location data broker,high,true,fogdatascience.com
+fullstory,FullStory,,Screen recording,high,true,fullstory.com
+godaddy,GoDaddy,,Service,,false,godaddy.com
+google-ads,Google Ads,Google,Ad network,high,true,2mdn.net adservice.google.com doubleclick.net googleadservices.com googlesyndication.com googletagservices.com
+google-analytics,Google Analytics,Google,App analytics,medium,true,app-measurement.com crashlytics.com firebaselogging-pa.googleapis.com google-analytics.com googletagmanager.com
+gravy-analytics,Gravy Analytics,,Location data broker,high,true,gravyanalytics.com venntel.com
+heap,Heap,,App analytics,medium,true,heapanalytics.com
+hotjar,Hotjar,,Screen recording,high,true,hotjar.com
+hubspot,HubSpot,,Notifications,medium,true,hubspot.com
+huq,Huq,,Location data broker,high,true,huq.io
+index-exchange,Index Exchange,,Ad auction,high,true,casalemedia.com
+inmarket,InMarket,,Location data broker,high,true,inmarket.com
+inmobi,InMobi,,Ad network,high,true,inmobi.com
+intercom,Intercom,,Notifications,medium,true,intercom.io
+ironsource,ironSource,Unity,Ad network,high,true,ironsrc.mobi supersonicads.com
+klaviyo,Klaviyo,,Notifications,medium,true,klaviyo.com
+kochava,Kochava,,Ad tracking,medium,true,kochava.com
+launchdarkly,LaunchDarkly,,Service,,false,launchdarkly.com
+leanplum,Leanplum,,Notifications,medium,true,leanplum.com
+linkedin,LinkedIn,,Social network,high,true,ads.linkedin.com
+liveramp,LiveRamp,,Data broker,high,true,rlcdn.com
+magnite,Magnite,,Ad auction,high,true,rubiconproject.com
+meta,Meta,,Social network,high,true,an.facebook.com facebook.net graph.facebook.com graph.instagram.com
+microsoft,Microsoft,,Ad network,high,true,bat.bing.com clarity.ms
+mixpanel,Mixpanel,,App analytics,medium,true,mixpanel.com
+mobilewalla,Mobilewalla,,Location data broker,high,true,mobilewalla.com
+mopub,MoPub,AppLovin,Ad network,high,true,mopub.com
+mparticle,mParticle,,App analytics,medium,true,mparticle.com
+new-relic,New Relic,,Crash reporting,low,true,nr-data.net
+nielsen,Nielsen,,Audience measurement,medium,true,imrworldwide.com
+onesignal,OneSignal,,Notifications,medium,true,onesignal.com
+onetrust,OneTrust,,Service,,false,cookielaw.org onetrust.com
+openx,OpenX,,Ad auction,high,true,openx.net
+optimizely,Optimizely,,App analytics,medium,true,optimizely.com
+oracle,Oracle,,Ad network,high,true,bluekai.com moatads.com
+outbrain,Outbrain,,Ad network,high,true,outbrain.com
+paypal,PayPal,,Service,,false,paypal.com
+pendo,Pendo,,App analytics,medium,true,pendo.io
+pinterest,Pinterest,,Social network,high,true,ct.pinterest.com
+placed,Placed,,Location data broker,high,true,placed.com
+posthog,PostHog,,App analytics,medium,true,posthog.com
+predicio,Predicio,,Location data broker,high,true,predicio.fr
+pubmatic,PubMatic,,Ad auction,high,true,pubmatic.com
+quantcast,Quantcast,,Data broker,high,true,quantserve.com
+safegraph,SafeGraph,,Location data broker,high,true,safegraph.com
+segment,Segment,,App analytics,medium,true,segment.com segment.io
+sentry,Sentry,,Crash reporting,low,true,sentry.io
+shopify,Shopify,,Service,,false,shopify.com
+sift,Sift,,Service,,false,siftscience.com
+singular,Singular,,Ad tracking,medium,true,singular.net
+smaato,Smaato,,Ad network,high,true,smaato.net
+snap,Snap,,Social network,high,true,sc-analytics.appspot.com tr.snapchat.com
+statsig,Statsig,,App analytics,medium,true,statsig.com
+stripe,Stripe,,Service,,false,stripe.com
+taboola,Taboola,,Ad network,high,true,taboola.com
+tamoco,Tamoco,,Location data broker,high,true,tamoco.com
+the-trade-desk,The Trade Desk,,Ad auction,high,true,adsrvr.org
+tiktok,TikTok,ByteDance,Social network,high,true,ads-api.tiktok.com ads.tiktok.com analytics.tiktok.com byteoversea.com
+unacast,Unacast,,Location data broker,high,true,unacast.com
+unity-ads,Unity Ads,,Ad network,high,true,unityads.unity3d.com
+veraset,Veraset,,Location data broker,high,true,veraset.com
+vungle,Vungle,Liftoff,Ad network,high,true,vungle.com
+x,X,,Social network,high,true,ads-api.twitter.com ads-twitter.com analytics.twitter.com
+x-mode-outlogic,X-Mode (Outlogic),,Location data broker,high,true,outlogic.io xmode.io
+xandr,Xandr,Microsoft,Ad auction,high,true,adnxs.com
+yahoo,Yahoo,,Service,,false,yahoo.com
+yandex,Yandex,,App analytics,medium,true,mc.yandex.ru
+zendesk,Zendesk,,Service,,false,zendesk.com

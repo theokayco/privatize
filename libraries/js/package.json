@@ -1,0 +1,29 @@
+{
+  "name": "@privatize/api",
+  "version": "0.1.0",
+  "description": "Privatize API client: name the companies behind an address, check links privately, read company profiles. No dependencies.",
+  "license": "MIT",
+  "author": "The Okay Company",
+  "homepage": "https://github.com/theokayco/privatize/tree/main/libraries/js",
+  "repository": { "type": "git", "url": "git+https://github.com/theokayco/privatize.git", "directory": "libraries/js" },
+  "bugs": { "url": "https://github.com/theokayco/privatize/issues" },
+  "keywords": ["privacy", "data collectors", "tracking requests", "domain lookup", "link check", "privatize"],
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./offline": { "types": "./src/offline.d.ts", "default": "./src/offline.js" },
+    "./lookup": "./src/lookup.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": ["src", "README.md", "LICENSE"],
+  "sideEffects": false,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/client.test.js test/offline.test.js test/vendored.test.js",
+    "test:integration": "PRIVATIZE_INTEGRATION=1 node --test test/integration.test.js"
+  },
+  "dependencies": {},
+  "private": true
+}

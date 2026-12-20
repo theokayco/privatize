@@ -1,0 +1,5 @@
+[packages]
+amplitude-analytics = "*"
+flask = "*"
+[dev-packages]
+pytest = "*"

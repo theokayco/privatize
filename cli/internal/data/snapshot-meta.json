@@ -1,0 +1,46 @@
+{
+  "companies": 89,
+  "format": 1,
+  "license": "Data: CC BY-SA 4.0 (company map) and CC BY 3.0 (lists). See LICENSE-DATA.md.",
+  "list_sizes": {
+    "adult": 216884,
+    "data-collectors": 40244,
+    "data-collectors-exact": 127044,
+    "gambling": 9677,
+    "scam": 33252
+  },
+  "list_version": "2026-12-14",
+  "map_version": "21e95084d135",
+  "sdks": 35,
+  "sources": [
+    {
+      "name": "ShadowWhisperer/BlockLists",
+      "url": "https://github.com/ShadowWhisperer/BlockLists",
+      "license": "Unlicense",
+      "used_for": [
+        "data_collectors",
+        "scam",
+        "adult",
+        "gambling"
+      ]
+    },
+    {
+      "name": "AdAway default hosts",
+      "url": "https://github.com/AdAway/adaway.github.io",
+      "license": "CC BY 3.0",
+      "used_for": [
+        "data_collectors"
+      ]
+    },
+    {
+      "name": "Privatize company map",
+      "url": "https://github.com/privatize/lists",
+      "license": "CC BY-SA 4.0",
+      "used_for": [
+        "companies",
+        "sdks"
+      ]
+    }
+  ],
+  "updated_at": "2026-12-20T14:51:02Z"
+}

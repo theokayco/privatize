@@ -1,0 +1,7 @@
+[versions]
+applovin = "13.0.1"
+[libraries]
+applovin = { module = "com.applovin:applovin-sdk", version.ref = "applovin" }
+onesignal = { group = "com.onesignal", name = "OneSignal", version = "5.1.0" }
+kochava = "com.kochava.tracker:tracker:5.4.0"
+coil = { module = "io.coil-kt:coil", version = "2.7.0" }

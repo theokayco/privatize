@@ -1,0 +1,1411 @@
+{
+  "list_version": "2026-12-14",
+  "map_version": "21e95084d135",
+  "updated_at": "2026-12-20T14:51:02Z",
+  "sources": [
+    {
+      "name": "ShadowWhisperer/BlockLists",
+      "url": "https://github.com/ShadowWhisperer/BlockLists",
+      "license": "Unlicense",
+      "used_for": [
+        "data_collectors",
+        "scam",
+        "adult",
+        "gambling"
+      ]
+    },
+    {
+      "name": "AdAway default hosts",
+      "url": "https://github.com/AdAway/adaway.github.io",
+      "license": "CC BY 3.0",
+      "used_for": [
+        "data_collectors"
+      ]
+    },
+    {
+      "name": "Privatize company map",
+      "url": "https://github.com/privatize/lists",
+      "license": "CC BY-SA 4.0",
+      "used_for": [
+        "companies",
+        "sdks"
+      ]
+    }
+  ],
+  "license": "CC BY-SA 4.0",
+  "roles": {
+    "social": {
+      "label": "Social network",
+      "risk": "high",
+      "gist": "Links activity to your account",
+      "does": "Can link what you do in other apps and sites to your account with it, and use that to pick ads for you.",
+      "collects": [
+        "Your advertising ID, if you allowed tracking",
+        "IP address and approximate location",
+        "Device model and system version",
+        "What you did in the app: sign-ups, purchases, screens",
+        "Matched to your account when you're signed in"
+      ]
+    },
+    "ads": {
+      "label": "Ad network",
+      "risk": "high",
+      "gist": "Ad ID, location, ads you see",
+      "does": "Chooses and serves the ads you see, and measures whether you looked or tapped.",
+      "collects": [
+        "Your advertising ID, if you allowed tracking",
+        "IP address and approximate location",
+        "Device model, system version and language",
+        "Which app or site you're using",
+        "The ads you saw and tapped"
+      ]
+    },
+    "exchange": {
+      "label": "Ad auction",
+      "risk": "high",
+      "gist": "Shares your details with advertisers",
+      "does": "Holds an instant auction for each ad you're shown. Details about you can go out to every advertiser that bids.",
+      "collects": [
+        "Your advertising ID, if you allowed tracking",
+        "IP address and approximate location",
+        "Device details",
+        "Which app or site you're using",
+        "Shared with the bidders in each auction"
+      ]
+    },
+    "broker": {
+      "label": "Data broker",
+      "risk": "high",
+      "gist": "Builds profiles across apps",
+      "does": "Works out which phones, emails and accounts are yours, builds a profile of you, and sells access to it.",
+      "collects": [
+        "Codes that identify your phone",
+        "IP address",
+        "Activity across apps and sites",
+        "Matched with other information about you"
+      ]
+    },
+    "location": {
+      "label": "Location data broker",
+      "risk": "high",
+      "gist": "Places you go and how long",
+      "does": "Gathers location from apps that include its code, or buys it from them, and sells it on to advertisers and others. The US FTC has acted against several companies like this for selling sensitive locations.",
+      "collects": [
+        "Precise location, when the app has permission",
+        "Places you visit and how long you stay",
+        "Your advertising ID, if you allowed tracking",
+        "Sold or shared with other companies"
+      ]
+    },
+    "attribution": {
+      "label": "Ad tracking",
+      "risk": "medium",
+      "gist": "Installs and purchases",
+      "does": "Tells advertisers which ad made you install an app or buy something.",
+      "collects": [
+        "Your advertising ID, if you allowed tracking",
+        "IP address",
+        "Device model and system version",
+        "Installs, sign-ups and purchases",
+        "Which ad you saw or tapped first"
+      ]
+    },
+    "analytics": {
+      "label": "App analytics",
+      "risk": "medium",
+      "gist": "Screens, taps and usage",
+      "does": "Records what you do inside the app or site for the people who made it.",
+      "collects": [
+        "Screens you view and buttons you tap",
+        "How long and how often you use it",
+        "Device model and system version",
+        "Approximate location from your IP address",
+        "An ID that follows you each time you come back"
+      ]
+    },
+    "replay": {
+      "label": "Screen recording",
+      "risk": "high",
+      "gist": "Taps, scrolls and typing",
+      "does": "Records what you do in the app or site so its makers can play it back like a video.",
+      "collects": [
+        "Taps, scrolls and screens",
+        "Text you type, unless the app hides it",
+        "Device details",
+        "Approximate location"
+      ]
+    },
+    "messaging": {
+      "label": "Notifications",
+      "risk": "medium",
+      "gist": "What you do in the app",
+      "does": "Sends you notifications, emails and messages based on what you do in the app.",
+      "collects": [
+        "A code for sending you push notifications",
+        "Activity in the app",
+        "Device details and approximate location",
+        "Email or phone number, if the app shares them"
+      ]
+    },
+    "measurement": {
+      "label": "Audience measurement",
+      "risk": "medium",
+      "gist": "What you watch and read",
+      "does": "Counts who watches, reads and listens, for TV and website ratings and for advertisers.",
+      "collects": [
+        "What you watch, read or listen to",
+        "Device details",
+        "IP address and approximate location"
+      ]
+    },
+    "crash": {
+      "label": "Crash reporting",
+      "risk": "low",
+      "gist": "Crash reports and device details",
+      "does": "Reports crashes and slowdowns to the app's developer. Usually the most harmless kind.",
+      "collects": [
+        "Crash reports and app version",
+        "Device model and system version",
+        "Sometimes your IP address"
+      ]
+    },
+    "apple": {
+      "label": "Usage reports",
+      "risk": "low",
+      "gist": "Usage and ad reporting",
+      "does": "Apple's own reports about how you use your device: ones you chose to share, and what you do in Apple's apps and ads. Blocking it doesn't affect iCloud or software updates.",
+      "collects": [
+        "Usage reports, if you chose to share them",
+        "Interactions with Apple's own ads and the App Store"
+      ]
+    },
+    "applelocation": {
+      "label": "Location lookups",
+      "risk": "low",
+      "gist": "Nearby Wi-Fi and cell towers",
+      "does": "Apple's Location Services. Your device sends the Wi-Fi networks and cell towers around it to Apple to find where it is faster than GPS alone.",
+      "collects": [
+        "Nearby Wi-Fi networks and cell towers",
+        "Approximate location",
+        "Device model and system version"
+      ]
+    },
+    "scam": {
+      "label": "Malware or scam site",
+      "risk": "high",
+      "gist": "On a public scam list",
+      "does": "On a public list of scam and harmful sites. Lists like this can be wrong.",
+      "collects": [
+        "Such sites may try to steal passwords or payment details",
+        "Or install unwanted software"
+      ]
+    },
+    "service": {
+      "label": "Service",
+      "risk": null,
+      "gist": "Not a data collector",
+      "does": "A service many apps and sites use, such as payments, shops or support. Named so you know who it is; not a data collector.",
+      "collects": []
+    },
+    "other": {
+      "label": "Data collector",
+      "risk": null,
+      "gist": "Device details and activity",
+      "does": "On public lists of ad and data collecting services. Privatize doesn't have its own description of it yet, so it isn't rated.",
+      "collects": [
+        "Device details",
+        "IP address and approximate location",
+        "Activity in the app or site"
+      ]
+    }
+  },
+  "companies": [
+    {
+      "id": "adjust",
+      "name": "Adjust",
+      "parent": "AppLovin",
+      "role": "attribution",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "adjust.com",
+        "adjust.io"
+      ],
+      "sdks": [
+        "adjust"
+      ]
+    },
+    {
+      "id": "adobe",
+      "name": "Adobe",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "2o7.net",
+        "demdex.net",
+        "omtrdc.net"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "airship",
+      "name": "Airship",
+      "parent": null,
+      "role": "messaging",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "urbanairship.com"
+      ],
+      "sdks": [
+        "airship"
+      ]
+    },
+    {
+      "id": "amazon-ads",
+      "name": "Amazon Ads",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "amazon-adsystem.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "amplitude",
+      "name": "Amplitude",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "amplitude.com"
+      ],
+      "sdks": [
+        "amplitude"
+      ]
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "parent": null,
+      "role": "apple",
+      "data_collector": true,
+      "list_category": "apple-telemetry",
+      "domains": [
+        "api-adservices.apple.com",
+        "books-analytics-events.apple.com",
+        "iadsdk.apple.com",
+        "metrics.apple.com",
+        "metrics.icloud.com",
+        "news-events.apple.com",
+        "pancake.apple.com",
+        "securemetrics.apple.com",
+        "stocks-analytics-events.apple.com",
+        "supportmetrics.apple.com",
+        "weather-analytics-events.apple.com",
+        "xp.apple.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "apple-location-services",
+      "name": "Apple Location Services",
+      "parent": null,
+      "role": "applelocation",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "ls-apple.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "applovin",
+      "name": "AppLovin",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "applovin.com",
+        "applvn.com"
+      ],
+      "sdks": [
+        "applovin"
+      ]
+    },
+    {
+      "id": "appsflyer",
+      "name": "AppsFlyer",
+      "parent": null,
+      "role": "attribution",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "appsflyer.com",
+        "appsflyersdk.com"
+      ],
+      "sdks": [
+        "appsflyer"
+      ]
+    },
+    {
+      "id": "branch",
+      "name": "Branch",
+      "parent": null,
+      "role": "attribution",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "branch.io"
+      ],
+      "sdks": [
+        "branch"
+      ]
+    },
+    {
+      "id": "braze",
+      "name": "Braze",
+      "parent": null,
+      "role": "messaging",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "appboy.com",
+        "braze.com"
+      ],
+      "sdks": [
+        "braze"
+      ]
+    },
+    {
+      "id": "bugsnag",
+      "name": "Bugsnag",
+      "parent": null,
+      "role": "crash",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "bugsnag.com"
+      ],
+      "sdks": [
+        "bugsnag"
+      ]
+    },
+    {
+      "id": "chartboost",
+      "name": "Chartboost",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "chartboost.com"
+      ],
+      "sdks": [
+        "chartboost"
+      ]
+    },
+    {
+      "id": "cloudflare-insights",
+      "name": "Cloudflare Insights",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "cloudflareinsights.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "comscore",
+      "name": "Comscore",
+      "parent": null,
+      "role": "measurement",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "scorecardresearch.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "criteo",
+      "name": "Criteo",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "criteo.com",
+        "criteo.net"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "cuebiq",
+      "name": "Cuebiq",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "cuebiq.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "datadog",
+      "name": "Datadog",
+      "parent": null,
+      "role": "crash",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "browser-intake-ap1-datadoghq.com",
+        "browser-intake-datadoghq.com",
+        "browser-intake-datadoghq.eu",
+        "browser-intake-us3-datadoghq.com",
+        "browser-intake-us5-datadoghq.com",
+        "datadoghq.com",
+        "datadoghq.eu"
+      ],
+      "sdks": [
+        "datadog-rum"
+      ]
+    },
+    {
+      "id": "elastic-cloud",
+      "name": "Elastic Cloud",
+      "parent": null,
+      "role": "service",
+      "data_collector": false,
+      "list_category": "service",
+      "domains": [
+        "found.io"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "factual",
+      "name": "Factual",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "factual.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "flurry",
+      "name": "Flurry",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "flurry.com"
+      ],
+      "sdks": [
+        "flurry"
+      ]
+    },
+    {
+      "id": "fog-data-science",
+      "name": "Fog Data Science",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "fogdatascience.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "fullstory",
+      "name": "FullStory",
+      "parent": null,
+      "role": "replay",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "fullstory.com"
+      ],
+      "sdks": [
+        "fullstory"
+      ]
+    },
+    {
+      "id": "godaddy",
+      "name": "GoDaddy",
+      "parent": null,
+      "role": "service",
+      "data_collector": false,
+      "list_category": "service",
+      "domains": [
+        "godaddy.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "google-ads",
+      "name": "Google Ads",
+      "parent": "Google",
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "2mdn.net",
+        "adservice.google.com",
+        "doubleclick.net",
+        "googleadservices.com",
+        "googlesyndication.com",
+        "googletagservices.com"
+      ],
+      "sdks": [
+        "google-mobile-ads"
+      ]
+    },
+    {
+      "id": "google-analytics",
+      "name": "Google Analytics",
+      "parent": "Google",
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "app-measurement.com",
+        "crashlytics.com",
+        "firebaselogging-pa.googleapis.com",
+        "google-analytics.com",
+        "googletagmanager.com"
+      ],
+      "sdks": [
+        "firebase-analytics"
+      ]
+    },
+    {
+      "id": "gravy-analytics",
+      "name": "Gravy Analytics",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "gravyanalytics.com",
+        "venntel.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "heap",
+      "name": "Heap",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "heapanalytics.com"
+      ],
+      "sdks": [
+        "heap"
+      ]
+    },
+    {
+      "id": "hotjar",
+      "name": "Hotjar",
+      "parent": null,
+      "role": "replay",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "hotjar.com"
+      ],
+      "sdks": [
+        "hotjar"
+      ]
+    },
+    {
+      "id": "hubspot",
+      "name": "HubSpot",
+      "parent": null,
+      "role": "messaging",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "hubspot.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "huq",
+      "name": "Huq",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "huq.io"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "index-exchange",
+      "name": "Index Exchange",
+      "parent": null,
+      "role": "exchange",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "casalemedia.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "inmarket",
+      "name": "InMarket",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "inmarket.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "inmobi",
+      "name": "InMobi",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "inmobi.com"
+      ],
+      "sdks": [
+        "inmobi"
+      ]
+    },
+    {
+      "id": "intercom",
+      "name": "Intercom",
+      "parent": null,
+      "role": "messaging",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "intercom.io"
+      ],
+      "sdks": [
+        "intercom"
+      ]
+    },
+    {
+      "id": "ironsource",
+      "name": "ironSource",
+      "parent": "Unity",
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "ironsrc.mobi",
+        "supersonicads.com"
+      ],
+      "sdks": [
+        "ironsource"
+      ]
+    },
+    {
+      "id": "klaviyo",
+      "name": "Klaviyo",
+      "parent": null,
+      "role": "messaging",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "klaviyo.com"
+      ],
+      "sdks": [
+        "klaviyo"
+      ]
+    },
+    {
+      "id": "kochava",
+      "name": "Kochava",
+      "parent": null,
+      "role": "attribution",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "kochava.com"
+      ],
+      "sdks": [
+        "kochava"
+      ]
+    },
+    {
+      "id": "launchdarkly",
+      "name": "LaunchDarkly",
+      "parent": null,
+      "role": "service",
+      "data_collector": false,
+      "list_category": "service",
+      "domains": [
+        "launchdarkly.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "leanplum",
+      "name": "Leanplum",
+      "parent": null,
+      "role": "messaging",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "leanplum.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "linkedin",
+      "name": "LinkedIn",
+      "parent": null,
+      "role": "social",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "ads.linkedin.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "liveramp",
+      "name": "LiveRamp",
+      "parent": null,
+      "role": "broker",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "rlcdn.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "magnite",
+      "name": "Magnite",
+      "parent": null,
+      "role": "exchange",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "rubiconproject.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "meta",
+      "name": "Meta",
+      "parent": null,
+      "role": "social",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "an.facebook.com",
+        "facebook.net",
+        "graph.facebook.com",
+        "graph.instagram.com"
+      ],
+      "sdks": [
+        "meta-sdk"
+      ]
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "bat.bing.com",
+        "clarity.ms"
+      ],
+      "sdks": [
+        "microsoft-clarity"
+      ]
+    },
+    {
+      "id": "mixpanel",
+      "name": "Mixpanel",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "mixpanel.com"
+      ],
+      "sdks": [
+        "mixpanel"
+      ]
+    },
+    {
+      "id": "mobilewalla",
+      "name": "Mobilewalla",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "mobilewalla.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "mopub",
+      "name": "MoPub",
+      "parent": "AppLovin",
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "mopub.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "mparticle",
+      "name": "mParticle",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "mparticle.com"
+      ],
+      "sdks": [
+        "mparticle"
+      ]
+    },
+    {
+      "id": "new-relic",
+      "name": "New Relic",
+      "parent": null,
+      "role": "crash",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "nr-data.net"
+      ],
+      "sdks": [
+        "new-relic"
+      ]
+    },
+    {
+      "id": "nielsen",
+      "name": "Nielsen",
+      "parent": null,
+      "role": "measurement",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "imrworldwide.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "onesignal",
+      "name": "OneSignal",
+      "parent": null,
+      "role": "messaging",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "onesignal.com"
+      ],
+      "sdks": [
+        "onesignal"
+      ]
+    },
+    {
+      "id": "onetrust",
+      "name": "OneTrust",
+      "parent": null,
+      "role": "service",
+      "data_collector": false,
+      "list_category": "service",
+      "domains": [
+        "cookielaw.org",
+        "onetrust.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "openx",
+      "name": "OpenX",
+      "parent": null,
+      "role": "exchange",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "openx.net"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "optimizely",
+      "name": "Optimizely",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "optimizely.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "oracle",
+      "name": "Oracle",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "bluekai.com",
+        "moatads.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "outbrain",
+      "name": "Outbrain",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "outbrain.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "parent": null,
+      "role": "service",
+      "data_collector": false,
+      "list_category": "service",
+      "domains": [
+        "paypal.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "pendo",
+      "name": "Pendo",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "pendo.io"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "pinterest",
+      "name": "Pinterest",
+      "parent": null,
+      "role": "social",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "ct.pinterest.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "placed",
+      "name": "Placed",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "placed.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "posthog",
+      "name": "PostHog",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "posthog.com"
+      ],
+      "sdks": [
+        "posthog"
+      ]
+    },
+    {
+      "id": "predicio",
+      "name": "Predicio",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "predicio.fr"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "pubmatic",
+      "name": "PubMatic",
+      "parent": null,
+      "role": "exchange",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "pubmatic.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "quantcast",
+      "name": "Quantcast",
+      "parent": null,
+      "role": "broker",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "quantserve.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "safegraph",
+      "name": "SafeGraph",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "safegraph.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "segment",
+      "name": "Segment",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "segment.com",
+        "segment.io"
+      ],
+      "sdks": [
+        "segment"
+      ]
+    },
+    {
+      "id": "sentry",
+      "name": "Sentry",
+      "parent": null,
+      "role": "crash",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "sentry.io"
+      ],
+      "sdks": [
+        "sentry"
+      ]
+    },
+    {
+      "id": "shopify",
+      "name": "Shopify",
+      "parent": null,
+      "role": "service",
+      "data_collector": false,
+      "list_category": "service",
+      "domains": [
+        "shopify.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "sift",
+      "name": "Sift",
+      "parent": null,
+      "role": "service",
+      "data_collector": false,
+      "list_category": "service",
+      "domains": [
+        "siftscience.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "singular",
+      "name": "Singular",
+      "parent": null,
+      "role": "attribution",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "singular.net"
+      ],
+      "sdks": [
+        "singular"
+      ]
+    },
+    {
+      "id": "smaato",
+      "name": "Smaato",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "smaato.net"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "snap",
+      "name": "Snap",
+      "parent": null,
+      "role": "social",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "sc-analytics.appspot.com",
+        "tr.snapchat.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "statsig",
+      "name": "Statsig",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "statsig.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "parent": null,
+      "role": "service",
+      "data_collector": false,
+      "list_category": "service",
+      "domains": [
+        "stripe.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "taboola",
+      "name": "Taboola",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "taboola.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "tamoco",
+      "name": "Tamoco",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "tamoco.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "the-trade-desk",
+      "name": "The Trade Desk",
+      "parent": null,
+      "role": "exchange",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "adsrvr.org"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "tiktok",
+      "name": "TikTok",
+      "parent": "ByteDance",
+      "role": "social",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "ads-api.tiktok.com",
+        "ads.tiktok.com",
+        "analytics.tiktok.com",
+        "byteoversea.com"
+      ],
+      "sdks": [
+        "tiktok-business"
+      ]
+    },
+    {
+      "id": "unacast",
+      "name": "Unacast",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "unacast.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "unity-ads",
+      "name": "Unity Ads",
+      "parent": null,
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "unityads.unity3d.com"
+      ],
+      "sdks": [
+        "unity-ads"
+      ]
+    },
+    {
+      "id": "veraset",
+      "name": "Veraset",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "veraset.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "vungle",
+      "name": "Vungle",
+      "parent": "Liftoff",
+      "role": "ads",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "vungle.com"
+      ],
+      "sdks": [
+        "vungle"
+      ]
+    },
+    {
+      "id": "x",
+      "name": "X",
+      "parent": null,
+      "role": "social",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "ads-api.twitter.com",
+        "ads-twitter.com",
+        "analytics.twitter.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "x-mode-outlogic",
+      "name": "X-Mode (Outlogic)",
+      "parent": null,
+      "role": "location",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "outlogic.io",
+        "xmode.io"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "xandr",
+      "name": "Xandr",
+      "parent": "Microsoft",
+      "role": "exchange",
+      "data_collector": true,
+      "list_category": "advertising",
+      "domains": [
+        "adnxs.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "yahoo",
+      "name": "Yahoo",
+      "parent": null,
+      "role": "service",
+      "data_collector": false,
+      "list_category": "service",
+      "domains": [
+        "yahoo.com"
+      ],
+      "sdks": []
+    },
+    {
+      "id": "yandex",
+      "name": "Yandex",
+      "parent": null,
+      "role": "analytics",
+      "data_collector": true,
+      "list_category": "analytics",
+      "domains": [
+        "mc.yandex.ru"
+      ],
+      "sdks": [
+        "appmetrica"
+      ]
+    },
+    {
+      "id": "zendesk",
+      "name": "Zendesk",
+      "parent": null,
+      "role": "service",
+      "data_collector": false,
+      "list_category": "service",
+      "domains": [
+        "zendesk.com"
+      ],
+      "sdks": []
+    }
+  ]
+}

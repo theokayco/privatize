@@ -1,0 +1,141 @@
+# GoReleaser config for the Privatize CLI (https://goreleaser.com, config version 2).
+#
+# Nothing here publishes yet: the GitHub release is a draft and every package manager entry
+# has skip_upload: true. To try it locally without publishing anything:
+#
+#   goreleaser release --snapshot --clean --skip=publish,sign
+#
+# Maintainer steps before the first real release (see README "Releasing"):
+#   1. Create github.com/theokayco/privatize (monorepo, cli/ inside), and the theokayco/homebrew-tap and
+#      theokayco/scoop-bucket repositories; fork microsoft/winget-pkgs for the winget manifest.
+#   2. Signing: cosign keyless (GitHub OIDC in CI, no key to store). Turn on by running in GitHub Actions with
+#      `id-token: write`; locally it opens a browser sign-in, so CI is the place for it.
+#   3. macOS notarization: needs the Apple Developer ID Application certificate (The Okay Company) and an App
+#      Store Connect API key in CI secrets: MACOS_SIGN_P12, MACOS_SIGN_PASSWORD, MACOS_NOTARY_KEY,
+#      MACOS_NOTARY_KEY_ID, MACOS_NOTARY_ISSUER_ID. Until then the notarize block stays disabled.
+#   4. Flip skip_upload to false (or "auto") for brews, scoops and winget, and release.draft to false.
+version: 2
+
+project_name: privatize
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: privatize
+    main: ./cmd/privatize
+    binary: privatize
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X github.com/theokayco/privatize/cli/internal/cli.Version={{ .Version }}
+      - -X github.com/theokayco/privatize/cli/internal/cli.Commit={{ .ShortCommit }}
+      - -X github.com/theokayco/privatize/cli/internal/cli.Date={{ .CommitDate }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "privatize_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - LICENSE
+      - CHANGELOG.md
+      - SECURITY.md
+
+checksum:
+  name_template: "checksums.txt"
+  algorithm: sha256
+
+sboms:
+  - artifacts: archive # SPDX SBOM per archive (needs syft); the CLI has no dependencies beyond Go's standard library
+
+signs:
+  # cosign keyless: signs checksums.txt with a short-lived certificate from Sigstore (runs in CI only).
+  - cmd: cosign
+    signature: "${artifact}.sig"
+    certificate: "${artifact}.pem"
+    args:
+      - sign-blob
+      - "--output-certificate=${certificate}"
+      - "--output-signature=${signature}"
+      - "${artifact}"
+      - "--yes"
+    artifacts: checksum
+
+notarize:
+  macos:
+    # Needs the Developer ID certificate and notary API key in CI secrets. Off until then.
+    - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+      sign:
+        certificate: "{{ .Env.MACOS_SIGN_P12 }}"
+        password: "{{ .Env.MACOS_SIGN_PASSWORD }}"
+      notarize:
+        issuer_id: "{{ .Env.MACOS_NOTARY_ISSUER_ID }}"
+        key_id: "{{ .Env.MACOS_NOTARY_KEY_ID }}"
+        key: "{{ .Env.MACOS_NOTARY_KEY }}"
+        wait: true
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude: ["^docs:", "^test:", "^chore:"]
+
+release:
+  github:
+    owner: theokayco
+    name: privatize
+  draft: true # a person publishes the release
+  prerelease: auto
+  name_template: "Privatize CLI {{ .Version }}"
+
+brews:
+  - name: privatize
+    repository:
+      owner: theokayco
+      name: homebrew-tap # not created yet
+    directory: Formula
+    homepage: https://privatize.app
+    description: "Name the companies your house talks to: DNS logs, tracking SDKs and links, offline"
+    license: MIT
+    skip_upload: true # until the first release
+    test: |
+      system "#{bin}/privatize", "version"
+    install: |
+      bin.install "privatize"
+
+scoops:
+  - name: privatize
+    repository:
+      owner: theokayco
+      name: scoop-bucket # not created yet
+    homepage: https://privatize.app
+    description: "Name the companies your house talks to: DNS logs, tracking SDKs and links, offline"
+    license: MIT
+    skip_upload: true # until the first release
+
+winget:
+  - name: CLI
+    package_identifier: Privatize.CLI
+    publisher: The Okay Company
+    publisher_url: https://privatize.app
+    short_description: "Name the companies your house talks to: DNS logs, tracking SDKs and links, offline"
+    license: MIT
+    homepage: https://privatize.app
+    tags: [privacy, dns, pihole, adguard, cli]
+    repository:
+      owner: theokayco
+      name: winget-pkgs # a fork of microsoft/winget-pkgs; the pull request to Microsoft is sent by a person
+      branch: "privatize-cli-{{ .Version }}"
+    skip_upload: true # until the first release

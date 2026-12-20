@@ -1,0 +1,11 @@
+PODS:
+  - Alamofire (5.9.1)
+  - FBSDKCoreKit (17.0.2):
+    - FBSDKCoreKit/Core (= 17.0.2)
+  - GoogleAppMeasurement (11.4.0)
+  - KochavaTracker (8.0.0)
+
+DEPENDENCIES:
+  - FBSDKCoreKit (~> 17.0)
+
+COCOAPODS: 1.16.2

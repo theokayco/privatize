@@ -1,0 +1,10 @@
+name: shop
+dependencies:
+  flutter:
+    sdk: flutter
+  facebook_app_events: ^0.19.2
+  appsflyer_sdk: ^6.15.1
+  http: ^1.2.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

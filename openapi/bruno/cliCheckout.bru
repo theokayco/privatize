@@ -1,0 +1,19 @@
+meta {
+  name: Start a CLI Pro upgrade
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{base}}/v1/cli/checkout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  Start a CLI Pro upgrade
+}

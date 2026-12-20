@@ -1,0 +1,19 @@
+meta {
+  name: List or search companies
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{base}}/v1/companies
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  List or search companies
+}

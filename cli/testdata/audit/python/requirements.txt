@@ -1,0 +1,4 @@
+# web app
+Django==5.1
+sentry_sdk[django]>=2.0
+-r base.txt

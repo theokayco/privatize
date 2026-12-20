@@ -1,0 +1,7 @@
+dependencies {
+    implementation 'com.appsflyer:af-android-sdk:6.15.0'
+    implementation "com.google.firebase:firebase-analytics:22.1.2"
+    implementation group: 'com.unity3d.ads', name: 'unity-ads', version: '4.12.0'
+    // implementation 'com.flurry.android:analytics:14.4.0'
+    implementation 'androidx.core:core-ktx:1.15.0'
+}

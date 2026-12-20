@@ -1,0 +1,19 @@
+meta {
+  name: Check a link privately (hash prefix)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base}}/v1/check/range/a94a8
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  We can't see what you check. Hash the link's host and each parent domain with SHA-256, send the first 5 hex characters of one hash, and compare the suffixes you get back with your hashes locally. Send `Privatize-Padding: true` to get random padding entries too, so the answer's size gives nothing away.
+}

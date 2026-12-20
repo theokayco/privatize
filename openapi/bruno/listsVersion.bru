@@ -1,0 +1,19 @@
+meta {
+  name: Current data versions
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{base}}/v1/lists/version
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  Current data versions
+}

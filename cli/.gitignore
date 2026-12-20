@@ -1,0 +1,6 @@
+/bin/
+/dist/
+*.test
+*.out
+# A test fixture: audit must skip node_modules, so the fixture has one.
+!/testdata/audit/web/node_modules/

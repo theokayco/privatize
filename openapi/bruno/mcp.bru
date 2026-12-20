@@ -1,0 +1,19 @@
+meta {
+  name: MCP server (Streamable HTTP)
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{base}}/mcp
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  JSON-RPC 2.0. Tools: lookup_domain, lookup_domains, check_link, get_company, search_companies. Calls count like the REST API.
+}

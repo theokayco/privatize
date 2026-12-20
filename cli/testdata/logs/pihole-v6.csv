@@ -1,0 +1,4 @@
+time,type,domain,client,status,reply
+1797753662.5,A,graph.facebook.com,192.168.1.20,GRAVITY,BLOCKED
+1797753663,AAAA,app-measurement.com,192.168.1.31,GRAVITY,BLOCKED
+1797753664,A,en.wikipedia.org,192.168.1.31,FORWARDED,IP

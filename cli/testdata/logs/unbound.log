@@ -1,0 +1,5 @@
+[1797753662] unbound[2051:0] info: 192.168.1.20 graph.facebook.com. A IN
+[1797753662] unbound[2051:0] info: 192.168.1.20 graph.facebook.com. A IN NOERROR 0.000000 1 56
+[1797753663] unbound[2051:0] info: 192.168.1.31 api.mixpanel.com. AAAA IN
+[1797753664] unbound[2051:0] info: 192.168.1.31 en.wikipedia.org. A IN
+[1797753664] unbound[2051:0] info: resolving en.wikipedia.org. A IN

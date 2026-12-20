@@ -1,0 +1,19 @@
+meta {
+  name: Collect the licence key after paying
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{base}}/v1/cli/claim/clm_example
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  Collect the licence key after paying
+}

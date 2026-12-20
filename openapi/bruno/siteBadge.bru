@@ -1,0 +1,19 @@
+meta {
+  name: Website badge
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{base}}/v1/badge/site/privatize.app.svg
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  "0 data collectors" badge for a website. Checks the home page's HTML once a day.
+}

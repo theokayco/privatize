@@ -1,0 +1,5 @@
+# hosts seen on my laptop
+graph.facebook.com
+googleads.g.doubleclick.net
+en.wikipedia.org
+api.stripe.com

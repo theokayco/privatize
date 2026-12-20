@@ -1,0 +1,52 @@
+name: Wrong company
+description: A domain is credited to the wrong company, or to none.
+title: "Wrong company: "
+labels: ["company-report", "data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for checking our work. A maintainer reads every report. Once one of us labels it **accepted**, a bot
+        turns it into a pull request, so please fill in each box exactly. We never guess who owns a domain: a report
+        needs at least one link that shows it.
+  - type: input
+    id: domain
+    attributes:
+      label: Domain
+      description: The address, for example `graph.facebook.com`. A full link is fine; we keep only the name.
+      placeholder: metrics.example.com
+    validations:
+      required: true
+  - type: input
+    id: what-we-say
+    attributes:
+      label: What we say now
+      description: The company Privatize names today (or "none").
+      placeholder: Example Ads
+    validations:
+      required: true
+  - type: input
+    id: whats-right
+    attributes:
+      label: What's right
+      description: |
+        The company that runs it, written exactly as it appears in the company map, or its id in brackets, for
+        example `AppLovin (applovin)`. If the company isn't in the map yet, use the "New company" form instead.
+      placeholder: AppLovin (applovin)
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence links
+      description: |
+        One or more https links: the company's own documentation, a privacy policy naming the domain, a company
+        registry, a filing. Search results, screenshots alone and "everyone knows" can't be checked.
+      placeholder: https://docs.example.com/sdk/endpoints
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Optional. Plain words are perfect.

@@ -1,0 +1,12 @@
+node_modules/
+.cache/
+.local/
+.dev.vars
+*.sqlite*
+dist/
+!lists/dist/
+lists/dist/api/
+lists/dist/snapshot/
+.DS_Store
+cli/bin/
+cli/dist/

@@ -1,0 +1,31 @@
+{
+  "_status": "DRAFT: not listed yet. Remove this line when publishing.",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "io.github.theokayco/privatize",
+  "title": "Privatize",
+  "description": "Name the company behind an address, check links privately for scams, and read company profiles.",
+  "version": "1.0.0",
+  "websiteUrl": "https://developer.privatize.net/docs",
+  "repository": { "url": "https://github.com/theokayco/privatize", "source": "github", "subfolder": "mcp" },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@privatize/mcp",
+      "version": "1.0.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "PRIVATIZE_API_KEY", "description": "Optional. Lookups ask the API and check_link works. Without it, lookups answer offline.", "isRequired": false, "isSecret": true, "format": "string" }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.privatize.net/mcp",
+      "headers": [
+        { "name": "Authorization", "description": "Bearer followed by a Privatize secret key.", "isRequired": true, "isSecret": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Look up one address
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base}}/v1/domain/graph.facebook.com
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  Names the company behind a domain or hostname, the kind of service, and which lists name it. Accepts a URL too (only the host is used).
+}

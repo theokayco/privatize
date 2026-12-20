@@ -1,0 +1,9 @@
+Dec 20 08:01:02 dnsmasq[812]: query[A] graph.facebook.com from 192.168.1.20
+Dec 20 08:01:02 dnsmasq[812]: gravity blocked graph.facebook.com is 0.0.0.0
+Dec 20 08:01:03 dnsmasq[812]: query[AAAA] graph.facebook.com from 192.168.1.20
+Dec 20 08:01:04 dnsmasq[812]: query[A] en.wikipedia.org from 192.168.1.31
+Dec 20 08:01:04 dnsmasq[812]: forwarded en.wikipedia.org to 1.1.1.1
+Dec 20 08:01:04 dnsmasq[812]: reply en.wikipedia.org is 185.15.59.224
+Dec 20 08:01:05 dnsmasq[812]: query[HTTPS] googleads.g.doubleclick.net from 192.168.1.31
+Dec 20 08:01:06 dnsmasq[812]: query[A] logs.roku.com from 192.168.1.40
+Dec 20 08:01:07 dnsmasq[812]: cached logs.roku.com is 0.0.0.0

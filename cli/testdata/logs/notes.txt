@@ -1,0 +1,3 @@
+Saw the TV reach logs.roku.com and samsungads.com again this morning.
+The phone app called https://launches.appsflyer.com/api/v6.3 and graph.facebook.com twice.
+Email me at someone@example.com about it.

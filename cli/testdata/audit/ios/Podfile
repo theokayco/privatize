@@ -1,0 +1,7 @@
+platform :ios, '16.0'
+target 'Shop' do
+  use_frameworks!
+  pod 'FBSDKCoreKit', '~> 17.0'
+  pod "Firebase/Analytics"
+  pod 'Alamofire'
+end

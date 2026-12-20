@@ -1,0 +1,19 @@
+meta {
+  name: Check a link
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base}}/v1/check?url=https://example.com/login
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  Checks the link's host and each parent domain against the scam feed (updated hourly). For privacy, prefer the range check.
+}

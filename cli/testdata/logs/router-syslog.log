@@ -1,0 +1,4 @@
+2026-12-20T08:01:02.104218+01:00 gw dnsmasq[1290]: query[A] t.appsflyer.com from 10.0.0.12
+2026-12-20T08:01:02.104900+01:00 gw dnsmasq[1290]: forwarded t.appsflyer.com to 9.9.9.9
+Sun Dec 20 08:02:11 2026 daemon.info dnsmasq[1290]: query[AAAA] analytics.tiktok.com from 10.0.0.12
+Sun Dec 20 08:02:12 2026 daemon.info dnsmasq[1290]: query[A] www.nytimes.com from 10.0.0.15

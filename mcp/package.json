@@ -1,0 +1,21 @@
+{
+  "name": "@privatize/mcp",
+  "version": "1.0.0",
+  "description": "Privatize MCP server (stdio): name the company behind an address, check links privately, read company profiles. Offline by default.",
+  "type": "module",
+  "bin": { "privatize-mcp": "bin/privatize-mcp.mjs" },
+  "files": ["bin/", "lib/", "data/", "LICENSE", "README.md"],
+  "mcpName": "io.github.theokayco/privatize",
+  "scripts": {
+    "prepare": "node tools/prepare.mjs",
+    "sync-config": "node tools/sync-config.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "keywords": ["mcp", "model context protocol", "privacy", "data collectors", "scam", "phishing"],
+  "license": "MIT",
+  "author": "The Okay Company",
+  "repository": { "type": "git", "url": "git+https://github.com/theokayco/privatize.git", "directory": "mcp" },
+  "homepage": "https://developer.privatize.net/docs",
+  "private": true
+}

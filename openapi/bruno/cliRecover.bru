@@ -1,0 +1,19 @@
+meta {
+  name: Email a new licence key
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{base}}/v1/cli/recover
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  Email a new licence key
+}

@@ -1,0 +1,111 @@
+# Turns an accepted company report into a pull request.
+#
+# When a maintainer adds the label "accepted" to an issue labelled "company-report", this job reads the issue form,
+# edits lists/src/companies.json with tools/apply-report.mjs, runs the build (which validates the data) and the
+# tests, and opens a pull request with `gh`. A person still reviews and merges it. If the report can't be applied,
+# the job says why on the issue and takes the "accepted" label off.
+#
+# No third-party actions, and no actions at all: plain git, node and gh, which GitHub's runners already have.
+# In the monorepo (theokayco/privatize) this file lives at .github/workflows/ in the repository root; every path
+# below is relative to the root, with the lists in lists/.
+#
+# Repository settings this needs: Settings → Actions → General → Workflow permissions →
+# "Allow GitHub Actions to create and approve pull requests". Pull requests opened with GITHUB_TOKEN don't start
+# other workflows, so this job runs the same checks as build.yml itself.
+name: Company report to pull request
+
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: company-report-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.event.label.name == 'accepted' && contains(github.event.issue.labels.*.name, 'company-report')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      ACTOR: ${{ github.actor }}
+      # Passed through the environment, never pasted into the script, so nothing in an issue can run as code.
+      ISSUE_BODY: ${{ github.event.issue.body }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+    steps:
+      - name: Only maintainers can accept
+        run: |
+          permission=$(gh api "repos/$REPO/collaborators/$ACTOR/permission" --jq .permission)
+          case "$permission" in
+            admin|maintain|write) echo "Accepted by $ACTOR ($permission)." ;;
+            *) echo "$ACTOR can't accept reports ($permission)."; exit 1 ;;
+          esac
+
+      - name: Get the code
+        run: |
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" repo
+          node --version
+
+      - name: Apply the report
+        id: apply
+        working-directory: repo/lists
+        run: |
+          set +e
+          node tools/apply-report.mjs --issue "$ISSUE" --summary "$RUNNER_TEMP/summary.md"
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" = "3" ]; then
+            {
+              echo "The bot couldn't turn this report into a change:"
+              echo
+              cat "$RUNNER_TEMP/summary.md"
+              echo
+              echo "Edit the report and a maintainer can add **accepted** again."
+            } > "$RUNNER_TEMP/comment.md"
+            gh issue comment "$ISSUE" --repo "$REPO" --body-file "$RUNNER_TEMP/comment.md"
+            gh issue edit "$ISSUE" --repo "$REPO" --remove-label accepted
+            exit 0
+          fi
+          exit "$code"
+
+      - name: Build and test (the build validates the data)
+        if: steps.apply.outputs.code == '0'
+        working-directory: repo/lists
+        run: |
+          node tools/build.mjs
+          node --test test/*.test.mjs
+
+      - name: Open the pull request
+        if: steps.apply.outputs.code == '0'
+        working-directory: repo
+        run: |
+          branch="company-report/$ISSUE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add lists/src/companies.json
+          git commit -m "Company map: ${ISSUE_TITLE}" -m "From #${ISSUE}, accepted by @${ACTOR}."
+          git push --force origin "$branch"
+          {
+            cat "$RUNNER_TEMP/summary.md"
+            echo
+            echo "Closes #$ISSUE"
+            echo
+            echo "Made by the company-report workflow. The build's validation and the tests passed. A maintainer reviews and merges."
+          } > "$RUNNER_TEMP/pr.md"
+          if gh pr view "$branch" --repo "$REPO" >/dev/null 2>&1; then
+            url=$(gh pr view "$branch" --repo "$REPO" --json url --jq .url)
+          else
+            url=$(gh pr create --repo "$REPO" --base main --head "$branch" --title "Company map: ${ISSUE_TITLE}" \
+                    --body-file "$RUNNER_TEMP/pr.md" --label data)
+          fi
+          gh issue comment "$ISSUE" --repo "$REPO" --body "Thanks. The change is ready for review: $url"

@@ -1,0 +1,8 @@
+{
+  "originHash" : "abc",
+  "pins" : [
+    { "identity" : "firebase-ios-sdk", "kind" : "remoteSourceControl", "location" : "https://github.com/firebase/firebase-ios-sdk", "state" : { "version" : "11.4.0" } },
+    { "identity" : "braze-swift-sdk", "kind" : "remoteSourceControl", "location" : "https://github.com/braze-inc/braze-swift-sdk.git", "state" : { "version" : "11.0.0" } }
+  ],
+  "version" : 3
+}

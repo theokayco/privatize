@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+node_modules/
+__pycache__/
+*.pyc
+/kotlin/build/
+/kotlin/.gradle/

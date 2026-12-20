@@ -1,0 +1,19 @@
+meta {
+  name: Tracking SDKs by package name
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{base}}/v1/sdks
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  Tracking SDKs by package name
+}

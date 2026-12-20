@@ -1,0 +1,67 @@
+{
+  "about": "The one place for host names, the GitHub home and prices. Change a host here, run `node tools/apply-config.mjs`, and every generated file, page and package follows. Nothing else may hard-code these.",
+  "hosts": {
+    "api": "https://api.privatize.net",
+    "developer": "https://developer.privatize.net",
+    "mcp": "https://api.privatize.net/mcp",
+    "app_site": "https://privatize.app",
+    "status": "https://status.privatize.app"
+  },
+  "paths": {
+    "docs": "/docs",
+    "dashboard": "/dashboard",
+    "pricing": "/pricing",
+    "sign_in": "/dashboard"
+  },
+  "github": {
+    "org": "theokayco",
+    "repo": "theokayco/privatize",
+    "action_repo_proposed": "theokayco/scan-action",
+    "homebrew_tap_proposed": "theokayco/homebrew-tap",
+    "scoop_bucket_proposed": "theokayco/scoop-bucket",
+    "go_module_cli": "github.com/theokayco/privatize/cli",
+    "go_module_library": "github.com/theokayco/privatize/libraries/go"
+  },
+  "email": {
+    "developers": "developers@privatize.net",
+    "security": "security@privatize.app"
+  },
+  "prices": {
+    "free_each_month": {
+      "lookups": 100000,
+      "link_checks": 10000
+    },
+    "programs_free_each_month": {
+      "lookups": 1000000,
+      "link_checks": 100000
+    },
+    "usd_per_million": {
+      "lookups": 25,
+      "link_checks": 100
+    },
+    "credit": {
+      "min_usd": 10,
+      "lasts_months": 12,
+      "unused_refundable": true
+    },
+    "cli_pro": {
+      "monthly_usd": 2.99,
+      "yearly_usd": 29.99
+    }
+  },
+  "programs": {
+    "about": "Larger free amount for open source, nonprofits and students. Not for commercial products: a commercial product built on an open-source project pays beyond the normal free tier.",
+    "open_source": "Public repository under an OSI-approved licence, connected by placing a verification file; re-checked yearly.",
+    "nonprofit": "Registered nonprofit (e.g. US 501(c)(3) or the local equivalent): name, registration number, country and a public registry link; reviewed by hand; re-checked yearly.",
+    "student": "A school email address (verified by a link) or GitHub Student Developer Pack; no ID documents; re-checked yearly."
+  },
+  "packages": {
+    "about": "npm scope and package names. Change here, then run node tools/apply-packages.mjs.",
+    "npm_scope": "@privatize",
+    "npm_cli": "cli",
+    "npm_mcp": "mcp",
+    "npm_api": "api",
+    "pypi": "privatize-api",
+    "python_import": "privatize"
+  }
+}

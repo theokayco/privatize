@@ -1,0 +1,874 @@
+[
+ {
+  "input": "graph.facebook.com",
+  "result": {
+   "host": "graph.facebook.com",
+   "data_collector": true,
+   "kind": "data_collector",
+   "lists": [
+    "data_collectors"
+   ],
+   "match": {
+    "list": "data_collectors",
+    "name": "graph.facebook.com",
+    "match": "exact"
+   },
+   "company": {
+    "id": "meta",
+    "name": "Meta",
+    "parent": null,
+    "role": "social",
+    "role_label": "Social network",
+    "risk": "high",
+    "rated": true,
+    "url": "/v1/company/meta"
+   },
+   "company_match": {
+    "name": "graph.facebook.com",
+    "match": "exact"
+   }
+  },
+  "candidates": [
+   "graph.facebook.com",
+   "facebook.com"
+  ]
+ },
+ {
+  "input": "https://ad.doubleclick.net/x?y=1",
+  "result": {
+   "host": "ad.doubleclick.net",
+   "data_collector": true,
+   "kind": "data_collector",
+   "lists": [
+    "data_collectors"
+   ],
+   "match": {
+    "list": "data_collectors",
+    "name": "doubleclick.net",
+    "match": "domain"
+   },
+   "company": {
+    "id": "google-ads",
+    "name": "Google Ads",
+    "parent": "Google",
+    "role": "ads",
+    "role_label": "Ad network",
+    "risk": "high",
+    "rated": true,
+    "url": "/v1/company/google-ads"
+   },
+   "company_match": {
+    "name": "doubleclick.net",
+    "match": "domain"
+   }
+  },
+  "candidates": [
+   "ad.doubleclick.net",
+   "doubleclick.net"
+  ]
+ },
+ {
+  "input": "WWW.Example.COM.",
+  "result": {
+   "host": "www.example.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "www.example.com",
+   "example.com"
+  ]
+ },
+ {
+  "input": "example.com:443/path",
+  "result": {
+   "host": "example.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "example.com"
+  ]
+ },
+ {
+  "input": "not a host",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ },
+ {
+  "input": "bücher.de",
+  "result": {
+   "host": "xn--bcher-kva.de",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "xn--bcher-kva.de"
+  ]
+ },
+ {
+  "input": "BÜCHER.de",
+  "result": {
+   "host": "xn--bcher-kva.de",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "xn--bcher-kva.de"
+  ]
+ },
+ {
+  "input": "münchen.de/path",
+  "result": {
+   "host": "xn--mnchen-3ya.de",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "xn--mnchen-3ya.de"
+  ]
+ },
+ {
+  "input": "https://bücher.de/x",
+  "result": {
+   "host": "xn--bcher-kva.de",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "xn--bcher-kva.de"
+  ]
+ },
+ {
+  "input": "xn--bcher-kva.de",
+  "result": {
+   "host": "xn--bcher-kva.de",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "xn--bcher-kva.de"
+  ]
+ },
+ {
+  "input": "user@host.example.com",
+  "result": {
+   "host": "host.example.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "host.example.com",
+   "example.com"
+  ]
+ },
+ {
+  "input": "[::1]",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ },
+ {
+  "input": "http://[::1]/",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ },
+ {
+  "input": "1.2.3.4",
+  "result": {
+   "host": "1.2.3.4",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "1.2.3.4",
+   "2.3.4",
+   "3.4"
+  ]
+ },
+ {
+  "input": "999.1.1.1",
+  "result": {
+   "host": "999.1.1.1",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "999.1.1.1",
+   "1.1.1",
+   "1.1"
+  ]
+ },
+ {
+  "input": "*.doubleclick.net",
+  "result": {
+   "host": "doubleclick.net",
+   "data_collector": true,
+   "kind": "data_collector",
+   "lists": [
+    "data_collectors"
+   ],
+   "match": {
+    "list": "data_collectors",
+    "name": "doubleclick.net",
+    "match": "exact"
+   },
+   "company": {
+    "id": "google-ads",
+    "name": "Google Ads",
+    "parent": "Google",
+    "role": "ads",
+    "role_label": "Ad network",
+    "risk": "high",
+    "rated": true,
+    "url": "/v1/company/google-ads"
+   },
+   "company_match": {
+    "name": "doubleclick.net",
+    "match": "exact"
+   }
+  },
+  "candidates": [
+   "doubleclick.net"
+  ]
+ },
+ {
+  "input": "api.stripe.com",
+  "result": {
+   "host": "api.stripe.com",
+   "data_collector": false,
+   "kind": "service",
+   "lists": [],
+   "match": null,
+   "company": {
+    "id": "stripe",
+    "name": "Stripe",
+    "parent": null,
+    "role": "service",
+    "role_label": "Service",
+    "risk": null,
+    "rated": false,
+    "url": "/v1/company/stripe"
+   },
+   "company_match": {
+    "name": "stripe.com",
+    "match": "domain"
+   }
+  },
+  "candidates": [
+   "api.stripe.com",
+   "stripe.com"
+  ]
+ },
+ {
+  "input": "stripe.com",
+  "result": {
+   "host": "stripe.com",
+   "data_collector": false,
+   "kind": "service",
+   "lists": [],
+   "match": null,
+   "company": {
+    "id": "stripe",
+    "name": "Stripe",
+    "parent": null,
+    "role": "service",
+    "role_label": "Service",
+    "risk": null,
+    "rated": false,
+    "url": "/v1/company/stripe"
+   },
+   "company_match": {
+    "name": "stripe.com",
+    "match": "exact"
+   }
+  },
+  "candidates": [
+   "stripe.com"
+  ]
+ },
+ {
+  "input": "captive.apple.com",
+  "result": {
+   "host": "captive.apple.com",
+   "data_collector": false,
+   "kind": "protected",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "captive.apple.com",
+   "apple.com"
+  ]
+ },
+ {
+  "input": "x.ads.example.co.uk",
+  "result": {
+   "host": "x.ads.example.co.uk",
+   "data_collector": true,
+   "kind": "data_collector",
+   "lists": [
+    "data_collectors"
+   ],
+   "match": {
+    "list": "data_collectors",
+    "name": "ads.example.co.uk",
+    "match": "domain"
+   },
+   "company": {
+    "id": null,
+    "name": "example.co.uk",
+    "role": "other",
+    "role_label": "Data collector",
+    "risk": null,
+    "rated": false
+   }
+  },
+  "candidates": [
+   "x.ads.example.co.uk",
+   "ads.example.co.uk",
+   "example.co.uk",
+   "co.uk"
+  ]
+ },
+ {
+  "input": "a.b.scam.example.com",
+  "result": {
+   "host": "a.b.scam.example.com",
+   "data_collector": false,
+   "kind": "scam",
+   "lists": [
+    "scam"
+   ],
+   "match": {
+    "list": "scam",
+    "name": "scam.example.com",
+    "match": "domain"
+   },
+   "company": {
+    "id": null,
+    "name": "example.com",
+    "role": "scam",
+    "role_label": "Malware or scam site",
+    "risk": "high",
+    "rated": false
+   }
+  },
+  "candidates": [
+   "a.b.scam.example.com",
+   "b.scam.example.com",
+   "scam.example.com",
+   "example.com"
+  ]
+ },
+ {
+  "input": "scam.example.com",
+  "result": {
+   "host": "scam.example.com",
+   "data_collector": false,
+   "kind": "scam",
+   "lists": [
+    "scam"
+   ],
+   "match": {
+    "list": "scam",
+    "name": "scam.example.com",
+    "match": "exact"
+   },
+   "company": {
+    "id": null,
+    "name": "example.com",
+    "role": "scam",
+    "role_label": "Malware or scam site",
+    "risk": "high",
+    "rated": false
+   }
+  },
+  "candidates": [
+   "scam.example.com",
+   "example.com"
+  ]
+ },
+ {
+  "input": "me.github.io",
+  "result": {
+   "host": "me.github.io",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "me.github.io",
+   "github.io"
+  ]
+ },
+ {
+  "input": "",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ },
+ {
+  "input": "   ",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ },
+ {
+  "input": "localhost",
+  "result": {
+   "host": "localhost",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "localhost"
+  ]
+ },
+ {
+  "input": "a_b.example.com",
+  "result": {
+   "host": "a_b.example.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "a_b.example.com",
+   "example.com"
+  ]
+ },
+ {
+  "input": "-bad.com",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ },
+ {
+  "input": "exa mple.com",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ },
+ {
+  "input": "ftp://Files.Example.org:21/x",
+  "result": {
+   "host": "files.example.org",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "files.example.org",
+   "example.org"
+  ]
+ },
+ {
+  "input": "example.com?x=1",
+  "result": {
+   "host": "example.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "example.com"
+  ]
+ },
+ {
+  "input": "example.com#f",
+  "result": {
+   "host": "example.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "example.com"
+  ]
+ },
+ {
+  "input": "a..b.com",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ },
+ {
+  "input": "pixel.example.net",
+  "result": {
+   "host": "pixel.example.net",
+   "data_collector": true,
+   "kind": "data_collector",
+   "lists": [
+    "data_collectors"
+   ],
+   "match": {
+    "list": "data_collectors",
+    "name": "pixel.example.net",
+    "match": "exact"
+   },
+   "company": {
+    "id": null,
+    "name": "example.net",
+    "role": "other",
+    "role_label": "Data collector",
+    "risk": null,
+    "rated": false
+   }
+  },
+  "candidates": [
+   "pixel.example.net",
+   "example.net"
+  ]
+ },
+ {
+  "input": "sub.pixel.example.net",
+  "result": {
+   "host": "sub.pixel.example.net",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "sub.pixel.example.net",
+   "pixel.example.net",
+   "example.net"
+  ]
+ },
+ {
+  "input": "adult.example.org",
+  "result": {
+   "host": "adult.example.org",
+   "data_collector": false,
+   "kind": "adult",
+   "lists": [
+    "adult"
+   ],
+   "match": {
+    "list": "adult",
+    "name": "adult.example.org",
+    "match": "exact"
+   },
+   "company": {
+    "id": null,
+    "name": "example.org",
+    "role": "other",
+    "role_label": "Data collector",
+    "risk": null,
+    "rated": false
+   }
+  },
+  "candidates": [
+   "adult.example.org",
+   "example.org"
+  ]
+ },
+ {
+  "input": "www.bet.example.org",
+  "result": {
+   "host": "www.bet.example.org",
+   "data_collector": false,
+   "kind": "gambling",
+   "lists": [
+    "gambling"
+   ],
+   "match": {
+    "list": "gambling",
+    "name": "bet.example.org",
+    "match": "domain"
+   },
+   "company": {
+    "id": null,
+    "name": "example.org",
+    "role": "other",
+    "role_label": "Data collector",
+    "risk": null,
+    "rated": false
+   }
+  },
+  "candidates": [
+   "www.bet.example.org",
+   "bet.example.org",
+   "example.org"
+  ]
+ },
+ {
+  "input": "cdn.facebook.net",
+  "result": {
+   "host": "cdn.facebook.net",
+   "data_collector": true,
+   "kind": "data_collector",
+   "lists": [],
+   "match": null,
+   "company": {
+    "id": "meta",
+    "name": "Meta",
+    "parent": null,
+    "role": "social",
+    "role_label": "Social network",
+    "risk": "high",
+    "rated": true,
+    "url": "/v1/company/meta"
+   },
+   "company_match": {
+    "name": "facebook.net",
+    "match": "domain"
+   }
+  },
+  "candidates": [
+   "cdn.facebook.net",
+   "facebook.net"
+  ]
+ },
+ {
+  "input": "x.y.z.example.co.jp",
+  "result": {
+   "host": "x.y.z.example.co.jp",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "x.y.z.example.co.jp",
+   "y.z.example.co.jp",
+   "z.example.co.jp",
+   "example.co.jp",
+   "co.jp"
+  ]
+ },
+ {
+  "input": "bucket.s3.amazonaws.com",
+  "result": {
+   "host": "bucket.s3.amazonaws.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "bucket.s3.amazonaws.com",
+   "s3.amazonaws.com",
+   "amazonaws.com"
+  ]
+ },
+ {
+  "input": "foo.bar.s3.amazonaws.com",
+  "result": {
+   "host": "foo.bar.s3.amazonaws.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "foo.bar.s3.amazonaws.com",
+   "bar.s3.amazonaws.com",
+   "s3.amazonaws.com",
+   "amazonaws.com"
+  ]
+ },
+ {
+  "input": "example.com.",
+  "result": {
+   "host": "example.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "example.com"
+  ]
+ },
+ {
+  "input": "EXAMPLE.com:8080",
+  "result": {
+   "host": "example.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "example.com"
+  ]
+ },
+ {
+  "input": "https://user:pw@login.doubleclick.net:8443/p",
+  "result": {
+   "host": "login.doubleclick.net",
+   "data_collector": true,
+   "kind": "data_collector",
+   "lists": [
+    "data_collectors"
+   ],
+   "match": {
+    "list": "data_collectors",
+    "name": "doubleclick.net",
+    "match": "domain"
+   },
+   "company": {
+    "id": "google-ads",
+    "name": "Google Ads",
+    "parent": "Google",
+    "role": "ads",
+    "role_label": "Ad network",
+    "risk": "high",
+    "rated": true,
+    "url": "/v1/company/google-ads"
+   },
+   "company_match": {
+    "name": "doubleclick.net",
+    "match": "domain"
+   }
+  },
+  "candidates": [
+   "login.doubleclick.net",
+   "doubleclick.net"
+  ]
+ },
+ {
+  "input": "doubleclick.net/",
+  "result": {
+   "host": "doubleclick.net",
+   "data_collector": true,
+   "kind": "data_collector",
+   "lists": [
+    "data_collectors"
+   ],
+   "match": {
+    "list": "data_collectors",
+    "name": "doubleclick.net",
+    "match": "exact"
+   },
+   "company": {
+    "id": "google-ads",
+    "name": "Google Ads",
+    "parent": "Google",
+    "role": "ads",
+    "role_label": "Ad network",
+    "risk": "high",
+    "rated": true,
+    "url": "/v1/company/google-ads"
+   },
+   "company_match": {
+    "name": "doubleclick.net",
+    "match": "exact"
+   }
+  },
+  "candidates": [
+   "doubleclick.net"
+  ]
+ },
+ {
+  "input": "https://",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ },
+ {
+  "input": "mailto:someone@example.com",
+  "result": {
+   "host": "example.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "example.com"
+  ]
+ },
+ {
+  "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ },
+ {
+  "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+  "result": {
+   "host": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com",
+   "data_collector": false,
+   "kind": "unlisted",
+   "lists": [],
+   "match": null,
+   "company": null
+  },
+  "candidates": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com"
+  ]
+ },
+ {
+  "input": "abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.abc.com",
+  "result": {
+   "error": "invalid_host"
+  },
+  "candidates": []
+ }
+]

@@ -1,0 +1,3 @@
+{"T":"2026-12-20T08:01:02.123456789+01:00","QH":"graph.facebook.com","QT":"A","QC":"IN","CP":"","Upstream":"https://dns10.quad9.net:443/dns-query","Answer":"","IP":"192.168.1.20","Result":{"IsFiltered":true,"Reason":3},"Elapsed":36000}
+{"T":"2026-12-20T08:01:03.000000000+01:00","QH":"aax.amazon-adsystem.com","QT":"A","QC":"IN","IP":"192.168.1.40","Result":{},"Elapsed":12000}
+{"T":"2026-12-20T08:01:04.000000000+01:00","QH":"github.com","QT":"AAAA","QC":"IN","IP":"192.168.1.31","Result":{},"Elapsed":12000}

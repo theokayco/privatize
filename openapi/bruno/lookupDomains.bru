@@ -1,0 +1,23 @@
+meta {
+  name: Look up many addresses
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base}}/v1/domains
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+body:json {
+  {"domains":["graph.facebook.com","app.appsflyer.com","example.org"]}
+}
+
+docs {
+  Up to 1,000 domains a request. Each different domain counts once; repeats in the same request are free. Send an `Idempotency-Key` to retry safely without being counted twice.
+}

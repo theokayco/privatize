@@ -1,0 +1,27 @@
+name: Something isn't working
+description: The build, a list file, the snapshot or the signature check misbehaves.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran and what you saw. Paste errors as text.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: list_version
+      description: From `manifest.json` or the top of a list file.
+  - type: input
+    id: env
+    attributes:
+      label: Node version and system
+      placeholder: Node 22, macOS 26

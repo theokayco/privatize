@@ -1,0 +1,28 @@
+rank,company_id,company,parent,role,role_label,risk,tracking_requests,share_of_tracking_requests,devices,top_addresses,list_version,updated_at
+1,google-analytics,Google Analytics,Google,analytics,App analytics,medium,566,0.1618,192.168.1.20 192.168.1.25 192.168.1.31,app-measurement.com firebaselogging-pa.googleapis.com www.googletagmanager.com,2026-12-14,2026-12-20T14:51:02Z
+2,,roku.com,,other,Data collector,,492,0.1407,192.168.1.40,logs.roku.com scribe.logs.roku.com cooper.logs.roku.com,2026-12-14,2026-12-20T14:51:02Z
+3,meta,Meta,,social,Social network,high,418,0.1195,192.168.1.20 192.168.1.31,graph.facebook.com graph.instagram.com connect.facebook.net,2026-12-14,2026-12-20T14:51:02Z
+4,tiktok,TikTok,ByteDance,social,Social network,high,340,0.0972,192.168.1.20,analytics.tiktok.com log.byteoversea.com mon.byteoversea.com,2026-12-14,2026-12-20T14:51:02Z
+5,google-ads,Google Ads,Google,ads,Ad network,high,316,0.0903,192.168.1.20 192.168.1.25 192.168.1.31,googleads.g.doubleclick.net pagead2.googlesyndication.com securepubads.g.doubleclick.net,2026-12-14,2026-12-20T14:51:02Z
+6,appsflyer,AppsFlyer,,attribution,Ad tracking,medium,187,0.0535,192.168.1.20 192.168.1.25,t.appsflyer.com inapps.appsflyer.com launches.appsflyer.com,2026-12-14,2026-12-20T14:51:02Z
+7,applovin,AppLovin,,ads,Ad network,high,175,0.0500,192.168.1.25,ms.applovin.com applovin.com rt.applovin.com,2026-12-14,2026-12-20T14:51:02Z
+8,amazon-ads,Amazon Ads,,ads,Ad network,high,127,0.0363,192.168.1.20 192.168.1.31 192.168.1.40,aax.amazon-adsystem.com c.amazon-adsystem.com,2026-12-14,2026-12-20T14:51:02Z
+9,,samsungacr.com,,other,Data collector,,123,0.0352,192.168.1.40,log-config.samsungacr.com samsungacr.com,2026-12-14,2026-12-20T14:51:02Z
+10,,samsungads.com,,other,Data collector,,119,0.0340,192.168.1.40,config.samsungads.com samsungads.com,2026-12-14,2026-12-20T14:51:02Z
+11,unity-ads,Unity Ads,,ads,Ad network,high,75,0.0214,192.168.1.25,unityads.unity3d.com,2026-12-14,2026-12-20T14:51:02Z
+12,,amazon.com,,other,Data collector,,59,0.0169,192.168.1.40,device-metrics-us.amazon.com,2026-12-14,2026-12-20T14:51:02Z
+13,comscore,Comscore,,measurement,Audience measurement,medium,58,0.0166,192.168.1.31 192.168.1.40,sb.scorecardresearch.com,2026-12-14,2026-12-20T14:51:02Z
+14,adjust,Adjust,AppLovin,attribution,Ad tracking,medium,48,0.0137,192.168.1.20,app.adjust.com,2026-12-14,2026-12-20T14:51:02Z
+15,mixpanel,Mixpanel,,analytics,App analytics,medium,44,0.0126,192.168.1.20,api.mixpanel.com,2026-12-14,2026-12-20T14:51:02Z
+16,nielsen,Nielsen,,measurement,Audience measurement,medium,44,0.0126,192.168.1.40,secure-dcr.imrworldwide.com,2026-12-14,2026-12-20T14:51:02Z
+17,segment,Segment,,analytics,App analytics,medium,42,0.0120,192.168.1.31,api.segment.io cdn.segment.com,2026-12-14,2026-12-20T14:51:02Z
+18,braze,Braze,,messaging,Notifications,medium,37,0.0106,192.168.1.20,sdk.iad-01.braze.com,2026-12-14,2026-12-20T14:51:02Z
+19,,samsungcloudsolution.net,,other,Data collector,,33,0.0094,192.168.1.40,lcprd1.samsungcloudsolution.net,2026-12-14,2026-12-20T14:51:02Z
+20,microsoft,Microsoft,,ads,Ad network,high,31,0.0089,192.168.1.31,bat.bing.com,2026-12-14,2026-12-20T14:51:02Z
+21,xandr,Xandr,Microsoft,exchange,Ad auction,high,30,0.0086,192.168.1.31,ib.adnxs.com,2026-12-14,2026-12-20T14:51:02Z
+22,sentry,Sentry,,crash,Crash reporting,low,27,0.0077,192.168.1.20,o450123.ingest.sentry.io,2026-12-14,2026-12-20T14:51:02Z
+23,hotjar,Hotjar,,replay,Screen recording,high,25,0.0071,192.168.1.31,static.hotjar.com,2026-12-14,2026-12-20T14:51:02Z
+24,vungle,Vungle,Liftoff,ads,Ad network,high,25,0.0071,192.168.1.25,api.vungle.com,2026-12-14,2026-12-20T14:51:02Z
+25,branch,Branch,,attribution,Ad tracking,medium,24,0.0069,192.168.1.20,api2.branch.io,2026-12-14,2026-12-20T14:51:02Z
+26,pinterest,Pinterest,,social,Social network,high,20,0.0057,192.168.1.31,ct.pinterest.com,2026-12-14,2026-12-20T14:51:02Z
+27,mopub,MoPub,AppLovin,ads,Ad network,high,13,0.0037,192.168.1.25,ads.mopub.com,2026-12-14,2026-12-20T14:51:02Z

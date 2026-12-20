@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "list_version": "2026-12-14",
+  "map_version": "test",
+  "updated_at": "2026-12-20T14:00:00Z",
+  "sources": [{ "name": "Test fixture", "url": "https://github.com/theokayco/privatize", "license": "MIT" }],
+  "license": "Test data",
+  "shared_endings": ["co.uk", "co.jp", "github.io", "s3.amazonaws.com"],
+  "protected": ["captive.apple.com"],
+  "roles": {
+    "social": { "label": "Social network", "risk": "high", "does": "Links what you do to your account.", "collects": ["Advertising ID"] },
+    "ads": { "label": "Ad network", "risk": "high", "does": "Shows ads.", "collects": ["Device details"] },
+    "service": { "label": "Service", "risk": null, "does": "Runs part of an app.", "collects": [] },
+    "scam": { "label": "Malware or scam site", "risk": "high", "does": "On a public scam list.", "collects": ["Passwords"] },
+    "other": { "label": "Data collector", "risk": null, "does": "On public lists.", "collects": ["Device details"] }
+  },
+  "companies": [
+    { "id": "meta", "name": "Meta", "parent": null, "role": "social", "data_collector": true, "domains": ["graph.facebook.com", "facebook.net"], "sdks": ["meta-sdk"] },
+    { "id": "google-ads", "name": "Google Ads", "parent": "Google", "role": "ads", "data_collector": true, "domains": ["doubleclick.net"] },
+    { "id": "stripe", "name": "Stripe", "parent": null, "role": "service", "data_collector": false, "domains": ["stripe.com"] }
+  ],
+  "lists": {
+    "data-collectors-exact": ["graph.facebook.com", "pixel.example.net"],
+    "data-collectors": ["doubleclick.net", "ads.example.co.uk"],
+    "scam": ["scam.example.com"],
+    "adult": ["adult.example.org"],
+    "gambling": ["bet.example.org"]
+  }
+}

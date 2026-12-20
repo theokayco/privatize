@@ -1,0 +1,45 @@
+# Validates the data and runs the tests on every pull request that touches the lists.
+# No actions: plain git and node, which GitHub's runners already have. In the monorepo this lives at
+# .github/workflows/ in the repository root.
+name: Lists build
+
+on:
+  pull_request:
+    paths: ["lists/**", ".github/workflows/build.yml"]
+  push:
+    branches: [main]
+    paths: ["lists/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Get the code
+        run: |
+          git init -q repo && cd repo
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if [ -n "$PR" ]; then git fetch -q --depth 1 origin "pull/$PR/head"; else git fetch -q --depth 1 origin "$SHA"; fi
+          git checkout -q FETCH_HEAD
+          node --version
+      - name: Build (downloads the published weekly lists, checks their hashes, validates the company map)
+        working-directory: repo/lists
+        run: node tools/build.mjs
+      - name: Test
+        working-directory: repo/lists
+        run: node --test test/*.test.mjs
+      - name: Words
+        working-directory: repo/lists
+        run: |
+          # "trackers" stays out of what people read; formats from outside may still use it.
+          if grep -n -i -w "trackers" README.md CONTRIBUTING.md src/companies.json src/roles.json; then
+            echo 'Say "data collectors" (companies) or "tracking requests" (tries) instead.'; exit 1
+          fi

@@ -1,0 +1,19 @@
+meta {
+  name: Offline snapshot (free, weekly)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{base}}/v1/snapshot
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  Everything a local lookup needs, gzipped JSON. Check it against the signed manifest in https://github.com/theokayco/privatize/tree/main/lists.
+}

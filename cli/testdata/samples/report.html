@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Privatize report · 3,498 tracking requests to 27 data collectors</title>
+<style>
+:root { color-scheme: light; --bg: #F2F2F7; --card: #FFFFFF; --fill: rgba(118,118,128,.12); --ink: #1D1D1F; --text2: #6E6E73;
+  --line: rgba(60,60,67,.14); --link: #0066CC; --blue: #007AFF; --green: #34C759; --orange: #FF9500; --red: #FF3B30; --radius: 24px;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Tight", "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 17px/1.47 var(--sans); letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; }
+a { color: var(--link); text-decoration: none; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 40px 24px 64px; }
+.brand { font-weight: 600; font-size: 17px; letter-spacing: -0.02em; display: flex; gap: 8px; align-items: baseline; }
+.brand span { color: var(--text2); font-weight: 400; }
+h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.05; letter-spacing: -0.035em; font-weight: 600; margin: 48px 0 16px; max-width: 14em; }
+.sub { color: var(--text2); font-size: 17px; }
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin: 40px 0 56px; }
+.card { background: var(--card); border-radius: var(--radius); padding: 24px 28px; }
+.stat b { display: block; font-size: 40px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 600; }
+.stat span { color: var(--text2); font-size: 15px; }
+.lead { font-size: 21px; line-height: 1.38; letter-spacing: -0.02em; margin: 0 0 24px; }
+h2 { font-size: 28px; letter-spacing: -0.025em; font-weight: 600; margin: 56px 0 8px; }
+.h2sub { color: var(--text2); margin-bottom: 24px; }
+.co { margin-bottom: 16px; }
+.co-head { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: baseline; }
+.rank { color: var(--text2); font-variant-numeric: tabular-nums; font-size: 15px; }
+.name { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; }
+.parent { color: var(--text2); font-weight: 400; font-size: 15px; }
+.count { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 21px; text-align: right; }
+.count small { display: block; color: var(--text2); font-weight: 400; font-size: 13px; }
+.meta { margin: 8px 0 0 52px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { background: var(--fill); border-radius: 999px; padding: 3px 12px; font-size: 13px; }
+.risk { font-size: 13px; color: var(--text2); display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text2); display: inline-block; }
+.risk-high .dot { background: var(--red); } .risk-medium .dot { background: var(--orange); } .risk-low .dot { background: var(--green); }
+.bar { margin: 14px 0 0 52px; height: 6px; background: var(--fill); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--link); border-radius: 3px; }
+details { margin: 14px 0 0 52px; }
+summary { cursor: pointer; color: var(--link); font-size: 15px; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.does { margin: 12px 0 8px; color: var(--ink); font-size: 15px; }
+ul.collects { margin: 0 0 12px 18px; color: var(--text2); font-size: 15px; }
+.small { color: var(--text2); font-size: 13px; }
+.mono { font-family: var(--mono); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { text-align: left; font-weight: 500; color: var(--text2); font-size: 13px; padding: 0 12px 10px 0; }
+td { padding: 12px 12px 12px 0; border-top: 0.5px solid var(--line); vertical-align: top; }
+td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.note { color: var(--text2); font-size: 15px; margin-top: 16px; }
+footer { margin-top: 64px; color: var(--text2); font-size: 13px; line-height: 1.6; }
+footer p + p { margin-top: 6px; }
+@media (max-width: 600px) { .meta, .bar, details { margin-left: 0; } .co-head { grid-template-columns: 28px 1fr auto; } .card { padding: 20px; } }
+@media print { body { background: #fff; } .card { border: 0.5px solid var(--line); break-inside: avoid; } details { display: block; } details > * { display: block; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">Privatize <span>Report</span></div>
+  <h1>Name the companies your house talks to.</h1>
+  <p class="sub">From pihole.log · 20 Dec 2026, 00:00 – 23:59 · 4 devices</p>
+
+  <section class="totals">
+    <div class="card stat"><b>3,498</b><span>tracking requests</span></div>
+    <div class="card stat"><b>27</b><span>data collectors</span></div>
+    <div class="card stat"><b>56%</b><span>of 6,200 lookups</span></div>
+    <div class="card stat"><b>4</b><span>devices</span></div>
+  </section>
+
+  
+  <p class="lead">Your devices tried to reach 27 data collectors 3,498 times. Here they are, most often first.</p>
+  <h2>Data collectors</h2>
+  <p class="h2sub">Ranked by tracking requests. Open a card to see what each kind of service typically collects.</p>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">1</span>
+      <div><span class="name">Google Analytics</span> <span class="parent">· Google</span></div>
+      <div class="count">566<small>16%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">App analytics</span>
+      <span class="risk risk-medium"><i class="dot"></i>medium risk</span>
+      <span class="small">3 devices</span>
+    </div>
+    <div class="bar"><i style="width: 100.0%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Records what you do inside the app or site for the people who made it.</p>
+      <ul class="collects"><li>Screens you view and buttons you tap</li><li>How long and how often you use it</li><li>Device model and system version</li><li>Approximate location from your IP address</li><li>An ID that follows you each time you come back</li></ul>
+      <p class="small">Addresses: <span class="mono">app-measurement.com, firebaselogging-pa.googleapis.com, www.googletagmanager.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20, 192.168.1.25, 192.168.1.31</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">2</span>
+      <div><span class="name">roku.com</span></div>
+      <div class="count">492<small>14%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Data collector</span>
+      
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 86.9%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">On public lists of ad and data collecting services. Privatize doesn&#39;t have its own description of it yet, so it isn&#39;t rated.</p>
+      <ul class="collects"><li>Device details</li><li>IP address and approximate location</li><li>Activity in the app or site</li></ul>
+      <p class="small">Addresses: <span class="mono">logs.roku.com, scribe.logs.roku.com, cooper.logs.roku.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.40</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">3</span>
+      <div><span class="name">Meta</span></div>
+      <div class="count">418<small>12%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Social network</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">2 devices</span>
+    </div>
+    <div class="bar"><i style="width: 73.9%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Can link what you do in other apps and sites to your account with it, and use that to pick ads for you.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device model and system version</li><li>What you did in the app: sign-ups, purchases, screens</li><li>Matched to your account when you&#39;re signed in</li></ul>
+      <p class="small">Addresses: <span class="mono">graph.facebook.com, graph.instagram.com, connect.facebook.net</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20, 192.168.1.31</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">4</span>
+      <div><span class="name">TikTok</span> <span class="parent">· ByteDance</span></div>
+      <div class="count">340<small>10%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Social network</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 60.1%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Can link what you do in other apps and sites to your account with it, and use that to pick ads for you.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device model and system version</li><li>What you did in the app: sign-ups, purchases, screens</li><li>Matched to your account when you&#39;re signed in</li></ul>
+      <p class="small">Addresses: <span class="mono">analytics.tiktok.com, log.byteoversea.com, mon.byteoversea.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">5</span>
+      <div><span class="name">Google Ads</span> <span class="parent">· Google</span></div>
+      <div class="count">316<small>9%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad network</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">3 devices</span>
+    </div>
+    <div class="bar"><i style="width: 55.8%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Chooses and serves the ads you see, and measures whether you looked or tapped.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device model, system version and language</li><li>Which app or site you&#39;re using</li><li>The ads you saw and tapped</li></ul>
+      <p class="small">Addresses: <span class="mono">googleads.g.doubleclick.net, pagead2.googlesyndication.com, securepubads.g.doubleclick.net</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20, 192.168.1.25, 192.168.1.31</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">6</span>
+      <div><span class="name">AppsFlyer</span></div>
+      <div class="count">187<small>5%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad tracking</span>
+      <span class="risk risk-medium"><i class="dot"></i>medium risk</span>
+      <span class="small">2 devices</span>
+    </div>
+    <div class="bar"><i style="width: 33.0%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Tells advertisers which ad made you install an app or buy something.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address</li><li>Device model and system version</li><li>Installs, sign-ups and purchases</li><li>Which ad you saw or tapped first</li></ul>
+      <p class="small">Addresses: <span class="mono">t.appsflyer.com, inapps.appsflyer.com, launches.appsflyer.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20, 192.168.1.25</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">7</span>
+      <div><span class="name">AppLovin</span></div>
+      <div class="count">175<small>5%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad network</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 30.9%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Chooses and serves the ads you see, and measures whether you looked or tapped.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device model, system version and language</li><li>Which app or site you&#39;re using</li><li>The ads you saw and tapped</li></ul>
+      <p class="small">Addresses: <span class="mono">ms.applovin.com, applovin.com, rt.applovin.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.25</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">8</span>
+      <div><span class="name">Amazon Ads</span></div>
+      <div class="count">127<small>4%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad network</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">3 devices</span>
+    </div>
+    <div class="bar"><i style="width: 22.4%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Chooses and serves the ads you see, and measures whether you looked or tapped.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device model, system version and language</li><li>Which app or site you&#39;re using</li><li>The ads you saw and tapped</li></ul>
+      <p class="small">Addresses: <span class="mono">aax.amazon-adsystem.com, c.amazon-adsystem.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20, 192.168.1.31, 192.168.1.40</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">9</span>
+      <div><span class="name">samsungacr.com</span></div>
+      <div class="count">123<small>4%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Data collector</span>
+      
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 21.7%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">On public lists of ad and data collecting services. Privatize doesn&#39;t have its own description of it yet, so it isn&#39;t rated.</p>
+      <ul class="collects"><li>Device details</li><li>IP address and approximate location</li><li>Activity in the app or site</li></ul>
+      <p class="small">Addresses: <span class="mono">log-config.samsungacr.com, samsungacr.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.40</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">10</span>
+      <div><span class="name">samsungads.com</span></div>
+      <div class="count">119<small>3%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Data collector</span>
+      
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 21.0%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">On public lists of ad and data collecting services. Privatize doesn&#39;t have its own description of it yet, so it isn&#39;t rated.</p>
+      <ul class="collects"><li>Device details</li><li>IP address and approximate location</li><li>Activity in the app or site</li></ul>
+      <p class="small">Addresses: <span class="mono">config.samsungads.com, samsungads.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.40</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">11</span>
+      <div><span class="name">Unity Ads</span></div>
+      <div class="count">75<small>2%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad network</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 13.3%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Chooses and serves the ads you see, and measures whether you looked or tapped.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device model, system version and language</li><li>Which app or site you&#39;re using</li><li>The ads you saw and tapped</li></ul>
+      <p class="small">Addresses: <span class="mono">unityads.unity3d.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.25</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">12</span>
+      <div><span class="name">amazon.com</span></div>
+      <div class="count">59<small>2%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Data collector</span>
+      
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 10.4%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">On public lists of ad and data collecting services. Privatize doesn&#39;t have its own description of it yet, so it isn&#39;t rated.</p>
+      <ul class="collects"><li>Device details</li><li>IP address and approximate location</li><li>Activity in the app or site</li></ul>
+      <p class="small">Addresses: <span class="mono">device-metrics-us.amazon.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.40</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">13</span>
+      <div><span class="name">Comscore</span></div>
+      <div class="count">58<small>2%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Audience measurement</span>
+      <span class="risk risk-medium"><i class="dot"></i>medium risk</span>
+      <span class="small">2 devices</span>
+    </div>
+    <div class="bar"><i style="width: 10.2%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Counts who watches, reads and listens, for TV and website ratings and for advertisers.</p>
+      <ul class="collects"><li>What you watch, read or listen to</li><li>Device details</li><li>IP address and approximate location</li></ul>
+      <p class="small">Addresses: <span class="mono">sb.scorecardresearch.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.31, 192.168.1.40</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">14</span>
+      <div><span class="name">Adjust</span> <span class="parent">· AppLovin</span></div>
+      <div class="count">48<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad tracking</span>
+      <span class="risk risk-medium"><i class="dot"></i>medium risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 8.5%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Tells advertisers which ad made you install an app or buy something.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address</li><li>Device model and system version</li><li>Installs, sign-ups and purchases</li><li>Which ad you saw or tapped first</li></ul>
+      <p class="small">Addresses: <span class="mono">app.adjust.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">15</span>
+      <div><span class="name">Mixpanel</span></div>
+      <div class="count">44<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">App analytics</span>
+      <span class="risk risk-medium"><i class="dot"></i>medium risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 7.8%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Records what you do inside the app or site for the people who made it.</p>
+      <ul class="collects"><li>Screens you view and buttons you tap</li><li>How long and how often you use it</li><li>Device model and system version</li><li>Approximate location from your IP address</li><li>An ID that follows you each time you come back</li></ul>
+      <p class="small">Addresses: <span class="mono">api.mixpanel.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">16</span>
+      <div><span class="name">Nielsen</span></div>
+      <div class="count">44<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Audience measurement</span>
+      <span class="risk risk-medium"><i class="dot"></i>medium risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 7.8%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Counts who watches, reads and listens, for TV and website ratings and for advertisers.</p>
+      <ul class="collects"><li>What you watch, read or listen to</li><li>Device details</li><li>IP address and approximate location</li></ul>
+      <p class="small">Addresses: <span class="mono">secure-dcr.imrworldwide.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.40</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">17</span>
+      <div><span class="name">Segment</span></div>
+      <div class="count">42<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">App analytics</span>
+      <span class="risk risk-medium"><i class="dot"></i>medium risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 7.4%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Records what you do inside the app or site for the people who made it.</p>
+      <ul class="collects"><li>Screens you view and buttons you tap</li><li>How long and how often you use it</li><li>Device model and system version</li><li>Approximate location from your IP address</li><li>An ID that follows you each time you come back</li></ul>
+      <p class="small">Addresses: <span class="mono">api.segment.io, cdn.segment.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.31</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">18</span>
+      <div><span class="name">Braze</span></div>
+      <div class="count">37<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Notifications</span>
+      <span class="risk risk-medium"><i class="dot"></i>medium risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 6.5%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Sends you notifications, emails and messages based on what you do in the app.</p>
+      <ul class="collects"><li>A code for sending you push notifications</li><li>Activity in the app</li><li>Device details and approximate location</li><li>Email or phone number, if the app shares them</li></ul>
+      <p class="small">Addresses: <span class="mono">sdk.iad-01.braze.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">19</span>
+      <div><span class="name">samsungcloudsolution.net</span></div>
+      <div class="count">33<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Data collector</span>
+      
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 5.8%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">On public lists of ad and data collecting services. Privatize doesn&#39;t have its own description of it yet, so it isn&#39;t rated.</p>
+      <ul class="collects"><li>Device details</li><li>IP address and approximate location</li><li>Activity in the app or site</li></ul>
+      <p class="small">Addresses: <span class="mono">lcprd1.samsungcloudsolution.net</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.40</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">20</span>
+      <div><span class="name">Microsoft</span></div>
+      <div class="count">31<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad network</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 5.5%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Chooses and serves the ads you see, and measures whether you looked or tapped.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device model, system version and language</li><li>Which app or site you&#39;re using</li><li>The ads you saw and tapped</li></ul>
+      <p class="small">Addresses: <span class="mono">bat.bing.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.31</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">21</span>
+      <div><span class="name">Xandr</span> <span class="parent">· Microsoft</span></div>
+      <div class="count">30<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad auction</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 5.3%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Holds an instant auction for each ad you&#39;re shown. Details about you can go out to every advertiser that bids.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device details</li><li>Which app or site you&#39;re using</li><li>Shared with the bidders in each auction</li></ul>
+      <p class="small">Addresses: <span class="mono">ib.adnxs.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.31</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">22</span>
+      <div><span class="name">Sentry</span></div>
+      <div class="count">27<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Crash reporting</span>
+      <span class="risk risk-low"><i class="dot"></i>low risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 4.8%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Reports crashes and slowdowns to the app&#39;s developer. Usually the most harmless kind.</p>
+      <ul class="collects"><li>Crash reports and app version</li><li>Device model and system version</li><li>Sometimes your IP address</li></ul>
+      <p class="small">Addresses: <span class="mono">o450123.ingest.sentry.io</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">23</span>
+      <div><span class="name">Hotjar</span></div>
+      <div class="count">25<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Screen recording</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 4.4%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Records what you do in the app or site so its makers can play it back like a video.</p>
+      <ul class="collects"><li>Taps, scrolls and screens</li><li>Text you type, unless the app hides it</li><li>Device details</li><li>Approximate location</li></ul>
+      <p class="small">Addresses: <span class="mono">static.hotjar.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.31</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">24</span>
+      <div><span class="name">Vungle</span> <span class="parent">· Liftoff</span></div>
+      <div class="count">25<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad network</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 4.4%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Chooses and serves the ads you see, and measures whether you looked or tapped.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device model, system version and language</li><li>Which app or site you&#39;re using</li><li>The ads you saw and tapped</li></ul>
+      <p class="small">Addresses: <span class="mono">api.vungle.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.25</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">25</span>
+      <div><span class="name">Branch</span></div>
+      <div class="count">24<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad tracking</span>
+      <span class="risk risk-medium"><i class="dot"></i>medium risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 4.2%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Tells advertisers which ad made you install an app or buy something.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address</li><li>Device model and system version</li><li>Installs, sign-ups and purchases</li><li>Which ad you saw or tapped first</li></ul>
+      <p class="small">Addresses: <span class="mono">api2.branch.io</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.20</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">26</span>
+      <div><span class="name">Pinterest</span></div>
+      <div class="count">20<small>1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Social network</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 3.5%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Can link what you do in other apps and sites to your account with it, and use that to pick ads for you.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device model and system version</li><li>What you did in the app: sign-ups, purchases, screens</li><li>Matched to your account when you&#39;re signed in</li></ul>
+      <p class="small">Addresses: <span class="mono">ct.pinterest.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.31</span></p>
+    </details>
+  </article>
+  
+  <article class="card co">
+    <div class="co-head">
+      <span class="rank">27</span>
+      <div><span class="name">MoPub</span> <span class="parent">· AppLovin</span></div>
+      <div class="count">13<small>&lt;1%</small></div>
+    </div>
+    <div class="meta">
+      <span class="pill">Ad network</span>
+      <span class="risk risk-high"><i class="dot"></i>high risk</span>
+      <span class="small">1 device</span>
+    </div>
+    <div class="bar"><i style="width: 2.3%"></i></div>
+    <details>
+      <summary>What it does and what such services typically collect</summary>
+      <p class="does">Chooses and serves the ads you see, and measures whether you looked or tapped.</p>
+      <ul class="collects"><li>Your advertising ID, if you allowed tracking</li><li>IP address and approximate location</li><li>Device model, system version and language</li><li>Which app or site you&#39;re using</li><li>The ads you saw and tapped</li></ul>
+      <p class="small">Addresses: <span class="mono">ads.mopub.com</span></p>
+      <p class="small">Devices: <span class="mono">192.168.1.25</span></p>
+    </details>
+  </article>
+  
+  
+  
+
+  
+  <h2>By device</h2>
+  <p class="h2sub">Devices as the log names them, usually by their address on your network.</p>
+  <div class="card">
+  <table>
+    <thead><tr><th>Device</th><th style="text-align:right">Lookups</th><th style="text-align:right">Tracking requests</th><th>Most often</th></tr></thead>
+    <tbody>
+    <tr><td class="mono">192.168.1.20</td><td class="n">2,600</td><td class="n">1,486</td><td>Meta (368), TikTok (340), Google Analytics (286)</td></tr>
+    <tr><td class="mono">192.168.1.40</td><td class="n">1,400</td><td class="n">985</td><td>roku.com (492), samsungacr.com (123), samsungads.com (119)</td></tr>
+    <tr><td class="mono">192.168.1.31</td><td class="n">1,500</td><td class="n">621</td><td>Google Analytics (232), Google Ads (144), Meta (50)</td></tr>
+    <tr><td class="mono">192.168.1.25</td><td class="n">700</td><td class="n">406</td><td>AppLovin (175), Unity Ads (75), Google Analytics (48)</td></tr>
+    
+    </tbody>
+  </table>
+  </div>
+  
+
+  
+
+  <footer>
+    <p>Made offline by privatize 8738475 on 20 Dec 2026, 09:31. Nothing in this report left your computer.</p>
+    <p>List 2026-12-14 · updated 2026-12-20T14:51:02Z · Sources: ShadowWhisperer/BlockLists (Unlicense) · AdAway default hosts (CC BY 3.0) · Privatize company map (CC BY-SA 4.0)</p>
+    <p>Roles describe what such services typically collect, not what a given app sent. <a href="https://privatize.app">Privatize</a> by The Okay Company.</p>
+  </footer>
+</main>
+</body>
+</html>

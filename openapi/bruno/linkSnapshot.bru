@@ -1,0 +1,19 @@
+meta {
+  name: Offline link-check set (paid, hourly)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{base}}/v1/snapshot/links
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{key}}
+}
+
+docs {
+  Hashed link-check set for offline checks. Included with CLI Pro and with accounts that have credit.
+}

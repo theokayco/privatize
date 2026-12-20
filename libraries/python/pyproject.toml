@@ -1,0 +1,35 @@
+# Ready to build, not published yet. Published as "privatize-api" ("privatize" is taken on PyPI by an unrelated
+# project); the import stays `privatize`. The "Do Not Upload" classifier below comes out when it's published.
+[build-system]
+requires = ["hatchling>=1.27"]   # build-time only; the installed package has no dependencies
+build-backend = "hatchling.build"
+
+[project]
+name = "privatize-api"
+version = "0.1.0"
+description = "Privatize API client: name the companies behind an address, check links privately, read company profiles. No dependencies."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "The Okay Company" }]
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["privacy", "data collectors", "tracking requests", "domain lookup", "link check"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Internet",
+  "Topic :: Security",
+  "Typing :: Typed",
+  "Private :: Do Not Upload",
+]
+
+[project.urls]
+Repository = "https://github.com/theokayco/privatize"
+Source = "https://github.com/theokayco/privatize/tree/main/libraries/python"
+Issues = "https://github.com/theokayco/privatize/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/privatize"]

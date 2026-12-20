@@ -1,0 +1,11 @@
+[project]
+name = "shop"
+dependencies = [
+  "requests>=2.32",
+  "Mixpanel>=4.10",  # events
+]
+[project.optional-dependencies]
+analytics = ["posthog>=3"]
+[tool.poetry.dependencies]
+python = "^3.12"
+newrelic = "^10.0"

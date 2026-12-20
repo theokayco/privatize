@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/theokayco/privatize/security/policy
+    about: Please don't open a public issue for security problems. See the security policy.
+  - name: Help with the Privatize app
+    url: https://privatize.app/support/
+    about: Questions about the iPhone, Mac or Android app go to app support.
+  - name: Questions and ideas
+    url: https://github.com/theokayco/privatize/discussions
+    about: Ask, suggest, or show what you built.
