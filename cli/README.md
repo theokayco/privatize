@@ -12,8 +12,8 @@ One file for macOS, Linux and Windows. No dependencies beyond Go's standard libr
 ## Quick start (under a minute)
 
 ```sh
-# 1. Install (needs Go 1.27 or newer)
-go install github.com/theokayco/privatize/cli/cmd/privatize@latest
+# 1. Install (macOS and Linux; or download below, or: go install github.com/theokayco/privatize/cli/cmd/privatize@latest)
+brew install theokayco/tap/privatize
 
 # 2. Ask about an address
 privatize who graph.facebook.com
@@ -25,8 +25,19 @@ privatize scan /var/log/pihole/pihole.log
 privatize report /var/log/pihole/pihole.log --html report.html
 ```
 
-> Ready-made downloads for macOS, Linux and Windows, and the Homebrew tap, come with the first release. Until then,
-> install with Go as above, or build from this folder with `make build`.
+**Downloads** for macOS, Linux and Windows (Intel and Arm) are on the
+[release page](https://github.com/theokayco/privatize/releases/latest): one file each, no dependencies. `checksums.txt`
+is signed with Sigstore by the release workflow, and each archive has an SBOM. To check a download:
+
+```sh
+shasum -a 256 -c checksums.txt --ignore-missing
+cosign verify-blob --bundle checksums.txt.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/theokayco/privatize/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com checksums.txt
+```
+
+The macOS download isn't notarized by Apple yet: opened from a browser, it shows Gatekeeper's warning. Homebrew and
+`go install` (Go 1.27 or newer) are unaffected. To build from this folder: `make build`.
 
 ## What it looks like
 
@@ -208,11 +219,13 @@ the standard library has none).
 
 ## Releasing
 
-`.goreleaser.yaml` builds archives, `checksums.txt`, SBOMs, a cosign keyless signature, and Homebrew
-(`theokayco/homebrew-tap`), Scoop (`theokayco/scoop-bucket`) and winget (`Privatize.CLI`, The Okay Company)
-manifests. Every upload is switched off and the GitHub release is a draft until the first release. Maintainer steps:
-create the repositories, run releases from CI with `id-token: write` for cosign, and add the Developer ID
-certificate and notary key for macOS notarization.
+Releases are built by the **Release CLI** workflow (`.github/workflows/release-cli.yml`), started by hand with a
+version tag and approved by a maintainer. GoReleaser (`.goreleaser.yaml`) builds the archives, `checksums.txt`, an
+SBOM per archive and a Sigstore bundle for `checksums.txt` (cosign keyless, through GitHub's OIDC), and makes a draft
+release that a person publishes. The Homebrew formula in
+[theokayco/homebrew-tap](https://github.com/theokayco/homebrew-tap) is then updated from that `checksums.txt`.
+Scoop and winget manifests are prepared but not uploaded yet, and macOS notarization waits for a Developer ID
+certificate.
 
 ## Licences
 
