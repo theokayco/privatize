@@ -2,6 +2,11 @@
 
 **Name the companies your house talks to.**
 
+[![Lists build](https://github.com/theokayco/privatize/actions/workflows/build.yml/badge.svg)](https://github.com/theokayco/privatize/actions/workflows/build.yml)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-1d1d1f)](LICENSE)
+[![Company map: CC BY-SA 4.0](https://img.shields.io/badge/company%20map-CC%20BY--SA%204.0-1d1d1f)](lists/LICENSE-DATA.md)
+[![Signed lists](https://img.shields.io/badge/lists-signed%20Ed25519-1d1d1f)](lists/README.md#check-the-signature)
+
 [Privatize](https://privatize.app) shows which companies your phone, your Mac and your apps talk to, and stops the
 data collectors among them. This repository holds its open parts: the data, and the tools to use it anywhere, in a
 Pi-hole log, in a pull request or in your own app. Made by The Okay Company.
@@ -24,8 +29,16 @@ Pi-hole log, in a pull request or in your own app. Made by The Okay Company.
 cd cli && make build && ./bin/privatize scan testdata/samples/pihole.log
 ```
 
-Docs: [developer.privatize.net](https://developer.privatize.net) · Questions and reports: [Discussions and
-issues](https://github.com/theokayco/privatize/issues) · Security: security@privatize.app
+## Take part
+
+- **Found a company credited wrongly?** [Report it](https://github.com/theokayco/privatize/issues/new?template=wrong-company.yml).
+  It's the most useful thing you can do. Missing one? [Suggest it](https://github.com/theokayco/privatize/issues/new?template=new-company.yml).
+- **Want to help with code or data?** Start with a [good first issue](https://github.com/theokayco/privatize/labels/good%20first%20issue)
+  and read [CONTRIBUTING](https://github.com/theokayco/.github/blob/main/CONTRIBUTING.md).
+- **Questions and ideas:** [Discussions](https://github.com/theokayco/privatize/discussions).
+- **Security problems:** never a public issue. See the [security policy](https://github.com/theokayco/privatize/security/policy).
+
+Docs: [developer.privatize.net](https://developer.privatize.net) · App help: [privatize.app/support](https://privatize.app/support/)
 
 ## Checking the lists
 
