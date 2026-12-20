@@ -59,6 +59,7 @@ purchases are refunded. Give --email to choose where the link, the receipt and k
 		return a.fail("upgrade", err)
 	}
 	fmt.Fprintf(a.Out, "CLI Pro, %s. Finish checkout in your browser:\n\n  %s\n\n", price, a.blue(co.CheckoutURL))
+	fmt.Fprintf(a.Out, "%s\n\n", a.dim("By subscribing you agree to the CLI terms: "+config.AppSite+"/terms/cli/"))
 	if !*noBrowser {
 		if err := a.openBrowser(co.CheckoutURL); err != nil {
 			fmt.Fprintln(a.Out, a.dim("Couldn't open a browser here; open the link above yourself."))

@@ -9,7 +9,7 @@ info:
     name: Privatize Developers
     email: "developers@privatize.net"
     url: "https://developer.privatize.net/dashboard"
-  termsOfService: "https://developer.privatize.net/legal/api-terms"
+  termsOfService: "https://privatize.app/terms/api/"
   license:
     name: "API description: MIT"
     identifier: MIT

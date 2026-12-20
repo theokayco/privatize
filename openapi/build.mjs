@@ -34,7 +34,7 @@ const spec = {
       "**Privacy:** we count requests and never store what you looked up. For link checks you can send only the first 5 characters of a hash (`/v1/check/range/{prefix}`), so we never see the link.\n\n" +
       "**Try it now** with the demo key `" + DEMO + "` (10 requests a minute).",
     contact: { name: "Privatize Developers", email: CFG.email.developers, url: DASH },
-    termsOfService: DEV + "/legal/api-terms",
+    termsOfService: CFG.hosts.app_site + "/terms/api/",
     license: { name: "API description: MIT", identifier: "MIT" },
     "x-logo": { url: DEV + "/assets/icon.png" },
   },
