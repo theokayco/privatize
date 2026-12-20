@@ -1,0 +1,59 @@
+# Actions are GitHub's own and PyPA's, pinned to exact commits.
+# Publishes one npm package with npm trusted publishing (GitHub OIDC): no npm token is stored anywhere, and npm adds
+# provenance on its own. Runs only when started by hand (Actions → Publish to npm → Run workflow), and only after a
+# required reviewer approves the "npm" environment. npmjs.com must list this repository and this file name
+# (publish-npm.yml, environment "npm") as the package's trusted publisher.
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "Which package"
+        required: true
+        type: choice
+        options: ["@privatize/cli", "@privatize/mcp", "@privatize/api"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: npm 11.5.1 or later (trusted publishing needs it)
+        run: npm install -g "npm@^11.5.1" && npm --version
+      - name: Find the folder
+        id: dir
+        env: { PKG: "${{ inputs.package }}" }
+        run: |
+          case "$PKG" in
+            "@privatize/cli") echo "dir=npx" >> "$GITHUB_OUTPUT" ;;
+            "@privatize/mcp") echo "dir=mcp" >> "$GITHUB_OUTPUT" ;;
+            "@privatize/api") echo "dir=libraries/js" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Unknown package"; exit 1 ;;
+          esac
+      - name: Check the name and that it may be published
+        working-directory: ${{ steps.dir.outputs.dir }}
+        env: { PKG: "${{ inputs.package }}" }
+        run: |
+          node -e 'const p = require("./package.json");
+            if (p.name !== process.env.PKG) { console.error(`package.json says ${p.name}`); process.exit(1); }
+            if (p.private) { console.error(`${p.name} is still marked "private": true. Remove it in a commit first.`); process.exit(1); }
+            console.log(`${p.name}@${p.version}`);'
+      - name: Test
+        working-directory: ${{ steps.dir.outputs.dir }}
+        run: npm test
+      - name: Publish
+        working-directory: ${{ steps.dir.outputs.dir }}
+        run: npm publish --access public
