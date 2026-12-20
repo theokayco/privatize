@@ -13,7 +13,8 @@
 #   3. macOS notarization: needs the Apple Developer ID Application certificate (The Okay Company) and an App
 #      Store Connect API key in CI secrets: MACOS_SIGN_P12, MACOS_SIGN_PASSWORD, MACOS_NOTARY_KEY,
 #      MACOS_NOTARY_KEY_ID, MACOS_NOTARY_ISSUER_ID. Until then the notarize block stays disabled.
-#   4. Flip skip_upload to false (or "auto") for brews, scoops and winget, and release.draft to false.
+#   4. Flip skip_upload to false (or "auto") for scoops and winget when they are created; the release stays a draft
+#      that a person publishes.
 version: 2
 
 project_name: privatize
@@ -100,20 +101,8 @@ release:
   prerelease: auto
   name_template: "Privatize CLI {{ .Version }}"
 
-brews:
-  - name: privatize
-    repository:
-      owner: theokayco
-      name: homebrew-tap # not created yet
-    directory: Formula
-    homepage: https://privatize.app
-    description: "Name the companies your house talks to: DNS logs, tracking SDKs and links, offline"
-    license: MIT
-    skip_upload: true # until the first release
-    test: |
-      system "#{bin}/privatize", "version"
-    install: |
-      bin.install "privatize"
+# Homebrew: the tap (github.com/theokayco/homebrew-tap) is updated by hand from each release's checksums.txt.
+# GoReleaser's own brews block is deprecated, so it isn't used.
 
 scoops:
   - name: privatize

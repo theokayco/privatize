@@ -1,0 +1,40 @@
+# Privatize CLI release: builds the downloads for macOS, Linux and Windows, signs checksums.txt with cosign
+# (keyless, through GitHub's OIDC: no key to store), adds SBOMs, and creates a DRAFT GitHub release.
+# A person publishes the draft. Started by hand only, from main, after the version tag (vX.Y.Z) is pushed;
+# the cli-release environment asks for a reviewer's approval first.
+name: Release CLI
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to release, for example v1.0.0 (must already be pushed)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: cli-release
+    permissions:
+      contents: write   # create the draft release and upload its files
+      id-token: write   # cosign keyless signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: cli/go.mod
+          cache: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: v2.20.6
+          workdir: cli
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
