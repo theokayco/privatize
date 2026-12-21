@@ -13,6 +13,7 @@ import { gzipSync } from "node:zlib";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LIST, normalizeHost } from "../lib/lookup.mjs";
+import { csvRow } from "../lib/csv.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist");
@@ -119,8 +120,7 @@ async function main() {
   out("companies.json", JSON.stringify(companiesDoc, null, 2) + "\n");
   out("sdks.json", JSON.stringify({ ...stamp, license: "CC BY-SA 4.0", hints_by_role: sdks.hints_by_role, sdks: sdks.sdks }, null, 2) + "\n");
   out("companies.csv", "id,name,parent,role,risk,data_collector,domains\n" + companies.map((c) =>
-    [c.id, c.name, c.parent ?? "", roles[c.role].label, roles[c.role].risk ?? "", c.data_collector, c.domains.join(" ")]
-      .map((v) => /[",]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n") + "\n");
+    csvRow([c.id, c.name, c.parent ?? "", roles[c.role].label, roles[c.role].risk ?? "", c.data_collector, c.domains.join(" ")])).join("\n") + "\n");
 
   const listNames = { collectorExact: "data-collectors-exact", collectorDomain: "data-collectors", scam: "scam",
                       adult: "adult", gambling: "gambling" };
