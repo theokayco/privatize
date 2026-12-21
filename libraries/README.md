@@ -3,13 +3,13 @@
 Find and block data collectors. Five small clients for the Privatize API, each with typed answers, retries,
 idempotency, private link checks and clear errors. **No dependencies** in any of them. MIT licence.
 
-| Language | Package (proposed, not published yet) | Folder | Needs | Offline lookups |
+| Language | Package | Folder | Needs | Offline lookups |
 |---|---|---|---|---|
-| JavaScript / TypeScript | `@privatize/api` (npm, coming soon) | [js/](js/) | Node 20+, Deno, Bun, browsers, Workers | yes |
-| Python | `privatize` (PyPI, coming soon; name taken, see below) | [python/](python/) | Python 3.9+ | yes |
+| JavaScript / TypeScript | [`@privatize/api`](https://www.npmjs.com/package/@privatize/api) on npm | [js/](js/) | Node 20+, Deno, Bun, browsers, Workers | yes |
+| Python | [`privatize-api`](https://pypi.org/project/privatize-api/) on PyPI (import `privatize`) | [python/](python/) | Python 3.9+ | yes |
 | Go | `github.com/theokayco/privatize/libraries/go` | [go/](go/) | Go 1.23+ | yes |
 | Swift | `Privatize` (Swift Package Manager) | [swift/](swift/) | iOS 15+, macOS 12+ | no |
-| Kotlin / Java | `app.privatize:privatize-kotlin` (Maven, coming soon) | [kotlin/](kotlin/) | JVM 11+ | no |
+| Kotlin / Java | `app.privatize:privatize-kotlin` (Maven, not published yet) | [kotlin/](kotlin/) | JVM 11+ | no |
 
 The same lookup in each, with the demo key (no sign-up, 10 requests a minute):
 
@@ -67,6 +67,6 @@ println("${d.company?.name} · ${d.company?.roleLabel}") // Meta · Social netwo
   (`lists/lib/lookup.mjs`) after a list update; the JS, Python and Go suites compare against them.
   `tools/fixtures/parity-real.json.gz` holds a sample of the real lists and company map, so it carries their licences
   (CC BY 3.0 for AdAway, Unlicense for ShadowWhisperer, CC BY-SA 4.0 for the company map).
-- Nothing here is published yet. The package names: `@privatize/api` on npm, `privatize-api` on PyPI (the import
-  stays `privatize`; `privatize` itself is taken by an unrelated project) and `app.privatize` on Maven Central.
+- Published: `@privatize/api` on npm and `privatize-api` on PyPI (the import stays `privatize`; `privatize` itself is
+  taken by an unrelated project). Not yet: `app.privatize` on Maven Central.
 - The Kotlin library hasn't been compiled yet: there is no Kotlin compiler or Gradle on the build Mac.
