@@ -2,7 +2,7 @@
 
 # Privatize
 
-**See which companies your devices talk to, and stop the data collectors.**
+**Privatize your data. See and block the data collectors your devices talk to.**
 
 [![Latest release](https://img.shields.io/github/v/release/theokayco/privatize?sort=semver&label=release&color=1d1d1f)](https://github.com/theokayco/privatize/releases/latest)
 [![Lists build](https://github.com/theokayco/privatize/actions/workflows/build.yml/badge.svg)](https://github.com/theokayco/privatize/actions/workflows/build.yml)
