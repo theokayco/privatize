@@ -1,6 +1,6 @@
 # Privatize for Go
 
-Name the companies your house talks to. This is the Go client for the Privatize API: find out which company is
+Find and block data collectors. This is the Go client for the Privatize API: find out which company is
 behind an address, check links for scams (privately, if you like), and read what data collectors typically collect.
 
 - Standard library only. Go 1.23 or later.

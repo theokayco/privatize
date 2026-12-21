@@ -219,7 +219,7 @@ Offline: the log is read on this computer and nothing is sent anywhere.`,
 
 func (a *App) printScan(s scan.Summary, m data.Meta, top int) {
 	w := a.Out
-	fmt.Fprintln(w, a.bold("Name the companies your house talks to."))
+	fmt.Fprintln(w, a.bold("The companies your devices contacted."))
 	fmt.Fprintln(w)
 	var files []string
 	for _, f := range s.Files {

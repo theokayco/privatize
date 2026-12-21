@@ -28,7 +28,7 @@ const spec = {
   openapi: "3.1.0",
   info: {
     title: "Privatize API", version: "2026-12-20",
-    summary: "Name the companies your house talks to.",
+    summary: "Find and block data collectors.",
     description: "Look up which company is behind an address, check links for scams, and read company profiles.\n\n" +
       "**Free every month:** 100,000 lookups and 10,000 link checks, no card. Then $25 per million lookups and $100 per million link checks, from prepaid credit. Open-source projects, nonprofits and students: 1,000,000 lookups and 100,000 link checks free each month.\n\n" +
       "**Privacy:** we count requests and never store what you looked up. For link checks you can send only the first 5 characters of a hash (`/v1/check/range/{prefix}`), so we never see the link.\n\n" +
@@ -233,7 +233,7 @@ for (const [path, ops] of Object.entries(spec.paths)) for (const [method, op] of
 // --- llms.txt: what an AI assistant needs to use the API well.
 writeFileSync(join(HERE, "llms.txt"), `# Privatize API
 
-> Name the companies your house talks to. Look up which company is behind an address (graph.facebook.com → Meta, a social network), check links against an hourly scam feed, and read company profiles. Free every month: 100,000 lookups and 10,000 link checks.
+> Find and block data collectors. Look up which company is behind an address (graph.facebook.com → Meta, a social network), check links against an hourly scam feed, and read company profiles. Free every month: 100,000 lookups and 10,000 link checks.
 
 Base URL: ${API} — auth: \`Authorization: Bearer <key>\`. Demo key for trying (10 requests a minute): ${DEMO}
 Words: "data collectors" are companies that collect data about people; "tracking requests" are a device's tries to reach them.

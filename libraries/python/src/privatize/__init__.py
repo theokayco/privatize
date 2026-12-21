@@ -1,4 +1,4 @@
-"""Privatize API client for Python. Name the companies your house talks to.
+"""Privatize API client for Python. Find and block data collectors.
 
     from privatize import Privatize
     client = Privatize("pvz_demo_pk_TryItFromTheDocsNoSignUpNeededdemo01")

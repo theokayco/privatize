@@ -223,7 +223,7 @@ footer p + p { margin-top: 6px; }
 <body>
 <main class="wrap">
   <div class="brand">Privatize <span>Report</span></div>
-  <h1>Name the companies your house talks to.</h1>
+  <h1>The companies your devices contacted.</h1>
   <p class="sub">{{if .FileNames}}From {{.FileNames}}{{end}}{{if .Span}} · {{.Span}}{{end}}{{if .S.Devices}} · {{dlabel (len .S.Devices)}}{{end}}</p>
 
   <section class="totals">

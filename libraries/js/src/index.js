@@ -1,4 +1,4 @@
-// Privatize API client for JavaScript and TypeScript. Name the companies your house talks to.
+// Privatize API client for JavaScript and TypeScript. Find and block data collectors.
 // Works in Node 20+, Deno, Bun, browsers and Workers. Standard library only.
 // MIT License. Copyright 2026 The Okay Company.
 

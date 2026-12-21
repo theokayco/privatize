@@ -1,6 +1,6 @@
 # Privatize CLI
 
-**Name the companies your house talks to.**
+**Find data collectors in your network, apps and links.**
 
 `privatize` reads the DNS logs from your Pi-hole, AdGuard Home or router and tells you, in plain words, which
 companies your devices keep trying to reach: who they are, what kind of service each is, and what such services
@@ -21,7 +21,10 @@ privatize who graph.facebook.com
 # 3. Read your Pi-hole log
 privatize scan /var/log/pihole/pihole.log
 
-# 4. Make a page to share with your household
+# 4. Watch this computer live (macOS and Linux; it asks for your password)
+privatize live
+
+# 5. Make a page to share with your household
 privatize report /var/log/pihole/pihole.log --html report.html
 ```
 
@@ -58,7 +61,7 @@ List 2026-12-14 (built in) · read offline, nothing was sent.
 
 ```text
 $ privatize scan testdata/samples/pihole.log --top 8
-Name the companies your house talks to.
+The companies your devices contacted.
 
 pihole.log (Pi-hole log) · 20 Dec 2026, 00:00 – 23:59 · 4 devices
 
@@ -135,6 +138,7 @@ file names.
 |---|---|
 | `privatize who <address\|link>...` | Names the company behind each address: company, parent, what it is, risk, and whether it's a data collector, a service, protected or not listed. Reads standard input when no addresses are given. |
 | `privatize scan <log>...` | Reads DNS logs and ranks the data collectors by tracking requests, with role, risk, top addresses and devices. `--since 24h\|7d\|2026-12-20`, `--top N` (0 for all), `--device 192.168.1.20`, `--format`. |
+| `privatize live [log]` | A full-screen view of the companies this computer tries to reach, as it happens (macOS and Linux). It only watches: nothing is blocked, saved or sent. Runs the system's `tcpdump` through `sudo`, which asks for your password. Give a DNS log to follow a whole home instead, or `--demo` for made-up traffic. Arrow keys look closer at a company, `p` pauses, `q` quits. |
 | `privatize report <log>... --html out.html \| --csv out.csv` | The same as a self-contained HTML page and/or CSV. |
 | `privatize audit [folder]` | Tracking SDKs and data-collector addresses in an app or web project, with App Privacy label and Data safety hints. `--fail-on data_collectors\|high` exits 1 for CI. |
 | `privatize company <id\|name>` | What a company does, what such services typically collect, its addresses and SDKs. Uses the API with CLI Pro or an API key, otherwise the built-in map (`--offline`). |
@@ -142,7 +146,7 @@ file names.
 | `privatize version` | The CLI's version and the data's `list_version` and `updated_at`. |
 | `privatize update-data` | Downloads the newest snapshot (one plain download, no key). Later runs use whichever is newer: built in or downloaded. |
 
-Logs `scan`, `report` and `watch` read: Pi-hole (`pihole.log`), dnsmasq and router syslog (also OpenWrt
+Logs `scan`, `live`, `report` and `watch` read: Pi-hole (`pihole.log`), dnsmasq and router syslog (also OpenWrt
 `logread`), AdGuard Home (`querylog.json`), BIND query logs, Unbound (`log-queries: yes`), Pi-hole CSV exports
 (any CSV with a domain column), plain one-name-per-line files, and any other text (names are picked out of it).
 `.gz` files open directly. The format is detected; `--format` overrides it.
@@ -193,7 +197,7 @@ The licence key is kept in `config.json` in the settings folder with permissions
 
 ## Offline and privacy guarantees
 
-- `who`, `scan`, `report`, `audit`, `company --offline` and `watch` (without CLI Pro) make **no network requests**.
+- `who`, `scan`, `live`, `report`, `audit`, `company --offline` and `watch` (without CLI Pro) make **no network requests**.
   Your logs, projects and lookups stay on your computer.
 - `update-data` is a plain download. It sends nothing about you.
 - `check` sends 5 characters of a hash per name by default, never the link. `--plain` sends the link; the API

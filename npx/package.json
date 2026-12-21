@@ -1,6 +1,6 @@
 {
   "name": "@privatize/cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Name the data collectors in your project: tracking SDKs and their addresses, offline. npx @privatize/cli audit.",
   "type": "module",
   "bin": { "privatize": "bin/privatize.mjs" },

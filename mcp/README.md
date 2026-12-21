@@ -1,6 +1,6 @@
 # Privatize MCP server
 
-**Name the companies your house talks to**, from inside Claude, Cursor, VS Code or any MCP client.
+**Look up data collectors**, from inside Claude, Cursor, VS Code or any MCP client.
 
 Ask your agent "who is behind graph.facebook.com?" and it answers *Meta, a social network, a data collector*. Ask it to
 check a link before you open it, or to explain what AppsFlyer is. Answers come from the Privatize company map and

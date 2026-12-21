@@ -1,0 +1,509 @@
+package cli
+
+import (
+	"fmt"
+	"math"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/theokayco/privatize/cli/internal/logs"
+	"github.com/theokayco/privatize/cli/internal/lookup"
+)
+
+const (
+	liveMaxWidth = 116
+	liveWide     = 96 // from here "Just now" sits beside the ranking, not under it
+	liveAgain    = 2 * time.Second
+	liveBuckets  = 120
+)
+
+// liveCompany is one row of the ranking.
+type liveCompany struct {
+	key   string
+	sum   *lookup.CompanySummary
+	count int
+	shown float64 // the bar's length on its way to count
+	last  time.Time
+	hosts map[string]int
+}
+
+type liveEvent struct {
+	at         time.Time
+	host, name string
+	scam       bool
+}
+
+// liveView is what the live screen knows and how it draws it. It touches no terminal, so tests can look at it.
+type liveView struct {
+	ix          *lookup.Index
+	label, idle string
+	color       bool
+	began       time.Time
+
+	lookups, tracking, scam int
+	shown                   float64 // the big number on its way to tracking
+	companies               map[string]*liveCompany
+	recent                  []liveEvent          // newest first
+	asked                   map[string]time.Time // when an address was last asked for, by device
+	bucket                  [liveBuckets]int     // tracking requests per half second
+	bucketAt                int64
+	cache                   map[string]lookup.Result
+
+	paused   bool
+	waiting  []logs.Event // arrived while paused
+	selected string       // key of the company opened with the arrows
+}
+
+func newLiveView(ix *lookup.Index, label, idle string, color bool, now time.Time) *liveView {
+	return &liveView{ix: ix, label: label, idle: idle, color: color, began: now, companies: map[string]*liveCompany{},
+		asked: map[string]time.Time{}, cache: map[string]lookup.Result{}, bucketAt: halfSecond(now)}
+}
+
+func halfSecond(t time.Time) int64 { return t.UnixMilli() / 500 }
+
+// add counts one lookup. The same address asked again within two seconds is one request: computers ask for IPv4,
+// IPv6 and HTTPS records separately, and a VPN repeats the question outside the tunnel.
+func (v *liveView) add(e logs.Event, now time.Time) {
+	if v.paused {
+		if len(v.waiting) < 20000 {
+			v.waiting = append(v.waiting, e)
+		}
+		return
+	}
+	at := e.Time
+	if at.IsZero() {
+		at = now
+	}
+	key := e.Client + " " + strings.ToLower(e.Host)
+	if t, ok := v.asked[key]; ok && at.Sub(t) < liveAgain {
+		return
+	}
+	if len(v.asked) > 5000 {
+		for k, t := range v.asked {
+			if at.Sub(t) >= liveAgain {
+				delete(v.asked, k)
+			}
+		}
+	}
+	v.asked[key] = at
+	r, ok := v.cache[e.Host]
+	if !ok {
+		if len(v.cache) > 50000 {
+			v.cache = map[string]lookup.Result{}
+		}
+		r = v.ix.Resolve(e.Host)
+		v.cache[e.Host] = r
+	}
+	if r.Error != "" {
+		return
+	}
+	v.lookups++
+	switch {
+	case r.Kind == "scam":
+		v.scam++
+		v.push(liveEvent{at: at, host: r.Host, name: "On a scam list", scam: true})
+	case r.Kind == "data_collector" && r.Company != nil:
+		v.tracking++
+		v.roll(at)
+		if back := v.bucketAt - halfSecond(at); back >= 0 && back < liveBuckets {
+			v.bucket[(v.bucketAt-back)%liveBuckets]++
+		}
+		c := v.companies[r.Company.Key()]
+		if c == nil {
+			c = &liveCompany{key: r.Company.Key(), sum: r.Company, hosts: map[string]int{}}
+			v.companies[c.key] = c
+		}
+		c.count++
+		c.last = at
+		c.hosts[r.Host]++
+		v.push(liveEvent{at: at, host: r.Host, name: r.Company.Name})
+	}
+}
+
+func (v *liveView) push(e liveEvent) {
+	v.recent = append([]liveEvent{e}, v.recent...)
+	if len(v.recent) > 200 {
+		v.recent = v.recent[:200]
+	}
+}
+
+// roll moves the graph on to now, emptying the half seconds that passed.
+func (v *liveView) roll(now time.Time) {
+	n := halfSecond(now)
+	for i := v.bucketAt + 1; i <= n && i <= v.bucketAt+liveBuckets; i++ {
+		v.bucket[i%liveBuckets] = 0
+	}
+	if n > v.bucketAt {
+		v.bucketAt = n
+	}
+}
+
+// step moves the numbers and bars a little closer to where they belong.
+func (v *liveView) step(now time.Time) {
+	if v.paused {
+		return
+	}
+	v.roll(now)
+	ease := func(from, to float64) float64 {
+		if math.Abs(to-from) < 0.05 {
+			return to
+		}
+		return from + (to-from)*0.3
+	}
+	v.shown = ease(v.shown, float64(v.tracking))
+	for _, c := range v.companies {
+		c.shown = ease(c.shown, float64(c.count))
+	}
+}
+
+// key handles one key and says whether to quit.
+func (v *liveView) key(k string) bool {
+	rank := v.ranking()
+	at := -1
+	for i, c := range rank {
+		if c.key == v.selected {
+			at = i
+		}
+	}
+	switch k {
+	case "q":
+		return true
+	case "p", " ":
+		v.paused = !v.paused
+		if !v.paused {
+			held := v.waiting
+			v.waiting = nil
+			for _, e := range held {
+				v.add(e, e.Time)
+			}
+		}
+	case "down", "j":
+		if at+1 < len(rank) {
+			v.selected = rank[at+1].key
+		}
+	case "up", "k":
+		if at > 0 {
+			v.selected = rank[at-1].key
+		} else {
+			v.selected = ""
+		}
+	case "esc":
+		v.selected = ""
+	}
+	return false
+}
+
+func (v *liveView) ranking() []*liveCompany {
+	out := make([]*liveCompany, 0, len(v.companies))
+	for _, c := range v.companies {
+		out = append(out, c)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].count != out[j].count {
+			return out[i].count > out[j].count
+		}
+		return out[i].sum.Name < out[j].sum.Name
+	})
+	return out
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Drawing
+
+func (v *liveView) paint(code, s string) string {
+	if !v.color || s == "" {
+		return s
+	}
+	return "\x1b[" + code + "m" + s + "\x1b[0m"
+}
+func (v *liveView) bold(s string) string { return v.paint("1", s) }
+func (v *liveView) dim(s string) string  { return v.paint("2", s) }
+func (v *liveView) blue(s string) string { return v.paint("38;5;33", s) }
+
+// fit makes s exactly n characters wide.
+func fit(s string, n int) string {
+	if n <= 0 {
+		return ""
+	}
+	s = truncate(s, n)
+	return s + strings.Repeat(" ", n-visibleLen(s))
+}
+
+// ends puts l at the left and r at the right of a line n wide.
+func ends(l, r string, n int) string {
+	return l + strings.Repeat(" ", max(1, n-visibleLen(l)-visibleLen(r))) + r
+}
+
+var bigDigits = map[rune][3]string{
+	'0': {"█▀█", "█ █", "▀▀▀"}, '1': {"▀█ ", " █ ", "▀▀▀"}, '2': {"▀▀█", "█▀▀", "▀▀▀"}, '3': {"▀▀█", " ▀█", "▀▀▀"},
+	'4': {"█ █", "▀▀█", "  ▀"}, '5': {"█▀▀", "▀▀█", "▀▀▀"}, '6': {"█▀▀", "█▀█", "▀▀▀"}, '7': {"▀▀█", "  █", "  ▀"},
+	'8': {"█▀█", "█▀█", "▀▀▀"}, '9': {"█▀█", "▀▀█", "▀▀▀"},
+}
+
+func big(n int) [3]string {
+	var out [3]string
+	for i, d := range fmt.Sprint(n) {
+		for row := range out {
+			if i > 0 {
+				out[row] += " "
+			}
+			out[row] += bigDigits[d][row]
+		}
+	}
+	return out
+}
+
+func (v *liveView) clock(now time.Time) string {
+	s := int(now.Sub(v.began).Seconds())
+	if s >= 3600 {
+		return fmt.Sprintf("%d:%02d:%02d", s/3600, s/60%60, s%60)
+	}
+	return fmt.Sprintf("%d:%02d", s/60, s%60)
+}
+
+// frame draws the screen: at most h lines, none wider than w.
+func (v *liveView) frame(w, h int, now time.Time) []string {
+	if w < 56 || h < 16 {
+		return []string{"", " Make this window a little bigger."}
+	}
+	inner := min(w, liveMaxWidth) - 4
+	var out []string
+	line := func(s string) { out = append(out, strings.TrimRight("  "+s, " ")) }
+
+	state := v.blue("●") + " Live"
+	if v.paused {
+		state = v.dim("‖ Paused")
+	}
+	line("")
+	line(ends(v.bold("Privatize")+"  "+state, v.dim(v.label+"  "+v.clock(now)), inner))
+	line("")
+
+	num := big(int(math.Round(v.shown)))
+	share := "nothing looked up yet"
+	if v.lookups > 0 {
+		share = fmt.Sprintf("%d%% of %s", int(math.Round(100*float64(v.tracking)/float64(v.lookups))), n(v.lookups, "lookup", "lookups"))
+	}
+	word := "tracking requests"
+	if v.tracking == 1 {
+		word = "tracking request"
+	}
+	line(v.blue(num[0]) + "   " + v.bold(word))
+	line(v.blue(num[1]) + "   " + "to " + n(len(v.companies), "data collector", "data collectors"))
+	line(v.blue(num[2]) + "   " + v.dim(share))
+	line("")
+	if h >= 22 {
+		top, bottom := v.graph(inner)
+		line(v.blue(top))
+		line(v.blue(bottom))
+		line(ends(v.dim(fmt.Sprintf("%d seconds ago", inner/2)), v.dim("now"), inner))
+		line("")
+	}
+
+	body := h - len(out) - 2 // a gap and the footer
+	if len(v.companies) == 0 && v.scam == 0 {
+		line(v.dim(v.idle))
+	} else if inner+4 >= liveWide {
+		left := inner/2 - 2
+		l, r := v.rankLines(left, body, now), v.sideLines(inner-left-4, body, now)
+		for i := 0; i < body && (i < len(l) || i < len(r)); i++ {
+			a, b := "", ""
+			if i < len(l) {
+				a = l[i]
+			}
+			if i < len(r) {
+				b = r[i]
+			}
+			line(a + strings.Repeat(" ", max(0, left-visibleLen(a))) + "    " + b)
+		}
+	} else {
+		lower := min(max(4, body*2/5), 9)
+		if body < 10 && v.selected == "" {
+			lower = -1 // too short for both: the ranking matters more
+		}
+		for _, s := range v.rankLines(inner, body-lower-1, now) {
+			line(s)
+		}
+		if lower > 0 {
+			line("")
+			for _, s := range v.sideLines(inner, lower, now) {
+				line(s)
+			}
+		}
+	}
+	for len(out) < h-1 {
+		out = append(out, "")
+	}
+	out = out[:h-1]
+	keys, note := "q quit   p pause   ↑↓ look closer", "It only watches. Nothing is blocked, saved or sent."
+	if v.selected != "" {
+		keys = "q quit   p pause   ↑↓ look closer   esc back"
+	}
+	if len([]rune(keys+note))+3 > inner {
+		note = "Only watches"
+	}
+	line(v.dim(ends(keys, note, inner)))
+	return out
+}
+
+// graph shows tracking requests, one column per half second and two rows high, newest at the right.
+func (v *liveView) graph(width int) (top, bottom string) {
+	at := func(back int) float64 {
+		if back < 0 || back >= liveBuckets {
+			return 0
+		}
+		return float64(v.bucket[(v.bucketAt-int64(back))%liveBuckets])
+	}
+	peak := 3.0
+	cols := make([]float64, width)
+	for i := range cols {
+		back := width - 1 - i
+		cols[i] = at(back) + (at(back-1)+at(back+1))/4 // softened a little by its neighbours
+		peak = max(peak, cols[i])
+	}
+	blocks := []rune(" ▁▂▃▄▅▆▇█")
+	var t, b strings.Builder
+	for _, c := range cols {
+		level := int(math.Round(c / peak * 16))
+		b.WriteRune(blocks[min(max(level, 1), 8)])
+		t.WriteRune(blocks[max(level-8, 0)])
+	}
+	return t.String(), b.String()
+}
+
+// bar is a thin line, to half a character: solid blocks would run into the row above.
+func bar(length float64) string {
+	halves := max(1, int(math.Round(length*2)))
+	return strings.Repeat("━", halves/2) + strings.Repeat("╸", halves%2)
+}
+
+func (v *liveView) rankLines(width, rows int, now time.Time) []string {
+	out := []string{ends(v.dim("Data collectors"), v.dim("Requests"), width)}
+	rank := v.ranking()
+	room := rows - 1
+	if len(rank) == 0 || room < 1 {
+		return out
+	}
+	// Scroll just enough to keep the chosen company in sight.
+	first := 0
+	for i, c := range rank {
+		if c.key == v.selected && i >= room {
+			first = i - room + 1
+		}
+	}
+	nameW, roleW := 18, 0
+	if width >= 58 {
+		nameW, roleW = 20, 16
+	}
+	barW := width - 2 - nameW - roleW - 7
+	peak := 1.0
+	for _, c := range rank {
+		peak = max(peak, c.shown)
+	}
+	for i := first; i < len(rank) && i < first+room; i++ {
+		c := rank[i]
+		if i == first+room-1 && i < len(rank)-1 && v.selected == "" {
+			out = append(out, v.dim(fmt.Sprintf("  and %d more", len(rank)-i)))
+			break
+		}
+		name, mark := fit(c.sum.Name, nameW-1)+" ", "  "
+		if now.Sub(c.last) < 900*time.Millisecond {
+			mark = v.blue("• ")
+			name = v.bold(name)
+		}
+		if c.key == v.selected {
+			mark = v.blue("› ")
+			name = v.bold(name)
+		}
+		b := bar(c.shown / peak * float64(barW))
+		out = append(out, mark+name+v.dim(fit(c.sum.RoleLabel, roleW-min(1, roleW))+strings.Repeat(" ", min(1, roleW)))+
+			v.blue(b)+strings.Repeat(" ", max(0, barW-len([]rune(b))))+fmt.Sprintf("%7s", comma(c.count)))
+	}
+	return out
+}
+
+func (v *liveView) sideLines(width, rows int, now time.Time) []string {
+	if c := v.companies[v.selected]; c != nil {
+		return v.companyLines(c, width, rows)
+	}
+	out := []string{v.dim("Just now")}
+	nameW := min(20, width*2/5)
+	for _, e := range v.recent {
+		if len(out) >= rows {
+			break
+		}
+		name, host := fit(e.name, nameW-1)+" ", truncate(e.host, max(8, width-10-nameW))
+		if e.scam {
+			name = v.paint("1;31", name)
+		} else if now.Sub(e.at) < 900*time.Millisecond {
+			name = v.bold(name)
+		} else {
+			host = v.dim(host)
+		}
+		out = append(out, v.dim(e.at.Local().Format("15:04:05"))+"  "+name+host)
+	}
+	return out
+}
+
+// companyLines is the closer look at one company.
+func (v *liveView) companyLines(c *liveCompany, width, rows int) []string {
+	var out []string
+	add := func(s string) {
+		if len(out) < rows {
+			out = append(out, s)
+		}
+	}
+	about := c.sum.RoleLabel
+	if c.sum.Parent != nil && *c.sum.Parent != "" && *c.sum.Parent != c.sum.Name {
+		about += ", part of " + *c.sum.Parent
+	}
+	name := truncate(c.sum.Name, width/2)
+	add(v.bold(name) + "  " + v.dim(truncate(about, width-visibleLen(name)-2)))
+	ro := v.ix.Roles[c.sum.Role]
+	if room := rows - 2 - min(len(c.hosts), 4) - 2; len(ro.Collects) > 0 && room > 1 {
+		add("")
+		add(v.dim("Companies like this usually collect"))
+		for _, item := range ro.Collects[:min(len(ro.Collects), room-1)] {
+			add(truncate(item, width))
+		}
+		add("")
+		add(ends(v.dim("Addresses asked for"), v.dim("Requests"), width))
+	}
+	hosts := make([]string, 0, len(c.hosts))
+	for h := range c.hosts {
+		hosts = append(hosts, h)
+	}
+	sort.Slice(hosts, func(i, j int) bool {
+		if c.hosts[hosts[i]] != c.hosts[hosts[j]] {
+			return c.hosts[hosts[i]] > c.hosts[hosts[j]]
+		}
+		return hosts[i] < hosts[j]
+	})
+	for _, h := range hosts {
+		add(ends(truncate(h, width-8), comma(c.hosts[h]), width))
+	}
+	return out
+}
+
+func comma(n int) string {
+	s := fmt.Sprint(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+
+// goodbye is the line left in the terminal afterwards.
+func (v *liveView) goodbye(now time.Time) string {
+	s := fmt.Sprintf("Watched for %s: %s to %s.", v.clock(now), n(v.tracking, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"))
+	var names []string
+	for i, c := range v.ranking() {
+		if i < 3 {
+			names = append(names, c.sum.Name)
+		}
+	}
+	if len(names) > 0 {
+		s += "\nBusiest: " + strings.Join(names, ", ") + "."
+	}
+	return s + "\n" + v.dim("Nothing was saved or sent.")
+}

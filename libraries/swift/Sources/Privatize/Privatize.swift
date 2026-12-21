@@ -1,4 +1,4 @@
-// Privatize API client for Swift. Name the companies your house talks to.
+// Privatize API client for Swift. Find and block data collectors.
 // Foundation and CryptoKit only. MIT License. Copyright 2026 The Okay Company.
 import Foundation
 import CryptoKit

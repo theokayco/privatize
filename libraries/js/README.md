@@ -1,6 +1,6 @@
 # Privatize for JavaScript and TypeScript
 
-Name the companies your house talks to. Look up which company is behind an address, check links against public scam
+Find and block data collectors. Look up which company is behind an address, check links against public scam
 lists (privately, if you like), and read what a company typically collects.
 
 Works in Node 20+, Deno, Bun, browsers and Workers. Types included. **Dependencies: none.**

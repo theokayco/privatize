@@ -1,6 +1,6 @@
 # Privatize for Python
 
-Name the companies your house talks to. Look up which company is behind an address, check links against public scam
+Find and block data collectors. Look up which company is behind an address, check links against public scam
 lists (privately, if you like), and read what a company typically collects.
 
 Python 3.9+. Typed (`py.typed`). **Dependencies: none** (standard library only; `hatchling` is used only to build the

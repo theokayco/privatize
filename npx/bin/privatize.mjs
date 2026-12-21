@@ -16,7 +16,7 @@ const tty = process.stdout.isTTY && !process.env.NO_COLOR;
 const bold = (s) => (tty ? `\x1b[1m${s}\x1b[22m` : s);
 const dim = (s) => (tty ? `\x1b[2m${s}\x1b[22m` : s);
 
-const HELP = `privatize ${PKG.version}: name the companies your project talks to. Offline, no account.
+const HELP = `privatize ${PKG.version}: find data collectors in your project. Offline, no account.
 
 Usage
   npx @privatize/cli audit [dir]        Find data collectors: tracking SDKs in dependency files and

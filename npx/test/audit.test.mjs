@@ -110,3 +110,21 @@ test("vendored lookup.mjs matches lists/lib/lookup.mjs when the lists folder is 
   if (!fs.existsSync(src)) return;
   assert.equal(fs.readFileSync(path.join(HERE, "../lib/lookup.mjs"), "utf8"), fs.readFileSync(src, "utf8"));
 });
+
+test("package.json with several packages on one line, or all on one line", async () => {
+  const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "privatize-"));
+  try {
+    const deps = { react: "^19.0.0", "react-native-appsflyer": "^6.15.0", "@sentry/react-native": "^6.0.0", "mixpanel-browser": "^2.0.0" };
+    for (const text of [JSON.stringify({ name: "shop", dependencies: deps }), `{\n  "dependencies": ${JSON.stringify(deps)}\n}`]) {
+      fs.writeFileSync(path.join(dir, "package.json"), text);
+      assert.deepEqual(ids(await scanProject(dir, data)), ["appsflyer", "mixpanel", "sentry"]);
+    }
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+
+test("commented-out lines don't count, and Pipfile is read", () => {
+  const got = (file, text) => sdkHits(file, [{ line: 1, text }], data.sdkIndex).map((h) => h.sdk.id);
+  assert.deepEqual(got("app/build.gradle", "    // implementation 'com.flurry.android:analytics:14.4.0'"), []);
+  assert.deepEqual(got("app/build.gradle", "    implementation 'com.flurry.android:analytics:14.4.0'"), ["flurry"]);
+  assert.deepEqual(got("Pipfile", 'amplitude-analytics = "*"'), ["amplitude"]);
+});

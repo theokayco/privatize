@@ -1,4 +1,4 @@
-// Package cli is the privatize command: who, scan, report, audit, company, version, update-data (free, offline),
+// Package cli is the privatize command: who, scan, live, report, audit, company, version, update-data (free, offline),
 // and check, sync, watch, upgrade, login, logout, status (CLI Pro).
 package cli
 
@@ -64,6 +64,7 @@ func init() {
 	commands = []command{
 		{"who", "Name the company behind each address", (*App).who},
 		{"scan", "Read DNS logs and rank the data collectors your devices reach", (*App).scan},
+		{"live", "Watch the companies this computer tries to reach, as it happens", (*App).live},
 		{"report", "Write a scan as a self-contained HTML page or CSV", (*App).report},
 		{"audit", "Find tracking SDKs and data-collector addresses in a project", (*App).audit},
 		{"company", "What a company does and what such services typically collect", (*App).company},
@@ -172,17 +173,17 @@ func (a *App) usage(w io.Writer) {
 Usage: privatize <command> [options]
 
 Free, offline, no account:
-`, a.bold("privatize · Name the companies your house talks to."))
-	for _, c := range commands[:7] {
+`, a.bold("privatize · Find data collectors in your network, apps and links."))
+	for _, c := range commands[:8] {
 		fmt.Fprintf(w, "  %-13s %s\n", c.name, c.summary)
 	}
 	fmt.Fprintf(w, "\nCLI Pro, %s a month or %s a year (separate from Pro in the Privatize phone app):\n", config.CLIProMonthly, config.CLIProYearly)
-	for _, c := range commands[7:] {
+	for _, c := range commands[8:] {
 		fmt.Fprintf(w, "  %-13s %s\n", c.name, c.summary)
 	}
 	fmt.Fprintf(w, `
 Every command takes --help. Most take --json for output a program can read.
-who, scan, report and audit work fully offline: they never send anything over the network.
+who, scan, live, report and audit work fully offline: they never send anything over the network.
 
 Exit codes:
   0  done

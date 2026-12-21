@@ -10,3 +10,4 @@ lists/dist/snapshot/
 .DS_Store
 cli/bin/
 cli/dist/
+.wrangler/

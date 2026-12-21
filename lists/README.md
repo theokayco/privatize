@@ -1,6 +1,6 @@
 # Privatize lists and company map
 
-**Name the companies your house talks to.**
+**Find and block data collectors.**
 
 This folder holds the open data behind [Privatize](https://privatize.app), the developer API
 ([developer.privatize.net](https://developer.privatize.net)) and the free CLI: which company is behind an internet

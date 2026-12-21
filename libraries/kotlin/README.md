@@ -1,6 +1,6 @@
 # Privatize for Kotlin and Java
 
-Name the companies your house talks to. This library asks the Privatize API which company is behind an address,
+Find and block data collectors. This library asks the Privatize API which company is behind an address,
 checks links against public scam lists (privately, if you like), and reads company profiles.
 
 - JVM 11 or later, from Kotlin or Java: servers, desktop apps, build tools. Not Android (it has no `java.net.http`).

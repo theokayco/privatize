@@ -84,7 +84,7 @@ func TestScanAndReport(t *testing.T) {
 		t.Fatal(code, out)
 	}
 	b, _ := os.ReadFile(html)
-	if !bytes.Contains(b, []byte("Name the companies your house talks to.")) || !bytes.Contains(b, []byte("Amazon Ads")) {
+	if !bytes.Contains(b, []byte("The companies your devices contacted.")) || !bytes.Contains(b, []byte("Amazon Ads")) {
 		t.Fatal("html")
 	}
 	c, _ := os.ReadFile(csvf)

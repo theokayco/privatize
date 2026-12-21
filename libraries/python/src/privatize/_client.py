@@ -1,4 +1,4 @@
-"""The Privatize API client. Name the companies your house talks to.
+"""The Privatize API client. Find and block data collectors.
 
 Standard library only (urllib, json, hashlib). MIT License. Copyright 2026 The Okay Company.
 """

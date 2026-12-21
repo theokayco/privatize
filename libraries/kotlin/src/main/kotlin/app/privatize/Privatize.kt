@@ -1,4 +1,4 @@
-// Privatize API client for Kotlin and Java (JVM 11+). Name the companies your house talks to.
+// Privatize API client for Kotlin and Java (JVM 11+). Find and block data collectors.
 // The JDK's java.net.http.HttpClient and the Kotlin standard library only.
 // MIT License. Copyright 2026 The Okay Company.
 package app.privatize

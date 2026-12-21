@@ -1,6 +1,6 @@
 # Privatize for Swift
 
-Name the companies your house talks to. A small Swift client for the Privatize API: which company is behind an
+Find and block data collectors. A small Swift client for the Privatize API: which company is behind an
 address, whether a link is on a scam list (with a private check where we can't see what you check), and company
 profiles. Typed answers, async/await, retries and clear errors. iOS 15+, macOS 12+, tvOS 15+, watchOS 8+.
 

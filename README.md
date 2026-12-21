@@ -1,6 +1,6 @@
 # Privatize
 
-**Name the companies your house talks to.**
+**Find and block data collectors.**
 
 [![Lists build](https://github.com/theokayco/privatize/actions/workflows/build.yml/badge.svg)](https://github.com/theokayco/privatize/actions/workflows/build.yml)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-1d1d1f)](LICENSE)
@@ -14,7 +14,7 @@ Pi-hole log, in a pull request or in your own app. Made by The Okay Company.
 | Folder | What it is | Licence |
 |---|---|---|
 | [`lists/`](lists) | The company map (which company is behind an address), the SDK map, the block lists and a signed offline snapshot | Code MIT; data CC BY-SA 4.0, CC BY 3.0, Unlicense |
-| [`cli/`](cli) | `privatize scan pihole.log`: names the companies in a DNS log, offline, free, no account | MIT |
+| [`cli/`](cli) | `privatize live` shows who your computer talks to; `privatize scan pihole.log` names the companies in a DNS log. Offline, free, no account | MIT |
 | [`libraries/`](libraries) | Small clients for JavaScript, Python, Go, Swift and Kotlin, with offline lookups | MIT |
 | [`mcp/`](mcp) | An MCP server, so AI assistants can name the company behind an address | MIT |
 | [`npx/`](npx) | `npx @privatize/cli audit`: lists the tracking SDKs and data collectors in a project | MIT |

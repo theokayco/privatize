@@ -112,7 +112,7 @@ scoops:
       owner: theokayco
       name: scoop-bucket # not created yet
     homepage: https://privatize.app
-    description: "Name the companies your house talks to: DNS logs, tracking SDKs and links, offline"
+    description: "Name the companies in your DNS logs, apps and links, offline"
     license: MIT
     skip_upload: true # until the first release
 
@@ -121,7 +121,7 @@ winget:
     package_identifier: Privatize.CLI
     publisher: The Okay Company
     publisher_url: https://privatize.app
-    short_description: "Name the companies your house talks to: DNS logs, tracking SDKs and links, offline"
+    short_description: "Name the companies in your DNS logs, apps and links, offline"
     license: MIT
     homepage: https://privatize.app
     tags: [privacy, dns, pihole, adguard, cli]

@@ -1,6 +1,6 @@
-// Command privatize names the companies your house talks to.
+// Command privatize finds data collectors in DNS logs, apps and links.
 //
-// Free and offline: who, scan, report, audit, company, version, update-data, watch.
+// Free and offline: who, scan, live, report, audit, company, version, update-data, watch.
 // CLI Pro: check, sync, scam alerts in watch, live company profiles. Run `privatize --help`.
 package main
 

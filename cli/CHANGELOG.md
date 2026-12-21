@@ -2,6 +2,16 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.1.0
+
+- New: `privatize live`, a full-screen view of the companies this computer tries to reach, as it happens: how many
+  tracking requests, to whom, the last minute as a graph, and each address. Free, on macOS and Linux.
+  - It only watches. Nothing is blocked, saved or sent.
+  - It reads address lookups with the system's own `tcpdump`, which needs an administrator, so `sudo` asks for your
+    password. The rest of privatize runs as you. Lookups an app encrypts itself (DNS over HTTPS) can't be seen.
+  - `privatize live /var/log/pihole/pihole.log` follows a DNS log instead, for a whole home.
+  - `privatize live --demo` plays made-up traffic.
+
 ## 1.0.1
 
 First release. (The 1.0.0 tag has no downloads: its build stopped at signing, and the fix needed a new tag.)

@@ -34,7 +34,7 @@ func TestHTML(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := b.String()
-	for _, want := range []string{"Name the companies your house talks to.", "412", "Social network", "high risk", "By device",
+	for _, want := range []string{"The companies your devices contacted.", "412", "Social network", "high risk", "By device",
 		"192.168.1.20", "2026-12-14", "AdAway default hosts (CC BY 3.0)", "What it does and what such services typically collect",
 		"Nothing in this report left your computer."} {
 		if !strings.Contains(h, want) {

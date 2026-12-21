@@ -1,0 +1,359 @@
+package cli
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"math/rand"
+	"os"
+	"os/signal"
+	"regexp"
+	"runtime"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/theokayco/privatize/cli/internal/logs"
+)
+
+// liveSource feeds the live screen: this computer's lookups, a DNS log, or the demo.
+type liveSource struct {
+	label  string
+	idle   string // what to say while nothing has arrived
+	events chan logs.Event
+	failed chan error
+	stop   func()
+}
+
+func (a *App) live(args []string) int {
+	f := a.newFlags("live", "live [log-file] [--demo]",
+		`Shows the companies this computer tries to reach, as it happens: how many tracking requests, to whom, and which
+addresses. It only watches. Nothing is blocked, saved or sent.
+
+To see lookups it runs tcpdump as administrator, so it asks for your password. tcpdump is told to watch address
+lookups (DNS, port 53) and nothing else; the rest of privatize runs as you.
+
+Give a DNS log (Pi-hole, AdGuard Home, dnsmasq, BIND, Unbound) to watch a whole home instead. That needs no
+password if you can read the file. --demo plays made-up traffic.
+
+Lookups that a browser or app encrypts itself (DNS over HTTPS) can't be seen here.`,
+		`  privatize live
+  privatize live /var/log/pihole/pihole.log
+  privatize live --demo`)
+	demo := f.Bool("demo", false, "play made-up traffic, to see how it looks")
+	format := f.String("format", "auto", "log format: auto, pihole, dnsmasq, adguard, bind, unbound, csv, plain, text")
+	pos, code := a.parse(f, args)
+	if code >= 0 {
+		return code
+	}
+	if len(pos) > 1 || (*demo && len(pos) > 0) {
+		return a.usageError("live", "give at most one log file, or --demo")
+	}
+	fm, err := logs.ParseFormat(*format)
+	if err != nil {
+		return a.usageError("live", err.Error())
+	}
+	if !liveSupported {
+		return a.usageError("live", "this needs macOS or Linux for now; `privatize scan` reads a DNS log on "+runtime.GOOS)
+	}
+	if !a.InIsTTY || !a.OutIsTTY {
+		return a.usageError("live", "this draws on the screen, so it needs a terminal; `privatize watch` prints lines instead")
+	}
+	ix, _, code := a.index("live")
+	if code >= 0 {
+		return code
+	}
+	ctx, cancel := signal.NotifyContext(a.ctx, syscall.SIGTERM, syscall.SIGHUP)
+	defer cancel()
+
+	var src *liveSource
+	switch {
+	case *demo:
+		src = demoSource(ctx)
+	case len(pos) == 1:
+		src, err = logSource(ctx, pos[0], fm, a.Now())
+	default:
+		src, err = a.captureSource(ctx)
+	}
+	if err != nil {
+		return a.fail("live", err)
+	}
+	defer src.stop()
+
+	v := newLiveView(ix, src.label, src.idle, a.Color, a.Now())
+	runErr := a.liveLoop(ctx, src, v)
+	src.stop()
+	fmt.Fprintln(a.Out, v.goodbye(a.Now()))
+	if runErr != nil {
+		return a.fail("live", runErr)
+	}
+	return ExitOK
+}
+
+// liveLoop owns the screen until the person quits, the source fails, or the process is told to stop.
+func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error {
+	restore, err := rawTerminal()
+	if err != nil {
+		return err
+	}
+	io.WriteString(a.Out, "\x1b[?1049h\x1b[?25l\x1b[2J")
+	defer func() {
+		io.WriteString(a.Out, "\x1b[?25h\x1b[?1049l")
+		restore()
+	}()
+	keys := make(chan string, 16)
+	go readKeys(a.In, keys)
+	tick := time.NewTicker(80 * time.Millisecond)
+	defer tick.Stop()
+	last, lw, lh := "", 0, 0
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case err := <-src.failed:
+			return err
+		case e := <-src.events:
+			v.add(e, a.Now())
+		case k := <-keys:
+			if v.key(k) {
+				return nil
+			}
+		case <-tick.C:
+			w, h := terminalSize()
+			if w != lw || h != lh {
+				last, lw, lh = "", w, h
+				io.WriteString(a.Out, "\x1b[2J")
+			}
+			now := a.Now()
+			v.step(now)
+			frame := strings.Join(v.frame(w, h, now), "\x1b[K\r\n")
+			if frame != last {
+				// The two ?2026 marks ask the terminal to show the frame in one go, so nothing flickers.
+				io.WriteString(a.Out, "\x1b[?2026h\x1b[H"+frame+"\x1b[K\x1b[J\x1b[?2026l")
+				last = frame
+			}
+		}
+	}
+}
+
+// readKeys turns bytes from the terminal into key names.
+func readKeys(r io.Reader, out chan<- string) {
+	buf := make([]byte, 64)
+	for {
+		nr, err := r.Read(buf)
+		for _, k := range keyNames(string(buf[:nr])) {
+			out <- k
+		}
+		if err != nil || nr == 0 {
+			return
+		}
+	}
+}
+
+// keyNames splits what one read gave, which can hold several quick presses.
+func keyNames(s string) []string {
+	var out []string
+	for s != "" {
+		if s[0] != 0x1b {
+			out = append(out, strings.ToLower(s[:1]))
+			s = s[1:]
+			continue
+		}
+		if len(s) < 3 || (s[1] != '[' && s[1] != 'O') {
+			return append(out, "esc")
+		}
+		end := 2
+		for end < len(s)-1 && (s[end] < 0x40 || s[end] > 0x7e) {
+			end++
+		}
+		switch s[end] {
+		case 'A':
+			out = append(out, "up")
+		case 'B':
+			out = append(out, "down")
+		}
+		s = s[end+1:]
+	}
+	return out
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// This computer
+
+// tcpdump prints a question as "… 4321+ [1au] A? graph.facebook.com. (47)".
+var reTcpdumpQuery = regexp.MustCompile(`\s([A-Za-z0-9]+)\? ([A-Za-z0-9_.-]+)\.\s+\(`)
+
+// parseTcpdump reads one line of tcpdump's output.
+func parseTcpdump(line string, now time.Time) (logs.Event, bool) {
+	m := reTcpdumpQuery.FindStringSubmatch(line)
+	if m == nil || m[1] == "PTR" || m[1] == "SOA" || !strings.Contains(m[2], ".") {
+		return logs.Event{}, false
+	}
+	h := strings.ToLower(m[2])
+	if strings.HasSuffix(h, ".arpa") || strings.HasSuffix(h, ".local") {
+		return logs.Event{}, false
+	}
+	return logs.Event{Time: now, Host: h, Type: m[1]}, true
+}
+
+func thisComputer() string {
+	if runtime.GOOS == "darwin" {
+		return "This Mac"
+	}
+	return "This computer"
+}
+
+func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
+	path := ""
+	for _, p := range []string{"/usr/sbin/tcpdump", "/usr/bin/tcpdump", "/sbin/tcpdump"} {
+		if _, err := os.Stat(p); err == nil {
+			path = p
+			break
+		}
+	}
+	if path == "" {
+		return nil, errors.New("tcpdump isn't installed. Install it (for example `sudo apt install tcpdump`), or give a DNS log: `privatize live <log-file>`")
+	}
+	if os.Geteuid() != 0 {
+		fmt.Fprintf(a.Out, "%s\n\n", a.bold("See the companies "+strings.ToLower(thisComputer()[:1])+thisComputer()[1:]+" tries to reach, live."))
+		fmt.Fprintf(a.Out, "This needs your password, for one thing: to run %s, which will watch\naddress lookups and nothing else. Nothing is blocked, saved or sent.\n\n", path)
+		if err := sudoLogin(ctx); err != nil {
+			return nil, errors.New("it can't see lookups without an administrator's password. `privatize live --demo` shows how it looks")
+		}
+	}
+	iface := "any"
+	if runtime.GOOS == "darwin" {
+		iface = "all" // includes tunnels, so it also works behind a VPN
+	}
+	out, stop, exited, err := startCapture(path, "-l", "-n", "-p", "-i", iface, "dst port 53")
+	if err != nil {
+		return nil, err
+	}
+	s := &liveSource{label: thisComputer(), idle: "Listening. Open an app or a website.", events: make(chan logs.Event, 1024), failed: make(chan error, 1), stop: stop}
+	go func() {
+		sc := bufio.NewScanner(out)
+		sc.Buffer(make([]byte, 64*1024), 1<<20)
+		for sc.Scan() {
+			if e, ok := parseTcpdump(sc.Text(), time.Now()); ok {
+				select {
+				case s.events <- e:
+				case <-ctx.Done():
+					return
+				}
+			}
+		}
+		if msg := exited(); msg != "" {
+			s.failed <- errors.New("tcpdump stopped: " + msg)
+		} else {
+			s.failed <- errors.New("tcpdump stopped")
+		}
+	}()
+	return s, nil
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// A DNS log
+
+func logSource(ctx context.Context, path string, fm logs.Format, now time.Time) (*liveSource, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	if fm == "" {
+		head := make([]byte, 64*1024)
+		nr, _ := io.ReadFull(file, head)
+		if fm = logs.DetectBytes(head[:nr]); nr == 0 {
+			fm = logs.Dnsmasq
+		}
+	}
+	offset, err := file.Seek(0, io.SeekEnd)
+	if err != nil {
+		file.Close()
+		return nil, err
+	}
+	s := &liveSource{label: fm.Label(path), idle: "Waiting for new lines in the log.", events: make(chan logs.Event, 1024), failed: make(chan error, 1), stop: func() {}}
+	p := logs.NewParser(fm, now)
+	go func() {
+		defer func() { file.Close() }()
+		partial := ""
+		buf := make([]byte, 64*1024)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(200 * time.Millisecond):
+			}
+			// Rotated or emptied: start again from the top of the new file.
+			if st, err := os.Stat(path); err == nil {
+				if cur, _ := file.Stat(); cur != nil && !os.SameFile(st, cur) {
+					if nf, err := os.Open(path); err == nil {
+						file.Close()
+						file, offset, partial = nf, 0, ""
+					}
+				} else if st.Size() < offset {
+					offset, partial = 0, ""
+				}
+			}
+			for {
+				nr, err := file.ReadAt(buf, offset)
+				offset += int64(nr)
+				lines := strings.Split(partial+string(buf[:nr]), "\n")
+				partial = lines[len(lines)-1]
+				for _, l := range lines[:len(lines)-1] {
+					for _, e := range p.Line(l) {
+						e.Time = time.Now()
+						select {
+						case s.events <- e:
+						case <-ctx.Done():
+							return
+						}
+					}
+				}
+				if err != nil || nr == 0 {
+					break
+				}
+			}
+		}
+	}()
+	return s, nil
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The demo
+
+// demoVisits are made-up moments: an app or page opens and asks for several addresses at once.
+var demoVisits = [][]string{
+	{"www.apple.com", "gateway.icloud.com", "p42-contacts.icloud.com", "app-measurement.com"},
+	{"news.example.com", "cdn.news.example.com", "img.news.example.com", "fonts.gstatic.com", "securepubads.g.doubleclick.net", "sb.scorecardresearch.com", "www.google-analytics.com", "static.criteo.net", "connect.facebook.net"},
+	{"shop.example.com", "images.shop.example.com", "js.stripe.com", "connect.facebook.net", "analytics.tiktok.com", "ct.pinterest.com", "bat.bing.com"},
+	{"game.example.com", "assets.game.example.com", "unityads.unity3d.com", "app.appsflyer.com", "ms.applovin.com", "graph.facebook.com"},
+	{"github.com", "api.github.com", "avatars.githubusercontent.com", "github.githubassets.com"},
+	{"video.example.com", "cdn1.video.example.com", "cdn2.video.example.com", "tr.snapchat.com", "api.amplitude.com"},
+	{"weather.example.com", "tiles.weather.example.com", "ad.doubleclick.net", "app-measurement.com", "api.branch.io"},
+	{"time.apple.com", "ocsp.apple.com", "configuration.apple.com"},
+	{"mail.example.com", "imap.mail.example.com", "calendar.example.com"},
+	{"music.example.com", "audio.music.example.com", "covers.music.example.com", "api.mixpanel.com"},
+	{"travel.example.com", "maps.travel.example.com", "photos.travel.example.com", "www.google-analytics.com", "static.hotjar.com", "px.ads.linkedin.com"},
+	{"docs.example.com", "sync.docs.example.com", "files.docs.example.com"},
+}
+
+func demoSource(ctx context.Context) *liveSource {
+	s := &liveSource{label: "Demo, made-up traffic", idle: "Starting.", events: make(chan logs.Event, 64), failed: make(chan error, 1), stop: func() {}}
+	go func() {
+		r := rand.New(rand.NewSource(7))
+		for {
+			for _, h := range demoVisits[r.Intn(len(demoVisits))] {
+				select {
+				case s.events <- logs.Event{Time: time.Now(), Host: h}:
+				case <-ctx.Done():
+					return
+				}
+				time.Sleep(time.Duration(40+r.Intn(260)) * time.Millisecond)
+			}
+			time.Sleep(time.Duration(300+r.Intn(1600)) * time.Millisecond)
+		}
+	}()
+	return s
+}

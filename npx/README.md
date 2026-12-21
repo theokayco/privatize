@@ -8,7 +8,7 @@ npx @privatize/cli audit
 
 It reads your dependency files for tracking SDKs Privatize knows (package.json and lockfiles, Podfile and
 Podfile.lock, Package.swift and Package.resolved, build.gradle(.kts) and libs.versions.toml, requirements.txt,
-pyproject.toml, pubspec.yaml) and your source for addresses of data collectors (`https://connect.facebook.net/…`), and
+pyproject.toml, Pipfile, pubspec.yaml) and your source for addresses of data collectors (`https://connect.facebook.net/…`), and
 prints a calm report: each company, what kind of service it is, where it comes in (`file:line`) and what services like
 it typically collect. It ends with hints for Apple's App Privacy label and Google Play's Data safety form.
 

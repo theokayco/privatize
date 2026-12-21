@@ -1,5 +1,5 @@
 // swift-tools-version: 5.9
-// Privatize API client for Swift. Name the companies your house talks to.
+// Privatize API client for Swift. Find and block data collectors.
 // MIT License. Copyright 2026 The Okay Company. Repository: github.com/theokayco/privatize (libraries/swift).
 // Dependencies: none (Foundation and CryptoKit only).
 import PackageDescription

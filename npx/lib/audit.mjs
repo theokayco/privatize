@@ -39,7 +39,7 @@ export function dependencyKind(file) {
   if (base === "build.gradle" || base === "build.gradle.kts") return "gradle";
   if (base === "libs.versions.toml") return "gradle";
   if (/^requirements.*\.txt$/.test(base)) return "pip";
-  if (base === "pyproject.toml") return "pyproject";
+  if (base === "pyproject.toml" || base === "Pipfile") return "pyproject";
   if (base === "pubspec.yaml") return "pub";
   return null;
 }
@@ -73,25 +73,27 @@ export function buildSdkIndex(sdks) {
 
 const NPM_NAME = String.raw`(?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*`;
 const PARSERS = {
-  npm: (t) => match1(t, new RegExp(String.raw`^\s*"(${NPM_NAME})"\s*:\s*"`, "i")),
-  "npm-lock": (t) => match1(t, new RegExp(String.raw`"(?:[^"]*\/)?node_modules\/(${NPM_NAME})"\s*:`, "i"))
-    .concat(match1(t, new RegExp(String.raw`^\s*"(${NPM_NAME})"\s*:\s*[{\[]`, "i"))),
+  // Every "name": "range" on the line, not only the first: a package.json may keep them all on one line.
+  npm: (t) => matchAll(t, new RegExp(String.raw`"(${NPM_NAME})"\s*:\s*"`, "gi")),
+  "npm-lock": (t) => matchAll(t, new RegExp(String.raw`"(?:[^"]*\/)?node_modules\/(${NPM_NAME})"\s*:`, "gi"))
+    .concat(matchAll(t, new RegExp(String.raw`"(${NPM_NAME})"\s*:\s*[{\[]`, "gi"))),
   "yarn-lock": (t) => t.split(/,\s*/).flatMap((part) => match1(part, new RegExp(String.raw`^"?(${NPM_NAME})@`, "i"))),
   "pnpm-lock": (t) => match1(t, new RegExp(String.raw`^\s+['"]?\/?(${NPM_NAME})(?:@[^\s'":]*)?['"]?:`, "i")),
   podfile: (t) => match1(t, /^\s*pod\s+['"]([^'"]+)['"]/),
   "podfile-lock": (t) => match1(t, /^\s*-\s+"?([A-Za-z0-9_+.\-]+(?:\/[A-Za-z0-9_+.\-]+)*)(?:\s+\(|"?\s*:?\s*$)/),
   swiftpm: (t) => [...t.matchAll(/((?:https?|ssh|git):\/\/[^\s"'),]+|git@[^\s"'),]+)/g)].map((m) => m[1]),
-  gradle: (t) => [
+  gradle: (t) => /^\s*\/\//.test(t) ? [] : [ // a commented-out line isn't a dependency
     ...[...t.matchAll(/['"]([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+)(?::[^'"]*)?['"]/g)].map((m) => `${m[1]}:${m[2]}`),
     ...[...t.matchAll(/group\s*[:=]\s*['"]([^'"]+)['"]\s*,\s*name\s*[:=]\s*['"]([^'"]+)['"]/g)].map((m) => `${m[1]}:${m[2]}`),
   ],
   pip: (t) => /^\s*[-#]/.test(t) ? [] : match1(t, /^\s*([A-Za-z0-9][A-Za-z0-9._\-]*)\s*(?:\[[^\]]*\])?\s*(?:[=<>!~;@]|$)/),
-  pyproject: (t) => [
+  pyproject: (t) => /^\s*#/.test(t) ? [] : [
     ...[...t.matchAll(/["']([A-Za-z0-9][A-Za-z0-9._\-]*)\s*(?:\[[^\]]*\])?\s*(?:[=<>!~;@ ][^"']*)?["']/g)].map((m) => m[1]),
     ...match1(t, /^\s*([A-Za-z0-9][A-Za-z0-9._\-]*)\s*=\s*["'{]/),
   ],
   pub: (t) => match1(t, /^\s{2,}([a-z0-9_]+)\s*:/),
 };
+function matchAll(text, re) { return [...text.matchAll(re)].map((m) => m[1]); }
 function match1(text, re) { const m = text.match(re); return m ? [m[1]] : []; }
 
 /** Tracking SDKs named in some lines of one dependency file. lines: [{ line, text }]. */

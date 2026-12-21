@@ -1,6 +1,6 @@
 # Privatize API libraries
 
-Name the companies your house talks to. Five small clients for the Privatize API, each with typed answers, retries,
+Find and block data collectors. Five small clients for the Privatize API, each with typed answers, retries,
 idempotency, private link checks and clear errors. **No dependencies** in any of them. MIT licence.
 
 | Language | Package (proposed, not published yet) | Folder | Needs | Offline lookups |
