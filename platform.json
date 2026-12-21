@@ -4,6 +4,7 @@
     "api": "https://api.privatize.net",
     "developer": "https://developer.privatize.net",
     "mcp": "https://api.privatize.net/mcp",
+    "connect": "https://privatize.net/connect",
     "app_site": "https://privatize.app",
     "status": "https://status.privatize.app"
   },

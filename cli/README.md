@@ -164,13 +164,15 @@ $2.99 a month or $29.99 a year. Separate from Pro in the Privatize phone app. Th
 | Command | What it does |
 |---|---|
 | `privatize upgrade [--yearly] [--email you@example.com]` | Opens checkout in your browser (and prints the link). After you pay, open the link we email within 15 minutes; the CLI then saves your licence key, readable only by you. Unconfirmed purchases are refunded. Waits up to 30 minutes. |
-| `privatize login <key>` / `login -` / `login --email you@example.com` | Saves a licence key (`-` reads it from standard input, out of your shell history). `--email` sends a new key and the old one stops working. |
-| `privatize logout`, `privatize status` | Remove the saved key; show the licence, its end date and the data version. |
+| `privatize login [--no-browser]` | Connects this computer to your account: your browser opens, you check the code and choose Approve. The computer gets a key of its own, which your dashboard can disconnect. On a server, open the link on your phone. |
+| `privatize login <key>` / `login -` / `login --email you@example.com` | Saves a licence key instead (`-` reads it from standard input, out of your shell history). `--email` sends a new licence key and the old one stops working; connected computers stay connected. |
+| `privatize logout`, `privatize status` | Disconnect this computer and remove its key; show the account, when CLI Pro ends and the data version. |
 | `privatize check <link>...` | Checks links against scam, phishing and malware lists. **We can't see what you check**: by default only the first 5 characters of a SHA-256 hash are sent, the answer is padded with decoys and compared on your computer. `--plain` sends the link instead. Exits 1 when a link is listed. |
 | `privatize sync --pihole\|--adguard [--out file] [--every 1h]` | Writes the hourly scam feed as a Pi-hole list or AdGuard Home rules, prints how to add it as a local list and a cron, systemd, launchd or Task Scheduler line for hourly runs. Never needs root; writes only where `--out` points. |
 | `privatize watch <log>` | With CLI Pro, also flags addresses from the hourly scam feed. |
 
-`check` and `company` also work with an API key instead of a licence: set `PRIVATIZE_API_KEY` to a
+`check` and `company` also work without CLI Pro, within your free allowance: run `privatize login`. A signed-in
+computer never spends your credit. For that, or for automation, set `PRIVATIZE_API_KEY` to a
 `pvz_live_sk_…` or `pvz_test_sk_…` key from the developer dashboard.
 
 ### Exit codes
@@ -193,7 +195,7 @@ $2.99 a month or $29.99 a year. Separate from Pro in the Privatize phone app. Th
 | `PRIVATIZE_CONFIG_DIR` | Where settings live (default: your user config folder + `privatize`) |
 | `NO_COLOR`, `--no-color` | Plain output |
 
-The licence key is kept in `config.json` in the settings folder with permissions `0600`.
+The key is kept in `config.json` in the settings folder with permissions `0600`.
 
 ## Offline and privacy guarantees
 

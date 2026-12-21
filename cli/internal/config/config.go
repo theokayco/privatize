@@ -35,6 +35,7 @@ func APIBase() string {
 type Config struct {
 	LicenseKey string `json:"license_key,omitempty"`
 	Plan       string `json:"plan,omitempty"`
+	SignedIn   bool   `json:"signed_in,omitempty"` // the key is this computer's own, made by `privatize login` in the browser
 	SavedAt    string `json:"saved_at,omitempty"`
 }
 
@@ -108,13 +109,17 @@ func WriteFileAtomic(path string, b []byte, mode os.FileMode) error {
 
 func isWindows() bool { return os.PathSeparator == '\\' }
 
-// Key is the key to send: PRIVATIZE_API_KEY first, then the saved CLI Pro licence. Source names where it came from.
+// Key is the key to send: PRIVATIZE_API_KEY first, then the saved key. Source names where it came from:
+// "PRIVATIZE_API_KEY", "login" (signed in from the browser) or "licence" (a pasted or bought licence key).
 func Key() (key, source string) {
 	if k := strings.TrimSpace(os.Getenv("PRIVATIZE_API_KEY")); k != "" {
 		return k, "PRIVATIZE_API_KEY"
 	}
 	c, err := Load()
 	if err == nil && c.LicenseKey != "" {
+		if c.SignedIn {
+			return c.LicenseKey, "login"
+		}
 		return c.LicenseKey, "licence"
 	}
 	return "", ""

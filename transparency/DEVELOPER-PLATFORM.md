@@ -28,6 +28,8 @@ Two features help you keep even the question to yourself:
 |---|---|---|
 | **Your account**: email address, when it was made, your settings (alerts, spend cap, auto top-up) | Sign-in links, alerts, receipts | Until you ask us to delete the account |
 | **Keys**: a hash of each key, its first 16 and last 4 characters, its name, test or live, secret or publishable, the websites a publishable key may be used from, when it was made, the **day** it was last used, and when and why it was revoked | To check a key, and to show you your keys | Until you delete the account |
+| **Connected computers**: for each computer signed in with `privatize login`, a key of its own (kept like any other key) and a name: "Mac", "Linux computer" or "Windows PC", or whatever you type instead. The computer's real name is never sent | To show you your computers and let you disconnect one | Until you delete the account; the name goes when you disconnect the computer |
+| **Sign-ins waiting for your approval**: a hash of the code in your terminal, a hash of the terminal's own secret, that name, and which account approved it | So the right terminal gets its key, once | Deleted within about two hours of expiring (15 minutes) |
 | **Daily counts**: per account, per day and per mode, how many lookups and link checks, and what they cost | Your usage page and your bill | 24 months, then deleted |
 | **Hourly totals for Stripe**: per account and hour, how many paid lookups and link checks | Stripe's usage-based billing | Until sent to Stripe; the rows then stay with the daily counts |
 | **Payments**: Stripe's ids for the payment, the amount, refunds, when credit runs out | Credit, refunds, tax records | As long as tax law requires (usually 7 years) |
@@ -43,7 +45,7 @@ Two features help you keep even the question to yourself:
   caller. The server counts with a salted hash of the IP address, held in memory for one minute and never written down.
 - **Sign-in and key recovery emails** are limited per email address, counted under a hash of the address for 10
   minutes (sign-in) or an hour (recovery), in memory.
-- **CLI Pro checkout** is limited the same way as the demo key, for 10 minutes.
+- **CLI Pro checkout** and **signing in from the command line** are limited the same way as the demo key, for 10 minutes.
 
 ## Logs
 
@@ -82,4 +84,5 @@ alerts and program details within 30 days, refund unused credit, and keep only p
 
 This page changes when the server changes what it stores. The history is in this repository's commits.
 
+- **2026-12-21**: connected computers (`privatize login` in the browser).
 - **2026-12-20**: first version, before launch.

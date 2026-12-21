@@ -48,7 +48,7 @@ type App struct {
 	Color    bool
 	Now      func() time.Time
 	ctx      context.Context
-	// PollInterval and PollTimeout are for upgrade; tests shorten them.
+	// PollInterval and PollTimeout are for upgrade and login; tests shorten them.
 	PollInterval, PollTimeout time.Duration
 	OpenURL                   func(string) error
 }
@@ -74,8 +74,8 @@ func init() {
 		{"sync", "Keep a scam list for Pi-hole or AdGuard Home current (CLI Pro)", (*App).sync},
 		{"watch", "Follow a DNS log and say when a new data collector appears", (*App).watch},
 		{"upgrade", "Get CLI Pro", (*App).upgrade},
-		{"login", "Save a CLI Pro licence key, or get a new one by email", (*App).login},
-		{"logout", "Remove the saved licence key from this computer", (*App).logout},
+		{"login", "Connect this computer to your account, in your browser", (*App).login},
+		{"logout", "Disconnect this computer", (*App).logout},
 		{"status", "Show your licence and data", (*App).status},
 	}
 }
@@ -456,6 +456,7 @@ func (a *App) client() (*api.Client, string) {
 
 func needsKey(a *App, what string) int {
 	fmt.Fprintf(a.Err, "%s needs CLI Pro or an API key.\n", what)
+	fmt.Fprintln(a.Err, "Have an account? Run `privatize login`.")
 	fmt.Fprintf(a.Err, "Get CLI Pro (%s a month or %s a year) with `privatize upgrade`, or set PRIVATIZE_API_KEY to a key from %s.\n",
 		config.CLIProMonthly, config.CLIProYearly, config.DashboardURL)
 	return ExitNeedsPro

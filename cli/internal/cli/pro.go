@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -43,8 +44,9 @@ purchases are refunded. Give --email to choose where the link, the receipt and k
 	if len(pos) > 0 {
 		return a.usageError("upgrade", "upgrade takes no addresses; did you mean --email "+pos[0]+"?")
 	}
-	if c, _ := config.Load(); c.LicenseKey != "" && !*force {
-		fmt.Fprintln(a.Out, "A CLI Pro licence key is already saved on this computer. Run `privatize status` to see it.")
+	saved, _ := config.Load()
+	if saved.LicenseKey != "" && !*force && a.proUntil(saved.LicenseKey) > a.Now().Unix() {
+		fmt.Fprintln(a.Out, "This computer already has CLI Pro. Run `privatize status` to see it.")
 		fmt.Fprintln(a.Out, "To buy another anyway, add --force.")
 		return ExitOK
 	}
@@ -52,7 +54,8 @@ purchases are refunded. Give --email to choose where the link, the receipt and k
 	if *yearly {
 		plan, price = "yearly", config.CLIProYearly+" a year"
 	}
-	client := api.New(Version, "")
+	// The saved key, if there is one, so the purchase goes to the account this computer already uses.
+	client := api.New(Version, saved.LicenseKey)
 	co, err := client.StartCheckout(a.ctx, plan, *email)
 	if err != nil {
 		fmt.Fprintln(a.Err, "Couldn't start checkout.")
@@ -86,10 +89,17 @@ purchases are refunded. Give --email to choose where the link, the receipt and k
 	if err != nil {
 		return a.fail("upgrade", err)
 	}
+	if saved.SignedIn && a.proUntil(saved.LicenseKey) > a.Now().Unix() {
+		// Bought for the account this computer is signed in to, so its own key has CLI Pro now, like the account's others.
+		fmt.Fprintf(a.Out, "\n%s\n", a.bold("Welcome to CLI Pro."))
+		fmt.Fprintln(a.Out, "It's active on every computer signed in to your account.")
+		return ExitOK
+	}
 	if err := config.Save(config.Config{LicenseKey: cl.LicenseKey, Plan: cl.Plan}); err != nil {
 		fmt.Fprintf(a.Err, "Paid, but the key couldn't be saved: %s\nYour key: %s\nSave it with `privatize login <key>`.\n", err, cl.LicenseKey)
 		return ExitInput
 	}
+	a.disconnect(saved)
 	path, _ := config.Path()
 	fmt.Fprintf(a.Out, "\n%s\n", a.bold("Welcome to CLI Pro."))
 	fmt.Fprintf(a.Out, "Your licence key is saved in %s, readable only by you.\n\n", path)
@@ -99,6 +109,15 @@ purchases are refunded. Give --email to choose where the link, the receipt and k
 	fmt.Fprintln(a.Out, "  privatize watch /var/log/pihole/pihole.log --notify")
 	fmt.Fprintln(a.Out, a.dim("\nCLI Pro is separate from Pro in the Privatize phone app."))
 	return ExitOK
+}
+
+// proUntil is when the saved key's CLI Pro ends; 0 when it isn't active or the API can't say.
+func (a *App) proUntil(key string) int64 {
+	me, err := api.New(Version, key).Me(a.ctx)
+	if err != nil || me.Type != "cli" {
+		return 0
+	}
+	return me.ActiveUntil
 }
 
 func (a *App) openBrowser(link string) error {
@@ -123,18 +142,26 @@ func (a *App) openBrowser(link string) error {
 // login, logout, status
 
 func (a *App) login(args []string) int {
-	f := a.newFlags("login", "login <licence-key>  |  login -  |  login --email you@example.com",
-		fmt.Sprintf(`Saves a CLI Pro licence key on this computer (readable only by you) after checking it with the API.
-Give - to read the key from standard input, so it stays out of your shell history.
+	f := a.newFlags("login", "login [--no-browser]  |  login <licence-key>  |  login -  |  login --email you@example.com",
+		fmt.Sprintf(`Connects this computer to your Privatize account, for CLI Pro and API customers. The free commands need no
+account.
 
-Lost your key? --email asks for a new one: if that address has CLI Pro, a new key is emailed from
-%s. The new key replaces the old one, and the old one stops working.
+Your browser opens. Sign in with your email, check that the page shows the same code as your terminal, and
+choose Approve. There's nothing to copy or paste. On a server with no browser, open the link on your phone.
 
-API keys (pvz_live_sk_…, pvz_test_sk_…) aren't saved here: set PRIVATIZE_API_KEY instead.`, config.DevelopersEmail),
-		`  privatize login pvz_cli_…
+This computer gets a key of its own, saved readable only by you. Your dashboard lists your computers and can
+disconnect one without touching the others. We're told it's a %s, never its name.
+
+You can still use a licence key: give it here, or - to read it from standard input, so it stays out of your
+shell history. --email sends a new licence key from %s; the old licence key stops working.
+For automation, set PRIVATIZE_API_KEY instead.`, systemName(), config.DevelopersEmail),
+		`  privatize login
+  privatize login --no-browser
+  privatize login pvz_cli_…
   pbpaste | privatize login -
   privatize login --email you@example.com`)
 	email := f.String("email", "", "email a new licence key to this address")
+	noBrowser := f.Bool("no-browser", false, "only print the link and the code")
 	pos, code := a.parse(f, args)
 	if code >= 0 {
 		return code
@@ -151,11 +178,14 @@ API keys (pvz_live_sk_…, pvz_test_sk_…) aren't saved here: set PRIVATIZE_API
 		}
 		fmt.Fprintf(a.Out, "If %s has CLI Pro, a new licence key is on its way from %s.\n", *email, config.DevelopersEmail)
 		fmt.Fprintln(a.Out, "When it arrives, run `privatize login <key>`.")
-		fmt.Fprintln(a.Out, "The new key replaces the old one: the old key stops working, on every computer.")
+		fmt.Fprintln(a.Out, "The new key replaces the old licence key, wherever you pasted it. Computers connected with `privatize login` stay connected.")
 		return ExitOK
 	}
-	if len(pos) != 1 {
-		return a.usageError("login", "give your licence key, - to read it from standard input, or --email to get a new one")
+	if len(pos) > 1 {
+		return a.usageError("login", "give one licence key, or none to sign in with your browser")
+	}
+	if len(pos) == 0 {
+		return a.browserLogin(*noBrowser)
 	}
 	key := strings.TrimSpace(pos[0])
 	if key == "-" {
@@ -185,8 +215,12 @@ API keys (pvz_live_sk_…, pvz_test_sk_…) aren't saved here: set PRIVATIZE_API
 	case err != nil:
 		return a.fail("login", err)
 	}
-	if err := config.Save(config.Config{LicenseKey: key}); err != nil {
+	old, _ := config.Load()
+	if err := config.Save(config.Config{LicenseKey: key, SignedIn: old.SignedIn && old.LicenseKey == key}); err != nil {
 		return a.fail("login", err)
+	}
+	if old.LicenseKey != key { // pasting the key this computer already has mustn't stop it
+		a.disconnect(old)
 	}
 	path, _ := config.Path()
 	fmt.Fprintf(a.Out, "Saved your licence key in %s, readable only by you.\n", path)
@@ -194,6 +228,81 @@ API keys (pvz_live_sk_…, pvz_test_sk_…) aren't saved here: set PRIVATIZE_API
 		fmt.Fprintf(a.Out, "CLI Pro is active until %s%s.\n", time.Unix(me.ActiveUntil, 0).Format("2 January 2006"), forEmail(me.Email))
 	}
 	return ExitOK
+}
+
+// browserLogin connects this computer: a short code here and in the browser, an approval there, a key of its own back.
+func (a *App) browserLogin(noBrowser bool) int {
+	old, err := config.Load()
+	if err != nil { // find out before asking anyone to approve anything
+		return a.fail("login", err)
+	}
+	client := api.New(Version, "")
+	l, err := client.StartLogin(a.ctx)
+	if err != nil {
+		return a.fail("login", err)
+	}
+	fmt.Fprintf(a.Out, "Connect this computer to your Privatize account.\n\n  Your code: %s\n\n", a.bold(l.UserCode))
+	opened := !noBrowser && a.hasBrowser() && a.openBrowser(l.URL) == nil
+	if opened {
+		fmt.Fprintln(a.Out, "Your browser is opening. Check that it shows the same code, then choose Approve.")
+		fmt.Fprintf(a.Out, "If it doesn't open, use this link:\n\n  %s\n\n", a.blue(l.URL))
+	} else {
+		fmt.Fprintln(a.Out, "Open this link on any device, your phone included. Check that it shows the same code, then choose Approve.")
+		fmt.Fprintf(a.Out, "\n  %s\n\n", a.blue(l.URL))
+	}
+	wait := min(time.Duration(l.ExpiresIn)*time.Second, a.PollTimeout)
+	fmt.Fprintln(a.Out, a.dim(fmt.Sprintf("Waiting for you to approve (up to %d minutes; Ctrl-C stops).", int(wait.Minutes()))))
+	got, err := client.WaitForLogin(a.ctx, l.DeviceCode, a.PollInterval, wait)
+	if errors.Is(err, context.DeadlineExceeded) {
+		fmt.Fprintln(a.Err, "Nobody approved it in time, so nothing changed. Run `privatize login` to try again.")
+		return ExitNetwork
+	}
+	if err != nil {
+		return a.fail("login", err)
+	}
+	if err := config.Save(config.Config{LicenseKey: got.Key, SignedIn: true}); err != nil {
+		// Don't leave a key behind that nobody holds.
+		_ = api.New(Version, got.Key).Logout(a.ctx)
+		fmt.Fprintln(a.Err, "Approved, but the key couldn't be saved here, so this computer was disconnected again.")
+		return a.fail("login", err)
+	}
+	a.disconnect(old)
+	fmt.Fprintf(a.Out, "\n%s This computer is “%s” on your dashboard.\n", a.bold("Signed in as "+got.Email+"."), got.Name)
+	if got.CLIProUntil > 0 {
+		fmt.Fprintf(a.Out, "CLI Pro is active until %s.\n", time.Unix(got.CLIProUntil, 0).Format("2 January 2006"))
+	} else {
+		fmt.Fprintln(a.Out, "CLI Pro isn't active on this account: `check` and company profiles use your free allowance, never your credit.")
+	}
+	if os.Getenv("PRIVATIZE_API_KEY") != "" {
+		fmt.Fprintln(a.Out, a.dim("PRIVATIZE_API_KEY is set, so that key is used until you unset it."))
+	}
+	return ExitOK
+}
+
+// disconnect stops the key a sign-in in the browser left here, once something else has replaced it. A licence key that
+// was pasted is left alone: other computers may use it. Offline, the old key stays on the dashboard until removed there.
+func (a *App) disconnect(old config.Config) {
+	if old.SignedIn && old.LicenseKey != "" {
+		_ = api.New(Version, old.LicenseKey).Logout(a.ctx)
+	}
+}
+
+// hasBrowser is false where opening one can't work: over SSH, or on Linux with no screen.
+func (a *App) hasBrowser() bool {
+	if os.Getenv("SSH_CONNECTION") != "" || os.Getenv("SSH_TTY") != "" {
+		return false
+	}
+	return runtime.GOOS != "linux" || os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != ""
+}
+
+func systemName() string {
+	switch runtime.GOOS {
+	case "darwin":
+		return "Mac"
+	case "windows":
+		return "Windows PC"
+	}
+	return "Linux computer"
 }
 
 func forEmail(e string) string {
@@ -204,7 +313,7 @@ func forEmail(e string) string {
 }
 
 func (a *App) logout(args []string) int {
-	f := a.newFlags("logout", "logout", "Removes the saved licence key from this computer. It doesn't cancel CLI Pro.", "")
+	f := a.newFlags("logout", "logout", "Disconnects this computer: its key stops working and is removed. Your other computers stay connected, and\nCLI Pro isn't cancelled.", "")
 	if _, code := a.parse(f, args); code >= 0 {
 		return code
 	}
@@ -213,12 +322,22 @@ func (a *App) logout(args []string) int {
 		return a.fail("logout", err)
 	}
 	if c.LicenseKey == "" {
-		fmt.Fprintln(a.Out, "No licence key is saved on this computer.")
+		fmt.Fprintln(a.Out, "This computer isn't signed in.")
 		return ExitOK
 	}
-	c.LicenseKey, c.Plan = "", ""
+	signedIn, key := c.SignedIn, c.LicenseKey
+	c.LicenseKey, c.Plan, c.SignedIn = "", "", false
 	if err := config.Save(c); err != nil {
 		return a.fail("logout", err)
+	}
+	if signedIn {
+		if err := api.New(Version, key).Logout(a.ctx); err != nil {
+			fmt.Fprintln(a.Out, "Signed out here, but the API couldn't be told, so the key itself still works.")
+			fmt.Fprintf(a.Out, "Disconnect this computer on your dashboard to stop it: %s/#computers\n", config.DashboardURL)
+			return ExitNetwork
+		}
+		fmt.Fprintln(a.Out, "Signed out. This computer is disconnected; `privatize login` connects it again.")
+		return ExitOK
 	}
 	fmt.Fprintln(a.Out, "Removed the licence key from this computer. CLI Pro itself keeps running; `privatize login` brings it back.")
 	return ExitOK
@@ -237,8 +356,9 @@ func (a *App) status(args []string) int {
 			out["pro"] = false
 			return a.writeJSON(out)
 		}
-		fmt.Fprintln(a.Out, "No licence key saved and no PRIVATIZE_API_KEY set.")
+		fmt.Fprintln(a.Out, "This computer isn't signed in, and PRIVATIZE_API_KEY isn't set.")
 		fmt.Fprintln(a.Out, "The free commands work offline without one: who, scan, report, audit, company, watch.")
+		fmt.Fprintln(a.Out, "Have an account? `privatize login`.")
 		fmt.Fprintf(a.Out, "CLI Pro (%s a month or %s a year): `privatize upgrade`.\n", config.CLIProMonthly, config.CLIProYearly)
 		fmt.Fprintf(a.Out, "\nData: list %s (%s)\n", m.ListVersion, m.Origin)
 		return ExitOK
@@ -271,6 +391,9 @@ func (a *App) status(args []string) int {
 		return ExitOK
 	}
 	label := "Licence"
+	if source == "login" {
+		label = "This computer's key"
+	}
 	if source == "PRIVATIZE_API_KEY" {
 		label = "API key (from PRIVATIZE_API_KEY"
 		if mode == "test" {
@@ -293,6 +416,9 @@ func (a *App) status(args []string) int {
 		fmt.Fprintf(a.Out, "CLI Pro: %s%s\n", state, forEmail(me.Email))
 	} else if me.Email != "" {
 		fmt.Fprintf(a.Out, "Account: %s\n", me.Email)
+		if source == "login" {
+			fmt.Fprintln(a.Out, "CLI Pro: not active; link checks and lookups use your free allowance, never your credit")
+		}
 	}
 	fmt.Fprintf(a.Out, "Data: list %s (%s)\nAPI: %s\n", m.ListVersion, m.Origin, config.APIBase())
 	return ExitOK

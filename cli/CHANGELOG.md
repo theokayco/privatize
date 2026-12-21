@@ -2,6 +2,21 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.2.0
+
+- New: `privatize login` signs you in with your browser. Check that the page shows the same code as your terminal and
+  choose Approve; there's nothing to copy or paste. For CLI Pro and API customers. The free commands still need no
+  account.
+  - Each computer gets a key of its own. Your dashboard lists them and can disconnect one without touching the others.
+  - On a server with no browser, open the link on your phone.
+  - It says whether it's a Mac, a Linux computer or a Windows PC, never the computer's name. You can type a name.
+  - `privatize logout` disconnects this computer.
+  - Licence keys still work: `privatize login <key>`, `login -` and `login --email`.
+- `check` and `company` work after signing in without CLI Pro too, within your free allowance. A signed-in computer never
+  spends your credit; use `PRIVATIZE_API_KEY` for that.
+- `upgrade` buys CLI Pro for the account this computer is signed in to, and every computer on it gets CLI Pro at once.
+  It also works when CLI Pro has ended, without `--force`.
+
 ## 1.1.0
 
 - New: `privatize live`, a full-screen view of the companies this computer tries to reach, as it happens: how many

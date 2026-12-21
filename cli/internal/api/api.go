@@ -298,6 +298,77 @@ func (c *Client) Recover(ctx context.Context, email string) (string, error) {
 	return out.Note, nil
 }
 
+// Login is a browser sign-in that's waiting (POST /v1/cli/login).
+type Login struct {
+	DeviceCode string `json:"device_code"` // secret: whoever holds it collects the key
+	UserCode   string `json:"user_code"`   // shown in the terminal and the browser, so they can be compared
+	URL        string `json:"verification_uri_complete"`
+	ExpiresIn  int    `json:"expires_in"`
+}
+
+// StartLogin asks for a code. It sends only which system this is, never the computer's name.
+func (c *Client) StartLogin(ctx context.Context) (*Login, error) {
+	r, err := c.Do(ctx, "POST", "/v1/cli/login", map[string]string{"system": runtime.GOOS}, nil)
+	if err != nil {
+		return nil, err
+	}
+	var l Login
+	if err := r.JSON(&l); err != nil {
+		return nil, err
+	}
+	if l.DeviceCode == "" || l.UserCode == "" || l.URL == "" {
+		return nil, errors.New("the API didn't send a sign-in code")
+	}
+	return &l, nil
+}
+
+// Connected is an approved sign-in: this computer's own key.
+type Connected struct {
+	Key         string `json:"key"`
+	Name        string `json:"name"`
+	Email       string `json:"email"`
+	CLIProUntil int64  `json:"cli_pro_until"`
+}
+
+// WaitForLogin polls until the sign-in is approved, turned down or expired.
+func (c *Client) WaitForLogin(ctx context.Context, device string, interval, timeout time.Duration) (*Connected, error) {
+	deadline := time.Now().Add(timeout)
+	for {
+		r, err := c.Do(ctx, "POST", "/v1/cli/login/poll", map[string]string{"device_code": device}, nil)
+		var ne *NetError
+		var p *Problem
+		switch {
+		case errors.As(err, &ne), errors.As(err, &p) && (p.Status >= 500 || p.Status == 429):
+			// Keep waiting through a dropped connection or a brief server problem.
+		case err != nil:
+			return nil, err
+		case err == nil && r.Status != http.StatusAccepted:
+			var got Connected
+			if err := r.JSON(&got); err != nil {
+				return nil, err
+			}
+			if _, _, ok := config.KeyKind(got.Key); !ok {
+				return nil, errors.New("the API didn't send a usable key")
+			}
+			return &got, nil
+		}
+		if time.Now().Add(interval).After(deadline) {
+			return nil, context.DeadlineExceeded
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(interval):
+		}
+	}
+}
+
+// Logout disconnects this computer: its key (the client's) stops working. Other computers aren't affected.
+func (c *Client) Logout(ctx context.Context) error {
+	_, err := c.Do(ctx, "POST", "/v1/cli/logout", nil, nil)
+	return err
+}
+
 // Me describes the licence (GET /v1/cli/me).
 type Me struct {
 	Object      string `json:"object"`
