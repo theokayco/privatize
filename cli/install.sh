@@ -10,7 +10,7 @@
 #   PRIVATIZE_VERSION=0.1.0 sh install.sh
 #   PRIVATIZE_BIN_DIR=/usr/local/bin sudo -E sh install.sh
 #
-# Windows: use winget (Privatize.CLI), Scoop, or the zip from the releases page.
+# Windows: download the zip from https://privatize.net/install (winget and Scoop aren't set up yet).
 set -eu
 
 RELEASES="${PRIVATIZE_RELEASES:-https://github.com/theokayco/privatize/releases}"
@@ -26,7 +26,7 @@ command -v tar >/dev/null 2>&1 || fail "tar is needed."
 case "$(uname -s)" in
   Darwin) os=darwin ;;
   Linux) os=linux ;;
-  *) fail "this script is for macOS and Linux. On Windows use winget install Privatize.CLI." ;;
+  *) fail "this script is for macOS and Linux. On Windows, download the zip from https://privatize.net/install" ;;
 esac
 case "$(uname -m)" in
   x86_64 | amd64) arch=amd64 ;;
