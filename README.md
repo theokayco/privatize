@@ -2,7 +2,7 @@
 
 # Privatize
 
-**Privatize your data. See and block the data collectors your devices talk to.**
+**Privatize your data. See and block the data collectors your devices connect to.**
 
 [![Latest release](https://img.shields.io/github/v/release/theokayco/privatize?sort=semver&label=release&color=1d1d1f)](https://github.com/theokayco/privatize/releases/latest)
 [![Lists build](https://github.com/theokayco/privatize/actions/workflows/build.yml/badge.svg)](https://github.com/theokayco/privatize/actions/workflows/build.yml)
@@ -18,7 +18,7 @@
 <p align="center"><img src="cli/docs/live.svg" alt="privatize live: a running count of tracking requests, a graph of the last minute, the data collectors ranked by how often they were asked for, and each address as it happens" width="100%"></p>
 <p align="center"><sub>The real <code>privatize live</code> screen, playing made-up traffic.</sub></p>
 
-[Privatize](https://privatize.app) shows which companies your phone, your Mac and your apps talk to, and stops the
+[Privatize](https://privatize.app) shows which companies your phone, your Mac and your apps connect to, and stops the
 data collectors among them. This repository holds its open parts: the company map and block lists, and the tools to
 use them anywhere: in your terminal, in a Pi-hole log, in a pull request or in your own app. Made by
 The Okay Company.
