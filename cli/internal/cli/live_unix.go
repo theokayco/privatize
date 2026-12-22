@@ -141,7 +141,7 @@ func runElevated(ctx context.Context, out io.Writer, args []string) (code int, r
 	if p, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = p
 	}
-	fmt.Fprintf(out, "This changes a system file, so your %s asks for your password.\n", systemName())
+	fmt.Fprintf(out, "This changes a system setting, so your %s asks for your password.\n", systemName())
 	c := exec.CommandContext(ctx, sudo, append([]string{"--", exe}, args...)...)
 	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
 	err = c.Run()
@@ -154,6 +154,19 @@ func runElevated(ctx context.Context, out io.Writer, args []string) (code int, r
 	}
 	fmt.Fprintln(out, "Couldn't ask for an administrator:", err)
 	return ExitInput, true
+}
+
+// elevatedCommand runs privatize itself as administrator, through sudo -n (the password was just given) unless
+// already root, in its own process group so Ctrl-C reaches live only.
+func elevatedCommand(exe string, args ...string) (*exec.Cmd, error) {
+	var c *exec.Cmd
+	if os.Geteuid() == 0 {
+		c = exec.Command(exe, args...)
+	} else {
+		c = exec.Command(sudo, append([]string{"-n", "--", exe}, args...)...)
+	}
+	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	return c, nil
 }
 
 // blockerCommand runs `privatize block add --stdin` as administrator, through sudo unless already root. -n: sudo

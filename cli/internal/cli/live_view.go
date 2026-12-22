@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"github.com/theokayco/privatize/cli/internal/filter"
 	"math"
 	"sort"
 	"strings"
@@ -162,7 +163,7 @@ func (v *liveView) add(e logs.Event, now time.Time) {
 		return
 	}
 	v.lookups++
-	blocked := v.isBlocked(r.Host)
+	blocked := v.isBlocked(r.Host) || (v.blockingHere() && e.Blocked)
 	status := ""
 	if blocked {
 		status = stBlocked
@@ -285,18 +286,7 @@ var trackingWords = map[string]bool{
 
 // sideAddress is an address that isn't a site's own front door: not example.com, www.example.com or the like, which
 // a site can point at a service that is also a data collector while being the page people open.
-func sideAddress(host string) bool {
-	labels := strings.Split(host, ".")
-	if len(labels) < 3 {
-		return false
-	}
-	switch labels[0] {
-	case "www", "m", "app", "api", "shop", "store", "secure", "login", "account", "accounts", "auth", "mail", "web",
-		"home", "my", "go", "cdn", "static", "img", "images", "media", "assets":
-		return false
-	}
-	return true
-}
+func sideAddress(host string) bool { return filter.SideAddress(host) }
 
 func looksLikeTracking(host string) bool {
 	labels := strings.Split(host, ".")

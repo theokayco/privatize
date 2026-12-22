@@ -1,0 +1,288 @@
+package filter
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// CheckSuffix marks the names privatize looks up to see that lookups reach the filter. The filter answers them
+// itself, so they never leave the computer.
+const CheckSuffix = ".filter-check.privatize.net"
+
+// RunOptions is what the running filter needs from the rest of privatize.
+type RunOptions struct {
+	Version string
+	// Rules builds what to block: the lists built in, plus Dir()'s scam list and learned addresses.
+	Rules func() (*Rules, error)
+	// Learned reads the learned addresses again (they change while the filter runs).
+	Learned func() []string
+	// GaveUp runs after the filter has put the system's lookups back by itself, so block can fall back to the
+	// compact list in the hosts file.
+	GaveUp func(reason string)
+	Log    io.Writer
+}
+
+// Run is the filter itself, as the system runs it: `privatize filter run`. It returns when ctx ends.
+func Run(ctx context.Context, o RunOptions) error {
+	logf := func(format string, args ...any) {
+		if o.Log != nil {
+			fmt.Fprintf(o.Log, time.Now().Format("2006-01-02 15:04:05 ")+format+"\n", args...)
+		}
+	}
+	st, ok := LoadState()
+	if !ok || st.GaveUp != "" {
+		logf("not turned on; nothing to do")
+		return nil // blocking was turned off, or the filter gave up: don't start again until block on
+	}
+	giveUp := func(reason string) error {
+		logf("giving up: %s", reason)
+		if err := restoreSystem(st); err != nil {
+			logf("putting lookups back: %v", err)
+		}
+		st.GaveUp = reason
+		SaveState(st)
+		FlushCache()
+		if o.GaveUp != nil {
+			o.GaveUp(reason)
+		}
+		return nil
+	}
+	if noteStart(&st, time.Now()) {
+		return giveUp("it kept stopping")
+	}
+	SaveState(st)
+	// For testing the safety net: with this file in place (only an administrator can put it there), the filter
+	// crashes as it starts, so the system restarts it until it gives up.
+	if _, err := os.Stat(filepath.Join(Dir(), "crash-test")); err == nil {
+		panic("crash test")
+	}
+
+	rules, err := o.Rules()
+	if err != nil {
+		return giveUp("its lists couldn't be read: " + err.Error())
+	}
+	pc, ln, err := Listen(st.Addr)
+	if err != nil {
+		return giveUp(fmt.Sprintf("something else on this computer answers lookups at %s", st.Addr))
+	}
+	ups := &upstreams{list: discoverUpstreams(st)}
+	srv := &Server{Version: o.Version, Upstreams: ups.get}
+	srv.SetRules(rules)
+
+	os.Remove(SocketPath())
+	ctl, err := net.Listen("unix", SocketPath())
+	if err == nil {
+		os.Chmod(SocketPath(), 0o660)
+		if g := socketGroup(); g >= 0 {
+			os.Chown(SocketPath(), 0, g)
+		}
+	} else {
+		logf("control socket: %v", err)
+	}
+	logf("started %s: %d entries, DNS %s", o.Version, rules.Size(), strings.Join(ups.get(), " "))
+
+	var addMu sync.Mutex
+	var wrote atomic.Value // fileTimes after add wrote the learned file itself: no need to read everything again
+	wrote.Store([2]int64{})
+	add := func(names []string) []string {
+		addMu.Lock()
+		defer addMu.Unlock()
+		cur := srv.Rules()
+		var added []string
+		for _, raw := range names {
+			if h := clean(raw); h != "" && !cur.protected[h] {
+				if b, _ := cur.Blocked(h); !b && !contains(added, h) {
+					added = append(added, h)
+				}
+			}
+		}
+		if len(added) == 0 {
+			return nil
+		}
+		f, err := os.OpenFile(filepath.Join(Dir(), LearnedFile), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		if err == nil {
+			fmt.Fprintln(f, strings.Join(added, "\n"))
+			f.Close()
+		}
+		wrote.Store(fileTimes())
+		srv.SetRules(cur.WithLearned(added))
+		for _, h := range added {
+			srv.Publish(Event{Kind: "added", Name: h})
+		}
+		FlushCache() // the Mac may remember the old answer for a while
+		return added
+	}
+
+	done := make(chan struct{})
+	go func() { srv.Serve(pc, ln); close(done) }()
+	if ctl != nil {
+		go serveControl(ctl, srv, add)
+	}
+
+	started := time.Now()
+	day := started.Format("2006-01-02")
+	var base [3]int64 // counts at the start of the day
+	writeStatus := func() {
+		now := time.Now()
+		if d := now.Format("2006-01-02"); d != day {
+			day = d
+			base = [3]int64{srv.Lookups.Load(), srv.Blocked.Load(), srv.Failures.Load()}
+		}
+		r := srv.Rules()
+		saveStatus(Status{Version: o.Version, Started: started.Unix(), Updated: now.Unix(), Day: day,
+			Lookups: srv.Lookups.Load() - base[0], Blocked: srv.Blocked.Load() - base[1], Failures: srv.Failures.Load() - base[2],
+			Rules: r.Size(), Scams: r.Count(WhyScam), Learned: len(r.learned), Upstreams: ups.get()})
+	}
+	writeStatus()
+
+	mtimes := fileTimes()
+	refresh := time.NewTicker(15 * time.Second)
+	reload := time.NewTicker(2 * time.Second)
+	defer refresh.Stop()
+	defer reload.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			pc.Close()
+			ln.Close()
+			if ctl != nil {
+				ctl.Close()
+				os.Remove(SocketPath())
+			}
+			<-done
+			writeStatus()
+			logf("stopped")
+			return nil
+		case <-refresh.C:
+			if list := discoverUpstreams(st); len(list) > 0 {
+				if changed := ups.set(list); changed {
+					logf("DNS now %s", strings.Join(list, " "))
+					if cur, ok := LoadState(); ok {
+						cur.Upstreams = list
+						st = cur
+						SaveState(cur)
+					}
+				}
+			}
+			writeStatus()
+		case <-reload.C:
+			if m := fileTimes(); m != mtimes {
+				mtimes = m
+				if m == wrote.Load().([2]int64) {
+					continue
+				}
+				addMu.Lock()
+				if r, err := o.Rules(); err == nil {
+					srv.SetRules(r)
+					logf("lists read again: %d entries", r.Size())
+				}
+				addMu.Unlock()
+			}
+		}
+	}
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// fileTimes is when the scam list and the learned addresses last changed, to read them again.
+func fileTimes() [2]int64 {
+	var t [2]int64
+	for i, n := range []string{ScamsFile, LearnedFile} {
+		if fi, err := os.Stat(filepath.Join(Dir(), n)); err == nil {
+			t[i] = fi.ModTime().UnixNano() + fi.Size()
+		}
+	}
+	return t
+}
+
+// serveControl gives each connection the events, as JSON lines, and takes "add <name>..." lines from it.
+func serveControl(ln net.Listener, srv *Server, add func([]string) []string) {
+	for {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		go func() {
+			defer c.Close()
+			events, cancel := srv.Subscribe()
+			defer cancel()
+			gone := make(chan struct{})
+			go func() {
+				defer close(gone)
+				sc := bufio.NewScanner(c)
+				for sc.Scan() {
+					if f := strings.Fields(sc.Text()); len(f) > 1 && f[0] == "add" {
+						add(f[1:])
+					}
+				}
+			}()
+			for {
+				select {
+				case b := <-events:
+					c.SetWriteDeadline(time.Now().Add(5 * time.Second))
+					if _, err := c.Write(b); err != nil {
+						return
+					}
+				case <-gone:
+					return
+				}
+			}
+		}()
+	}
+}
+
+// upstreams holds the DNS servers lookups are passed on to.
+type upstreams struct {
+	mu   sync.Mutex
+	list []string
+}
+
+func (u *upstreams) get() []string { u.mu.Lock(); defer u.mu.Unlock(); return u.list }
+
+func (u *upstreams) set(list []string) bool {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if strings.Join(list, " ") == strings.Join(u.list, " ") {
+		return false
+	}
+	u.list = list
+	return true
+}
+
+// toUpstreams turns DNS server addresses into "ip:53", leaving out this computer's own (the filter itself, or
+// systemd-resolved, which would send lookups round in a circle).
+func toUpstreams(ips []string) []string {
+	var out []string
+	for _, ip := range ips {
+		ip = strings.TrimSpace(ip)
+		host, zone, _ := strings.Cut(ip, "%")
+		a := net.ParseIP(host)
+		if a == nil || a.IsLoopback() || a.IsUnspecified() {
+			continue
+		}
+		if zone != "" {
+			host += "%" + zone
+		}
+		u := net.JoinHostPort(host, "53")
+		if !contains(out, u) {
+			out = append(out, u)
+		}
+	}
+	return out
+}

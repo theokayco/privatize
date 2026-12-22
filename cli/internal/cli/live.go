@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/theokayco/privatize/cli/internal/filter"
 	"github.com/theokayco/privatize/cli/internal/hosts"
 	"github.com/theokayco/privatize/cli/internal/logs"
 )
@@ -38,8 +39,10 @@ away by adding it to the block. It also finds data collectors hiding under a sit
 metrics.example.com that leads to Adobe, say) and blocks them too. Addresses that only look like tracking are
 marked, and b blocks them. Undo it all with: sudo privatize block off
 
-To see lookups it runs tcpdump as administrator, so it asks for your password. tcpdump is told to watch address
-lookups (DNS, port 53) and nothing else; the rest of privatize runs as you.
+With the Privatize filter on (sudo privatize block on, on a Mac or Linux), live reads every lookup from the
+filter: no password, and it sees exactly what's blocked. Otherwise it runs tcpdump as administrator to see
+lookups, so it asks for your password; tcpdump is told to watch address lookups (DNS, port 53) and nothing
+else, and the rest of privatize runs as you.
 
 Give a DNS log (Pi-hole, AdGuard Home, dnsmasq, BIND, Unbound) to watch a whole home instead. That needs no
 password if you can read the file. --demo plays made-up traffic.
@@ -269,6 +272,12 @@ func parseTcpdump(line string, now time.Time) (logs.Event, bool) {
 // blockingNow reads whether privatize block is on, and for how many addresses. It reads the hosts file again only
 // when the file changed, since it can be large.
 func (a *App) blockingNow() (bool, int) {
+	if a.HostsFile == "" {
+		if on, entries, ok := filterBlocking(); ok {
+			a.blockSeen = &blockSeen{on: on, names: entries}
+			return on, entries
+		}
+	}
 	path := a.hostsFile()
 	fi, err := os.Stat(path)
 	if err != nil {
@@ -318,6 +327,11 @@ func thisComputer() string {
 }
 
 func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
+	if _, on := filter.Active(); on && filter.Running() {
+		if src, err := a.filterSource(ctx); err == nil {
+			return src, nil
+		}
+	}
 	path := ""
 	for _, p := range []string{"/usr/sbin/tcpdump", "/usr/bin/tcpdump", "/sbin/tcpdump"} {
 		if _, err := os.Stat(p); err == nil {

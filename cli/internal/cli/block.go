@@ -13,58 +13,60 @@ import (
 	"github.com/theokayco/privatize/cli/internal/api"
 	"github.com/theokayco/privatize/cli/internal/config"
 	"github.com/theokayco/privatize/cli/internal/data"
+	"github.com/theokayco/privatize/cli/internal/filter"
 	"github.com/theokayco/privatize/cli/internal/hosts"
 	"github.com/theokayco/privatize/cli/internal/lookup"
 	"github.com/theokayco/privatize/cli/internal/report"
 )
 
 func (a *App) block(args []string) int {
-	f := a.newFlags("block", "block [on | off | status | update | add <address>...] [--core | --full] [--no-scams] [--hosts file] [--print] [--json]",
-		`Blocks data collectors on this whole computer, for every app and browser, by adding their addresses to the
-system's hosts file (`+hosts.DefaultPath()+`). Nothing keeps running in the background, and what you visit is
-never sent anywhere.
+	f := a.newFlags("block", "block [on | off | status | update | add <address>...] [--no-scams] [--no-filter | --core | --full] [--hosts file] [--print] [--json]",
+		`Blocks data collectors on this whole computer, for every app and browser. What you visit is never sent
+anywhere.
 
   on       start blocking (free: the data-collector lists; CLI Pro adds the hourly scam list)
-  off      stop: removes exactly what on added, and nothing else
-  status   what's blocked now (the default)
+  off      stop: puts everything back as it was
+  status   what's blocked now, and today's counts (the default)
   update   the same as on, with the newest lists; run it every hour to keep the scam list current
   add      add addresses to the block while it's on (live does this for data collectors that get through)
 
-Changing the hosts file needs an administrator: on a Mac or Linux run on, off and update with sudo; on Windows,
-in Terminal opened as administrator. The first time, privatize
-keeps a copy of your hosts file next to it (hosts.privatize-backup). Your own lines are never changed, and names
-you've mapped yourself are left alone. Sign-in pages and other addresses on the protected list are never
-blocked. On a Mac one line blocks both IPv4 and IPv6; elsewhere each address gets an IPv4 and an IPv6 line.
+On a Mac and on Linux, block works the way the Privatize app does: it starts the Privatize filter, a small
+service on this computer that the system sends its address lookups to. The filter answers data collectors and
+scam sites itself (0.0.0.0, so nothing goes out) and passes every other lookup on to your network's own DNS
+server, unchanged. It blocks whole domains, so blocking taboola.com covers us-cds.taboola.com and every other
+address under it, and its lists can be any size without slowing lookups down. It also catches data collectors
+hiding under a site's own address (metrics.example.com pointing at Adobe's servers). The system starts it again
+if it stops; if it keeps stopping, it puts lookups back by itself and falls back to the compact list below.
 
-How many addresses: a big hosts file slows the whole computer down, so block writes the ones that matter most.
-On a Mac and on Linux that's the compact list of `+fmt.Sprint(len(data.Compact()))+` addresses: the most common data-collector addresses,
-and the addresses they really use under their domains (a hosts file blocks exact addresses only, so blocking
-taboola.com alone would leave us-cds.taboola.com open; those come from 1Hosts, MPL-2.0). Measured on a Mac,
-which loads the file into memory and makes every lookup wait while it does, again after each change: the
-compact list takes under a second; the full lists (242,000 addresses) froze lookups for 10 to 15 seconds and
-used over a gigabyte, and with the scam list about a minute. Linux reads the whole file on every lookup: 5 ms
-each with the compact list, 22 ms with the full lists. --full writes the full lists anyway. The compact list
-doesn't include the scam list; privatize check still checks links against it.
+What the filter can't see: lookups an app or browser encrypts itself (DNS over HTTPS, iCloud Private Relay in
+Safari) and lookups a VPN takes over. block status says when lookups go somewhere else. On Linux the filter
+needs systemd-resolved (Ubuntu, Fedora and most others).
 
-Whatever isn't on the list can still get past it: privatize live shows what does, and blocks it too (add one
-yourself with: sudo privatize block add <address>). For every device at home, see privatize sync.
+The hosts file instead (--no-filter, and where the filter can't run): block writes the compact list of
+`+fmt.Sprint(len(data.Compact()))+` addresses that matter most to the system's hosts file (`+hosts.DefaultPath()+`). A hosts file blocks exact addresses
+only and a big one slows every lookup down (measured on a Mac: the full lists froze lookups for 10 to 15
+seconds after each change), so --full, which writes the full lists, isn't recommended. On Windows, block always
+uses the hosts file, with the core list of about `+fmt.Sprint(len(data.Core()))+` of the most common data-collector addresses (--core
+uses it anywhere). With the hosts file, the scam list isn't added (it's too big); privatize check still checks
+links against it. The first time, privatize keeps a copy of your hosts file next to it (hosts.privatize-backup).
+Your own lines are never changed. Sign-in pages and other addresses on the protected list are never blocked.
 
-On Windows, block uses the core list: about `+fmt.Sprint(len(data.Core()))+` of the most common data-collector addresses. Windows
-reads the hosts file slowly and lookups wait while it does, about 2 seconds for the core list each time it
-changes; the full lists would freeze them for many minutes. --core uses the same short list anywhere. The core
-list doesn't include the scam list.
+Changing how the computer looks addresses up needs an administrator: on a Mac or Linux run on, off and update
+with sudo; on Windows, in Terminal opened as administrator. privatize live shows what's blocked and what gets
+through, and blocks what gets through (add one yourself with: sudo privatize block add <address>). For every
+device at home, see privatize sync.
 
-Exit codes: 0 done, 3 the hosts file couldn't be read or changed, 4 the scam list couldn't be downloaded.`,
+Exit codes: 0 done, 3 the system couldn't be changed, 4 the scam list couldn't be downloaded.`,
 		`  sudo privatize block on
   privatize block
   sudo privatize block off
   sudo privatize block on --no-scams
-  sudo privatize block on --core
-  sudo privatize block on --full
+  sudo privatize block on --no-filter
   privatize block on --print > blocked.txt`).withJSON()
 	noScams := f.Bool("no-scams", false, "block data collectors only, without the scam list (CLI Pro)")
 	core := f.Bool("core", false, "only the core list of the most common data-collector addresses (always on Windows)")
-	full := f.Bool("full", false, "on a Mac or Linux: the full lists instead of the compact list (lookups slow down a lot with them)")
+	full := f.Bool("full", false, "with the hosts file: the full lists instead of the compact list (lookups slow down a lot with them)")
+	noFilter := f.Bool("no-filter", false, "on a Mac or Linux: the compact list in the hosts file instead of the Privatize filter")
 	path := f.String("hosts", "", "the hosts file to change (default "+hosts.DefaultPath()+")")
 	printOnly := f.Bool("print", false, "print the lines on would add, and change nothing")
 	quiet := f.Bool("quiet", false, "print only problems (for scheduled runs)")
@@ -90,6 +92,27 @@ Exit codes: 0 done, 3 the hosts file couldn't be read or changed, 4 the scam lis
 	file := *path
 	if file == "" {
 		file = hosts.DefaultPath()
+	}
+	// The filter, unless the hosts file was asked for (or a hosts file named, as tests do).
+	if useFilter() && !*noFilter && !*core && !*full && *path == "" && !*printOnly {
+		switch sub {
+		case "on":
+			return a.blockFilterOn(file, blockOpts{scams: !*noScams, quiet: *quiet})
+		case "update":
+			return a.blockFilterOn(file, blockOpts{scams: !*noScams, quiet: *quiet, updating: true})
+		case "off":
+			if filter.Installed() {
+				return a.blockFilterOff(file, *quiet)
+			}
+		case "status", "":
+			if st, ok := filter.LoadState(); ok {
+				return a.blockFilterStatus(st, *f.json)
+			}
+		case "add":
+			if _, ok := filter.Active(); ok {
+				return a.blockFilterAdd(pos[1:], *stdin, *quiet)
+			}
+		}
 	}
 	switch sub {
 	case "on":

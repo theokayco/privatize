@@ -111,6 +111,12 @@ func (a *App) homeState() homeState {
 			}
 		}
 	}
+	if a.HostsFile == "" {
+		if on, entries, ok := filterBlocking(); ok {
+			s.blocking, s.names = on, entries
+			return s
+		}
+	}
 	content, _ := os.ReadFile(a.hostsFile())
 	info, on := hosts.Read(content)
 	s.blocking, s.names = on, info.Names

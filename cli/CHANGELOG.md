@@ -2,6 +2,31 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.6.0
+
+- New: on a Mac and on Linux, `privatize block` works the way the Privatize app does. `sudo privatize block on`
+  starts the Privatize filter, a small service on the computer that the system sends its address lookups to. It
+  answers data collectors (and, with CLI Pro, scam sites) itself with 0.0.0.0, so nothing goes out, and passes
+  every other lookup on to the network's own DNS server, unchanged. Nothing is sent anywhere else.
+- It blocks whole domains, so one entry covers every address under it (the hosts file could only block exact
+  addresses), and its lists can be any size without slowing lookups down: the full lists and the hourly scam list
+  are back on a Mac and Linux, in about 60 MB (macOS used up to 2.7 GB for the old big hosts file), and a lookup
+  is checked in well under a millisecond.
+- It catches data collectors hiding under a site's own address (metrics.example.com pointing at Adobe's servers)
+  as it answers, and tells Firefox not to switch on its own encrypted DNS, which would go around it.
+- Safe by design: if the filter stops, the system starts it again within seconds. If it keeps stopping, it puts
+  the computer's lookups back by itself and the compact list in the hosts file takes over. `block off` puts
+  everything back exactly as it was. Before switching, block checks that the network's DNS server answers, and
+  after, that lookups really reach the filter; if not, nothing is changed and it uses the hosts file instead.
+- `privatize live` reads every lookup from the filter: with no password for people who can use sudo, exact counts
+  of what's blocked, and it blocks what gets through by telling the filter.
+- `privatize block` shows today's lookups and how many were blocked. The hourly `block update` reads a new scam
+  list without restarting the filter.
+- `--no-filter` uses the compact list in the hosts file, as 1.5.4 did. Windows still uses the hosts file. On Linux
+  the filter needs systemd-resolved (Ubuntu, Fedora and most others); elsewhere block uses the hosts file.
+- What the filter can't see: lookups an app encrypts itself (DNS over HTTPS, iCloud Private Relay in Safari) and
+  lookups a VPN takes over. `block status` says when lookups go somewhere else.
+
 ## 1.5.4
 
 - Fixed: with blocking on, a Mac slowed down and sites stalled or failed to open. We measured why on a Mac: macOS

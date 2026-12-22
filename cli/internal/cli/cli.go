@@ -130,6 +130,8 @@ func (a *App) Run(args []string) int {
 		return ExitOK
 	}
 	switch args[0] {
+	case "filter": // the lookup filter as the system runs it; not listed
+		return a.filterCmd(args[1:])
 	case "-h", "--help", "help":
 		if len(args) > 1 {
 			return a.Run([]string{args[1], "--help"})

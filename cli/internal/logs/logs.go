@@ -27,6 +27,8 @@ type Event struct {
 	Type   string    // A, AAAA, HTTPS…, "" when unknown
 	// Aliases is set for an answer rather than a question: the names Host points to (its CNAME chain), in order.
 	Aliases []string
+	// Blocked is set by privatize's own lookup filter, which knows: it answered this one itself.
+	Blocked bool
 }
 
 // Format names a log format.
