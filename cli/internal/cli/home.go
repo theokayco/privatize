@@ -58,12 +58,20 @@ func (a *App) home() int {
 	}
 }
 
+func (a *App) openLive() int {
+	if a.OpenLive != nil {
+		return a.OpenLive()
+	}
+	return a.Run([]string{"live"})
+}
+
 // welcome is the first screen on a computer that isn't signed in. Signing in is offered, never required.
 func (a *App) welcome() (quit bool) {
-	fmt.Fprintln(a.Out)
-	fmt.Fprintln(a.Out, "  "+a.bold("Welcome to Privatize"))
-	fmt.Fprintln(a.Out, "  See and block the data collectors on this computer.")
-	choice := a.menu(nil, []homeItem{
+	choice := a.menu(a.box([]string{
+		a.accent("◉") + " " + a.bold("Welcome to Privatize"),
+		"",
+		a.dim("  See and block the data collectors on this computer."),
+	}), []homeItem{
 		{"app", "Use Pro from the app", "Link this computer with your phone; no account needed"},
 		{"email", "Sign in with email", "In your browser"},
 		{"skip", "Skip for now", "Everything free works without signing in"},
@@ -116,18 +124,53 @@ func (a *App) hostsFile() string {
 	return hosts.DefaultPath()
 }
 
+// homeHeader is the box at the top, as `claude` opens with: who you are, and whether blocking is on.
 func (a *App) homeHeader(st homeState) []string {
-	blocking := "Blocking is off"
+	blocking := a.dim("○ Blocking is off")
 	if st.blocking {
-		blocking = "Blocking is on (" + n(st.names, "address", "addresses") + ")"
+		blocking = a.green("●") + " Blocking is on" + a.dim(" · "+n(st.names, "address", "addresses"))
 	}
-	return []string{"", "  " + a.bold("Privatize") + a.dim(" "+Version+"  ·  ") + st.plan + a.dim("  ·  ") + blocking}
+	plan := a.dim(st.plan + " plan")
+	if st.pro {
+		plan = a.accent("Pro")
+	}
+	return a.box([]string{
+		a.accent("◉") + " " + a.bold("Privatize") + a.dim("  "+Version),
+		"",
+		"  " + blocking,
+		"  " + plan,
+	})
+}
+
+// box draws lines in a rounded frame, like the one `claude` opens with. Without colour it's the same frame, plain.
+func (a *App) box(lines []string) []string {
+	width, _ := terminalSize()
+	if a.Width > 0 {
+		width = a.Width
+	}
+	inner := 44
+	for _, l := range lines {
+		inner = max(inner, visibleLen(l)+2)
+	}
+	inner = min(inner, max(20, width-6))
+	out := []string{"", "  " + a.accent("╭"+strings.Repeat("─", inner+2)+"╮")}
+	for _, l := range lines {
+		if visibleLen(l) > inner {
+			l = truncate(l, inner)
+		}
+		out = append(out, "  "+a.accent("│")+" "+l+strings.Repeat(" ", max(0, inner-visibleLen(l)))+" "+a.accent("│"))
+	}
+	return append(out, "  "+a.accent("╰"+strings.Repeat("─", inner+2)+"╯"))
 }
 
 func (a *App) homeItems(st homeState) []homeItem {
 	var items []homeItem
 	if liveSupported {
-		items = append(items, homeItem{"live", "Watch live", "See data collectors as your computer connects to them"})
+		about := "See data collectors as your computer connects to them"
+		if st.blocking {
+			about = "See what still gets through, with blocking on"
+		}
+		items = append(items, homeItem{"live", "Watch live", about})
 	}
 	if st.blocking {
 		items = append(items, homeItem{"block", "Turn blocking off", "Your hosts file goes back to how it was"})
@@ -152,13 +195,19 @@ func (a *App) homeItems(st homeState) []homeItem {
 func (a *App) homeDo(choice string, st homeState) {
 	switch choice {
 	case "live":
-		a.action(func() int { return a.Run([]string{"live"}) })
+		a.action(a.openLive)
 	case "block":
 		sub := "on"
 		if st.blocking {
 			sub = "off"
 		}
-		a.admin("block", sub)
+		// Turning blocking on goes straight to live, which then shows what still gets through.
+		if code := a.admin("block", sub); code == ExitOK && sub == "on" && liveSupported && a.InIsTTY {
+			fmt.Fprintln(a.Out)
+			fmt.Fprintln(a.Out, a.dim("  Opening live, to show what still gets through. Press q to come back."))
+			time.Sleep(1200 * time.Millisecond)
+			a.action(a.openLive)
+		}
 	case "check":
 		if link := a.ask("Paste a link to check: "); link != "" {
 			a.action(func() int { return a.Run([]string{"check", link}) })
@@ -329,7 +378,7 @@ func (a *App) menuLine(i int, it homeItem, selected bool, width int) string {
 		about = string([]rune(about)[:room-1]) + "…"
 	}
 	if selected {
-		return "  " + a.blue("❯ "+num+" ") + a.bold(label) + "  " + a.dim(about)
+		return "  " + a.accent("❯ "+num+" ") + a.accent(a.bold(label)) + "  " + a.dim(about)
 	}
 	return "    " + a.dim(num) + " " + label + "  " + a.dim(about)
 }

@@ -59,6 +59,9 @@ type App struct {
 	Elevate   func(args []string) (int, bool) // runs a command as an administrator; false when it didn't run
 	Width     int                             // the terminal's width, when not the real one
 	keys      *bufio.Reader
+	blockSeen *blockSeen
+	// OpenLive opens live from the menu; tests swap it, since live needs an administrator.
+	OpenLive func() int
 }
 
 type command struct {
@@ -340,9 +343,13 @@ func (a *App) style(code, s string) string {
 	}
 	return "\x1b[" + code + "m" + s + "\x1b[0m"
 }
-func (a *App) bold(s string) string { return a.style("1", s) }
-func (a *App) dim(s string) string  { return a.style("2", s) }
-func (a *App) blue(s string) string { return a.style("34", s) }
+func (a *App) bold(s string) string  { return a.style("1", s) }
+func (a *App) dim(s string) string   { return a.style("2", s) }
+func (a *App) blue(s string) string  { return a.style("34", s) }
+func (a *App) green(s string) string { return a.style("32", s) }
+
+// accent is the blue of the live screen and the menu's box: brighter than the terminal's own blue on dark themes.
+func (a *App) accent(s string) string { return a.style("38;5;33", s) }
 
 func visibleLen(s string) int {
 	n, esc := 0, false

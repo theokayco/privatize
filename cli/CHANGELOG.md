@@ -2,6 +2,13 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.5.1
+
+- The menu opens with a box at the top, like `claude`: whether blocking is on, for how many addresses, and your plan.
+- `privatize live` knows when blocking is on. It says so at the top, counts what still got through, and no longer
+  says "Watching only". Blocked addresses are stopped on the computer before anything is sent, so they don't show.
+- Turning blocking on from the menu opens live straight after, to show what still gets through.
+
 ## 1.5.0
 
 - Type `privatize` on its own for a menu: watch live, turn blocking on or off (it asks for your password itself),

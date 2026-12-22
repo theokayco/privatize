@@ -101,6 +101,8 @@ func TestHomeBlockingAsksForAnAdministrator(t *testing.T) {
 	a, out := homeApp(t, "", true)
 	var asked []string
 	a.Elevate = func(args []string) (int, bool) { asked = args; return a.Run(append(args, "--core")), true }
+	lives := 0
+	a.OpenLive = func() int { lives++; return 0 }
 	a.In = strings.NewReader(pick(a, "block") + "\rq")
 	if code := a.Run(nil); code != 0 {
 		t.Fatal(code)
@@ -108,13 +110,16 @@ func TestHomeBlockingAsksForAnAdministrator(t *testing.T) {
 	if want := []string{"block", "on", "--hosts", a.HostsFile}; !slices.Equal(asked, want) {
 		t.Fatalf("ran %q, want %q", asked, want)
 	}
-	if s := out.String(); !strings.Contains(s, "Now blocking") || !strings.Contains(s, "Blocking is on (") || !strings.Contains(s, "Turn blocking off") {
+	if s := out.String(); !strings.Contains(s, "Now blocking") || !strings.Contains(s, "Blocking is on · ") || !strings.Contains(s, "Turn blocking off") || strings.Contains(s, "Opening live") != liveSupported {
 		t.Errorf("after turning it on:\n%s", s)
 	}
 	a.keys, a.In = nil, strings.NewReader(pick(a, "block")+"\rq")
 	a.Run(nil)
 	if asked[1] != "off" {
 		t.Errorf("second time ran %q", asked)
+	}
+	if want := map[bool]int{true: 1, false: 0}[liveSupported]; lives != want {
+		t.Errorf("live opened %d times; want %d (once after turning blocking on, where live works)", lives, want)
 	}
 	if b, _ := os.ReadFile(a.HostsFile); string(b) != "127.0.0.1 localhost\n" {
 		t.Errorf("hosts file not back:\n%s", b)

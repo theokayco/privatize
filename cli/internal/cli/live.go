@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/theokayco/privatize/cli/internal/hosts"
 	"github.com/theokayco/privatize/cli/internal/logs"
 )
 
@@ -83,6 +84,10 @@ Lookups that a browser or app encrypts itself (DNS over HTTPS) can't be seen her
 	defer src.stop()
 
 	v := newLiveView(ix, src.label, src.idle, a.Color, a.Now())
+	if !*demo && len(pos) == 0 {
+		v.here = true
+		v.setBlocking(a.blockingNow())
+	}
 	runErr := a.liveLoop(ctx, src, v)
 	src.stop()
 	fmt.Fprintln(a.Out, v.goodbye(a.Now()))
@@ -108,6 +113,7 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 	tick := time.NewTicker(80 * time.Millisecond)
 	defer tick.Stop()
 	last, lw, lh := "", 0, 0
+	checked := a.Now()
 	for {
 		select {
 		case <-ctx.Done():
@@ -127,6 +133,10 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 				io.WriteString(a.Out, "\x1b[2J")
 			}
 			now := a.Now()
+			if v.here && now.Sub(checked) >= 2*time.Second { // blocking turned on or off in another window
+				checked = now
+				v.setBlocking(a.blockingNow())
+			}
 			v.step(now)
 			frame := strings.Join(v.frame(w, h, now), "\x1b[K\r\n")
 			if frame != last {
@@ -198,6 +208,34 @@ func parseTcpdump(line string, now time.Time) (logs.Event, bool) {
 	return logs.Event{Time: now, Host: h, Type: m[1]}, true
 }
 
+// blockingNow reads whether privatize block is on, and for how many addresses. It reads the hosts file again only
+// when the file changed, since it can be large.
+func (a *App) blockingNow() (bool, int) {
+	path := a.hostsFile()
+	fi, err := os.Stat(path)
+	if err != nil {
+		return false, 0
+	}
+	if a.blockSeen != nil && a.blockSeen.path == path && fi.ModTime().Equal(a.blockSeen.mod) && fi.Size() == a.blockSeen.size {
+		return a.blockSeen.on, a.blockSeen.names
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return false, 0
+	}
+	info, on := hosts.Read(content)
+	a.blockSeen = &blockSeen{path: path, mod: fi.ModTime(), size: fi.Size(), on: on, names: info.Names}
+	return on, info.Names
+}
+
+type blockSeen struct {
+	path  string
+	mod   time.Time
+	size  int64
+	on    bool
+	names int
+}
+
 func thisComputer() string {
 	if runtime.GOOS == "darwin" {
 		return "This Mac"
@@ -218,7 +256,10 @@ func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
 	}
 	if os.Geteuid() != 0 {
 		fmt.Fprintf(a.Out, "%s\n\n", a.bold("See the companies "+strings.ToLower(thisComputer()[:1])+thisComputer()[1:]+" tries to reach, live."))
-		fmt.Fprintf(a.Out, "This needs your password, for one thing: to run %s, which will watch\naddress lookups and nothing else. Nothing is blocked, saved or sent.\n\n", path)
+		fmt.Fprintf(a.Out, "This needs your password, for one thing: to run %s, which will watch\naddress lookups and nothing else. Live changes nothing, and nothing is saved or sent.\n\n", path)
+		if on, names := a.blockingNow(); on {
+			fmt.Fprintf(a.Out, "Blocking is on, so %s never leave %s. Live shows what still gets through.\n\n", n(names, "blocked address", "blocked addresses"), thisComputerInText())
+		}
 		if err := sudoLogin(ctx); err != nil {
 			return nil, errors.New("it can't see lookups without an administrator's password. `privatize live --demo` shows how it looks")
 		}

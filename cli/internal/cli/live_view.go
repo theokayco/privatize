@@ -53,6 +53,22 @@ type liveView struct {
 	paused   bool
 	waiting  []logs.Event // arrived while paused
 	selected string       // key of the company opened with the arrows
+
+	// here is true when live watches this computer, whose hosts file may be blocking. A blocked name is answered on
+	// the computer itself and never reaches the network, so it can't show up here: with blocking on, what live sees
+	// is what got through.
+	here     bool
+	blocking bool
+	blocked  int // addresses in the hosts file's Privatize section
+}
+
+func (v *liveView) setBlocking(on bool, names int) { v.blocking, v.blocked = on, names }
+
+// blockingHere is blocking that live should mention: on, on the computer it watches.
+func (v *liveView) blockingHere() bool { return v.here && v.blocking }
+
+func thisComputerInText() string {
+	return strings.ToLower(thisComputer()[:1]) + thisComputer()[1:]
 }
 
 func newLiveView(ix *lookup.Index, label, idle string, color bool, now time.Time) *liveView {
@@ -275,6 +291,9 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 	if v.paused {
 		state = v.dim("‖ Paused")
 	}
+	if v.blockingHere() {
+		state += v.dim("  ·  ") + v.paint("32", "Blocking on")
+	}
 	line("")
 	line(ends(v.bold("Privatize")+"  "+state, v.dim(v.label+"  "+v.clock(now)), inner))
 	line("")
@@ -287,6 +306,9 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 	word := "tracking requests"
 	if v.tracking == 1 {
 		word = "tracking request"
+	}
+	if v.blockingHere() {
+		word += " got through"
 	}
 	line(v.blue(num[0]) + "   " + v.bold(word))
 	line(v.blue(num[1]) + "   " + "to " + n(len(v.companies), "data collector", "data collectors"))
@@ -302,7 +324,17 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 
 	body := h - len(out) - 2 // a gap and the footer
 	if len(v.companies) == 0 && v.scam == 0 {
-		line(v.dim(v.idle))
+		idle := []string{v.idle}
+		if v.blockingHere() {
+			idle = []string{
+				"Blocking is on: " + n(v.blocked, "address is", "addresses are") + " stopped on " + thisComputerInText() + ",",
+				"before anything is sent, so they don't show here.",
+				"Anything that still gets through shows up here.",
+			}
+		}
+		for _, s := range idle {
+			line(v.dim(truncate(s, inner)))
+		}
 	} else if inner+4 >= liveWide {
 		left := inner/2 - 2
 		l, r := v.rankLines(left, body, now), v.sideLines(inner-left-4, body, now)
@@ -336,6 +368,9 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 	}
 	out = out[:h-1]
 	keys, note := "q quit   p pause   ↑↓ look closer", "Watching only. To block them: sudo privatize block on"
+	if v.blockingHere() {
+		note = "Blocked ones never leave " + thisComputerInText()
+	}
 	if v.selected != "" {
 		keys = "q quit   p pause   ↑↓ look closer   esc back"
 	}
@@ -496,6 +531,9 @@ func comma(n int) string {
 // goodbye is the line left in the terminal afterwards.
 func (v *liveView) goodbye(now time.Time) string {
 	s := fmt.Sprintf("Watched for %s: %s to %s.", v.clock(now), n(v.tracking, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"))
+	if v.blockingHere() {
+		s = fmt.Sprintf("Watched for %s with blocking on: %s got through, to %s.", v.clock(now), n(v.tracking, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"))
+	}
 	var names []string
 	for i, c := range v.ranking() {
 		if i < 3 {

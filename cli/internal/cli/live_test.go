@@ -181,3 +181,31 @@ func TestLiveNeedsTerminal(t *testing.T) {
 		t.Error(code, errb.String())
 	}
 }
+
+func TestLiveSaysWhenBlockingIsOn(t *testing.T) {
+	v := testView(t, false)
+	v.here = true
+	v.setBlocking(true, 488638)
+	idle := strings.Join(v.frame(100, 30, liveStart), "\n")
+	for _, want := range []string{"Blocking on", "488,638 addresses are stopped on " + thisComputerInText(), "Blocked ones never leave " + thisComputerInText()} {
+		if !strings.Contains(idle, want) {
+			t.Errorf("missing %q:\n%s", want, idle)
+		}
+	}
+	if strings.Contains(idle, "Watching only") {
+		t.Errorf("says watching only with blocking on:\n%s", idle)
+	}
+	v.add(logs.Event{Time: liveStart, Host: "graph.facebook.com"}, liveStart)
+	v.step(liveStart)
+	if f := strings.Join(v.frame(100, 30, liveStart), "\n"); !strings.Contains(f, "tracking request got through") {
+		t.Errorf("no got through:\n%s", f)
+	}
+	if g := v.goodbye(liveStart.Add(time.Minute)); !strings.Contains(g, "with blocking on: 1 tracking request got through") {
+		t.Error(g)
+	}
+	// A DNS log is another computer's, or a whole home's: this computer's hosts file says nothing about it.
+	v.here = false
+	if f := strings.Join(v.frame(100, 30, liveStart), "\n"); strings.Contains(f, "Blocking on") || !strings.Contains(f, "Watching only") {
+		t.Errorf("a log shows this computer's blocking:\n%s", f)
+	}
+}
