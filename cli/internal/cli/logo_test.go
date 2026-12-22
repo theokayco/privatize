@@ -25,7 +25,7 @@ func TestLogo(t *testing.T) {
 	a, out, _ = newApp(t, "")
 	a.Color, a.OutIsTTY, a.Width = true, true, 100
 	h := strings.Join(a.homeHeader(homeState{}), "\n")
-	if !strings.Contains(out.String(), "◉") || strings.Contains(out.String(), "\x1b[3A") || !strings.Contains(h, "Version") {
+	if !strings.Contains(out.String(), "⣠") || strings.Contains(out.String(), "\x1b[3A") || !strings.Contains(h, "Version") {
 		t.Errorf("still wordmark:\n%s\n%s", out.String(), h)
 	}
 	if a.showLogo() {

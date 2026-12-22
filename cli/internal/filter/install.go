@@ -169,6 +169,12 @@ func Uninstall() error {
 		FlushCache()
 		return first
 	}
+	if err := removeCA(); err != nil { // the block page's certificate: the system stops trusting it first
+		st.GaveUp = "it was turned off, but the block page's certificate couldn't be removed"
+		SaveState(st)
+		return err
+	}
+	removePageAddress()
 	cleanDir()
 	FlushCache()
 	return first
@@ -198,6 +204,7 @@ func Installed() bool {
 }
 
 func cleanDir() {
+	// Not the block page's certificate: only removeCA deletes it, after the system stops trusting it.
 	for _, n := range []string{stateFile, statusFile, ScamsFile, LearnedFile, "filter.log", "crash-test", filepath.Base(BinaryPath()), stateFile + ".tmp", statusFile + ".tmp"} {
 		os.Remove(filepath.Join(Dir(), n))
 	}
@@ -370,6 +377,54 @@ func NewConn(r io.Reader, w io.Writer, closeFn func() error) *Conn {
 // Add asks the filter to block names; it answers with an "added" event for each one it added.
 func (fc *Conn) Add(names []string) error {
 	_, err := io.WriteString(fc.w, "add "+strings.Join(names, " ")+"\n")
+	return err
+}
+
+// Allow unblocks name until a time (0: for good); the filter answers with an "allowed" event.
+func (fc *Conn) Allow(name string, until time.Time) error {
+	u := int64(0)
+	if !until.IsZero() {
+		u = until.Unix()
+	}
+	_, err := fmt.Fprintf(fc.w, "allow %d %s\n", u, name)
+	return err
+}
+
+// Unallow blocks name again; the filter answers with an "unallowed" event.
+func (fc *Conn) Unallow(name string) error {
+	_, err := fmt.Fprintf(fc.w, "unallow %s\n", name)
+	return err
+}
+
+// Recent asks for the names blocked lately and waits for the answer (skipping the lookups that stream past).
+func (fc *Conn) Recent(timeout time.Duration) ([]Recent, error) {
+	if _, err := io.WriteString(fc.w, "recent\n"); err != nil {
+		return nil, err
+	}
+	return fc.wait("recent", "", timeout)
+}
+
+// Wait waits for an event of a kind about name ("" any), and returns the "recent" list if it carries one.
+func (fc *Conn) wait(kind, name string, timeout time.Duration) ([]Recent, error) {
+	end := time.After(timeout)
+	for {
+		select {
+		case e, ok := <-fc.Events:
+			if !ok {
+				return nil, errors.New("the filter closed the connection")
+			}
+			if e.Kind == kind && (name == "" || e.Name == name) {
+				return e.Recent, nil
+			}
+		case <-end:
+			return nil, errors.New("the filter didn't answer")
+		}
+	}
+}
+
+// WaitFor waits for the filter to confirm an allow or unallow of name.
+func (fc *Conn) WaitFor(kind, name string, timeout time.Duration) error {
+	_, err := fc.wait(kind, name, timeout)
 	return err
 }
 

@@ -2,6 +2,23 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.7.0
+
+Unblock a site you need, for an hour or for good, and an opt-in page that says why a site didn't open.
+
+- New: `privatize allow <site>` unblocks a site for an hour (`--for 3h`, up to 30 days, or `--always`), and
+  `--remove` blocks it again. `privatize allow` alone lists what's unblocked and what was blocked lately. It covers
+  every address under the site, works with the filter and with a hosts file, and stays through `block off`.
+  Scam sites need the command; the menu and the page never unblock them.
+- New: the menu has "Unblock a site", with a numbered list of what was just blocked. In `live`, `u` unblocks the
+  picked company's last blocked address (or the newest one) for an hour; unblocked sites are never blocked again
+  there.
+- New, opt-in: `sudo privatize block page on` shows a Privatize page instead of a broken one when you open a
+  blocked site, with Go back, Unblock for 1 hour and Always allow. For https it makes a certificate that exists
+  only on this computer, is used only for sites being blocked, and is deleted with `block page off` or `block off`.
+  Pieces of other pages that are blocked get nothing back, as before. Nothing about the visit is sent anywhere.
+- The wordmark's V reads as a V, and the Privatize swirl sits to its left.
+
 ## 1.6.2
 
 A full review of the CLI, with every fix tested on a real Mac and Linux machine.

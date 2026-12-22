@@ -24,3 +24,7 @@ func restoreSystem(State) error           { return nil }
 func systemPointed() (bool, string)       { return false, "" }
 func recordSystem(*State) error           { return nil }
 func discoverUpstreams(st State) []string { return st.Upstreams }
+func trustCA(string) error                { return ErrUnsupported }
+func untrustCA(string) error              { return nil }
+func addPageAddress() error               { return ErrUnsupported }
+func removePageAddress()                  {}

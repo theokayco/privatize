@@ -8,6 +8,7 @@ const (
 	WhyScam     = "scam"     // the scam list (CLI Pro)
 	WhyLearned  = "learned"  // added on this computer (live, or block add)
 	WhyDisguise = "disguise" // the name points to a blocked one: a data collector under a site's own address
+	WhyAllowed  = "allowed"  // not blocked: someone unblocked it (in events only)
 )
 
 // Rules are what the filter blocks. Domains cover every address under them, exact names only themselves, and

@@ -227,3 +227,91 @@ func FlushCache() { run("resolvectl", "flush-caches") }
 
 // LogPath is where the filter's messages go: systemd's journal.
 func LogPath() string { return "journalctl -u " + unitName }
+
+// Where Linux keeps certificates to trust: Debian and Ubuntu, then Fedora, Arch and others.
+var caStores = []struct{ dir, file, update string }{
+	{"/usr/local/share/ca-certificates", "privatize-block-page.crt", "update-ca-certificates"},
+	{"/etc/pki/ca-trust/source/anchors", "privatize-block-page.pem", "update-ca-trust"},
+	{"/etc/ca-certificates/trust-source/anchors", "privatize-block-page.pem", "update-ca-trust"},
+}
+
+// trustCA has Linux trust the block page's certificate authority: the system's list, and the NSS database that
+// Chrome and Firefox read in the home folder of the person who ran sudo, when certutil is installed.
+func trustCA(path string) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	done := false
+	for _, s := range caStores {
+		if fi, err := os.Stat(s.dir); err != nil || !fi.IsDir() {
+			continue
+		}
+		if _, err := exec.LookPath(s.update); err != nil {
+			continue
+		}
+		if err := writeAtomic(filepath.Join(s.dir, s.file), b, 0o644); err != nil {
+			return err
+		}
+		if out, err := run(s.update); err != nil {
+			return fmt.Errorf("%s: %v: %s", s.update, err, strings.TrimSpace(out))
+		}
+		done = true
+		break
+	}
+	if !done {
+		return errors.New("this Linux keeps trusted certificates somewhere privatize doesn't know")
+	}
+	nssUser(func(db, user string) {
+		run("sudo", "-u", user, "certutil", "-d", "sql:"+db, "-A", "-t", "C,,", "-n", PageCAName, "-i", path)
+	})
+	return nil
+}
+
+func untrustCA(path string) error {
+	for _, s := range caStores {
+		p := filepath.Join(s.dir, s.file)
+		if _, err := os.Stat(p); err == nil {
+			if err := os.Remove(p); err != nil {
+				return err
+			}
+			run(s.update)
+		}
+	}
+	nssUser(func(db, user string) { run("sudo", "-u", user, "certutil", "-d", "sql:"+db, "-D", "-n", PageCAName) })
+	return nil
+}
+
+// nssUser runs fn with the NSS database of the person who ran sudo, if there is one and certutil is installed.
+func nssUser(fn func(db, user string)) {
+	user := os.Getenv("SUDO_USER")
+	if user == "" || user == "root" {
+		return
+	}
+	if _, err := exec.LookPath("certutil"); err != nil {
+		return
+	}
+	out, err := run("getent", "passwd", user)
+	if err != nil {
+		return
+	}
+	f := strings.Split(strings.TrimSpace(out), ":")
+	if len(f) < 6 {
+		return
+	}
+	db := filepath.Join(f[5], ".pki", "nssdb")
+	if _, err := os.Stat(db); err != nil {
+		return
+	}
+	fn(db, user)
+}
+
+// addPageAddress puts the block page's address on the loopback interface.
+func addPageAddress() error {
+	if out, err := run("ip", "addr", "add", PageAddr+"/32", "dev", "lo"); err != nil && !strings.Contains(out, "File exists") {
+		return fmt.Errorf("%v: %s", err, strings.TrimSpace(out))
+	}
+	return nil
+}
+
+func removePageAddress() { run("ip", "addr", "del", PageAddr+"/32", "dev", "lo") }

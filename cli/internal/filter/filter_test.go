@@ -205,7 +205,7 @@ func TestControlAdd(t *testing.T) {
 			s.Publish(Event{Kind: "added", Name: n})
 		}
 		return names
-	})
+	}, func(string, int64) {})
 	c, err := net.Dial("unix", dir+"/c.sock")
 	if err != nil {
 		t.Fatal(err)

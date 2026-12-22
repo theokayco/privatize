@@ -297,3 +297,46 @@ func FlushCache() {
 
 // LogPath is the filter's own log.
 func LogPath() string { return filepath.Join(macDir, "filter.log") }
+
+// trustCA has macOS trust the block page's certificate authority, for every user (macOS asks for an
+// administrator's approval), and keeps its key out of Time Machine.
+func trustCA(path string) error {
+	untrustCA(path) // an older one of the same name
+	// macOS may ask for an administrator's approval in a window: time for that.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "security", "add-trusted-cert", "-d", "-r", "trustRoot", "-k", "/Library/Keychains/System.keychain", path).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("%v: %s", err, strings.TrimSpace(string(out)))
+	}
+	run("tmutil", "addexclusion", filepath.Join(macDir, pageKeyFile))
+	return nil
+}
+
+// untrustCA removes it from the system keychain and its trust settings.
+func untrustCA(path string) error {
+	run("security", "remove-trusted-cert", "-d", path)
+	fp := caFingerprint(path)
+	if fp == "" {
+		return nil
+	}
+	if out, err := run("security", "delete-certificate", "-Z", fp, "/Library/Keychains/System.keychain"); err != nil &&
+		!strings.Contains(out, "could not be found") && !strings.Contains(out, "Unable to delete") {
+		return fmt.Errorf("%v: %s", err, strings.TrimSpace(out))
+	}
+	if out, _ := run("security", "find-certificate", "-Z", "-a", "-c", PageCAName, "/Library/Keychains/System.keychain"); strings.Contains(out, fp) {
+		return errors.New("it's still in the system keychain")
+	}
+	return nil
+}
+
+// addPageAddress puts the block page's address on the loopback interface (until the Mac restarts; the filter
+// adds it again when it starts).
+func addPageAddress() error {
+	if out, err := run("ifconfig", "lo0", "alias", PageAddr, "netmask", "255.255.255.255"); err != nil {
+		return fmt.Errorf("%v: %s", err, strings.TrimSpace(out))
+	}
+	return nil
+}
+
+func removePageAddress() { run("ifconfig", "lo0", "-alias", PageAddr) }

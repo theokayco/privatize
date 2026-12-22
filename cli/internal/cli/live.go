@@ -164,7 +164,26 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 				on, names := a.blockingNow()
 				v.setBlocking(on, names, a.blockedSet())
 				a.noteApp(v)
+				v.allowed = filter.LoadAllowed()
 			}
+			for _, h := range v.unblocks {
+				file := a.HostsFile
+				if file == "" {
+					file = hosts.DefaultPath()
+				}
+				err := a.changeAllowed(h, now.Add(time.Hour), false, file, false) // no waiting: live keeps drawing
+				var root rootNeeded
+				switch {
+				case errors.As(err, &root):
+					v.flash = "To unblock it: sudo privatize allow " + h
+				case err != nil:
+					v.flash = "Couldn't unblock " + h
+				default:
+					v.flash = "Unblocked " + h + " for 1 hour"
+				}
+				v.flashUntil = now.Add(8 * time.Second)
+			}
+			v.unblocks = nil
 			if len(v.pending) > 0 {
 				if note := a.sendToBlocker(ctx, v.pending); note != "" {
 					v.addNote = note

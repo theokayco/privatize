@@ -27,6 +27,8 @@ type liveCompany struct {
 	shown float64 // the bar's length on its way to count
 	last  time.Time
 	hosts map[string]int
+	// lastBlocked is the company's address blocked most recently, what u unblocks with the company picked.
+	lastBlocked string
 }
 
 type liveEvent struct {
@@ -43,6 +45,7 @@ const (
 	stAdded     = "added"     // got through once, and live has blocked it since
 	stDisguised = "disguised" // a site's own address that leads to a data collector
 	stSuspect   = "suspect"   // not on any list, but its name says tracking
+	stAllowed   = "allowed"   // unblocked by you (privatize allow, or u here)
 )
 
 // liveView is what the live screen knows and how it draws it. It touches no terminal, so tests can look at it.
@@ -75,15 +78,20 @@ type liveView struct {
 
 	// With blocking on, what's blocked shows up too: a blocked address is answered on this computer, but browsers
 	// also ask for its HTTPS record, which goes out and so can be seen. Not every app does, so live sees only some.
-	stopped   int                               // blocked requests live saw
-	caught    int                               // addresses live blocked because they got through
-	added     map[string]bool                   // those addresses
-	asking    map[string]bool                   // sent to the blocker, not added yet
-	pending   []string                          // for the blocker, sent by the loop
-	addNote   string                            // why new ones can't be blocked, when they can't
-	disguised map[string]*lookup.CompanySummary // a site's own address → the data collector it leads to
-	suspects  map[string]bool                   // looked like tracking, not blocked yet
-	appMatch  func(string) bool                 // what the Privatize app blocks, when it's the one blocking
+	stopped     int             // blocked requests live saw
+	caught      int             // addresses live blocked because they got through
+	added       map[string]bool // those addresses
+	asking      map[string]bool // sent to the blocker, not added yet
+	pending     []string        // for the blocker, sent by the loop
+	addNote     string          // why new ones can't be blocked, when they can't
+	allowed     filter.Allowed  // sites unblocked with privatize allow: live never blocks them again
+	lastBlocked string          // the address blocked most recently, what u unblocks
+	unblocks    []string        // for the loop to unblock (u)
+	flash       string          // a note in the footer for a few seconds
+	flashUntil  time.Time
+	disguised   map[string]*lookup.CompanySummary // a site's own address → the data collector it leads to
+	suspects    map[string]bool                   // looked like tracking, not blocked yet
+	appMatch    func(string) bool                 // what the Privatize app blocks, when it's the one blocking
 }
 
 func (v *liveView) setBlocking(on bool, names int, set map[string]bool) {
@@ -164,10 +172,14 @@ func (v *liveView) add(e logs.Event, now time.Time) {
 		return
 	}
 	v.lookups++
-	blocked := v.isBlocked(r.Host) || (v.blockingHere() && e.Blocked)
+	_, allowedHere := v.allowed.Until(r.Host, at)
+	blocked := !allowedHere && (v.isBlocked(r.Host) || (v.blockingHere() && e.Blocked))
 	status := ""
 	if blocked {
 		status = stBlocked
+		v.lastBlocked = r.Host
+	} else if allowedHere && v.blockingHere() {
+		status = stAllowed
 	}
 	switch {
 	case r.Kind == "scam":
@@ -175,7 +187,7 @@ func (v *liveView) add(e logs.Event, now time.Time) {
 		v.push(liveEvent{at: at, host: r.Host, name: "On a scam list", scam: true, status: status})
 	case r.Kind == "data_collector" && r.Company != nil:
 		v.count(r.Company, r.Host, at, blocked)
-		if !blocked && v.blockingHere() {
+		if !blocked && !allowedHere && v.blockingHere() {
 			status = stThrough
 			v.block(r.Host)
 		}
@@ -248,6 +260,9 @@ func (v *liveView) count(company *lookup.CompanySummary, host string, at time.Ti
 	}
 	c.count++
 	c.last = at
+	if blocked {
+		c.lastBlocked = host
+	}
 	c.hosts[host]++
 }
 
@@ -368,6 +383,20 @@ func (v *liveView) key(k string) bool {
 		}
 	case "esc":
 		v.selected = ""
+	case "u":
+		if h := v.unblockTarget(); h != "" {
+			v.unblocks = append(v.unblocks, h)
+			if v.allowed == nil {
+				v.allowed = filter.Allowed{}
+			}
+			v.allowed[h] = time.Now().Add(time.Hour).Unix() // at once here; the loop asks the filter
+			if v.lastBlocked == h {
+				v.lastBlocked = ""
+			}
+			if c := v.companies[v.selected]; c != nil && c.lastBlocked == h {
+				c.lastBlocked = ""
+			}
+		}
 	case "b":
 		if v.blockingHere() && v.addNote == "" {
 			for h := range v.suspects {
@@ -377,6 +406,17 @@ func (v *liveView) key(k string) bool {
 		}
 	}
 	return false
+}
+
+// unblockTarget is what u unblocks: the picked company's address blocked last, or else the last one blocked.
+func (v *liveView) unblockTarget() string {
+	if !v.blockingHere() || v.addNote == appNote {
+		return ""
+	}
+	if c := v.companies[v.selected]; c != nil {
+		return c.lastBlocked
+	}
+	return v.lastBlocked
 }
 
 // headline is the big number: with blocking on here, what was blocked; otherwise the tracking requests.
@@ -572,6 +612,12 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 	if v.blockingHere() && len(v.suspects) > 0 && v.addNote == "" { // only when b can block them
 		keys += fmt.Sprintf("   b block maybe (%d)", len(v.suspects))
 	}
+	if v.unblockTarget() != "" {
+		keys += "   u unblock"
+	}
+	if v.flash != "" && now.Before(v.flashUntil) {
+		note = v.flash
+	}
 	if len([]rune(keys+note))+3 > inner {
 		switch v.addNote {
 		case "":
@@ -726,6 +772,8 @@ func (v *liveView) tag(status string) string {
 		return v.paint("33", "in disguise")
 	case stSuspect:
 		return v.dim("maybe tracking")
+	case stAllowed:
+		return v.dim("unblocked")
 	}
 	return ""
 }

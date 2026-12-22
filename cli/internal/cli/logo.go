@@ -12,7 +12,7 @@ var logoLetters = map[rune][3]string{
 	'P': {"█▀█", "█▀▀", "▀  "},
 	'R': {"█▀█", "█▀▄", "▀ ▀"},
 	'I': {"█", "█", "▀"},
-	'V': {"█ █", "▀▄▀", " ▀ "},
+	'V': {"█   █", " █ █ ", "  ▀  "},
 	'A': {"▄▀▄", "█▀█", "▀ ▀"},
 	'T': {"▀█▀", " █ ", " ▀ "},
 	'Z': {"▀▀█", "▄▀ ", "▀▀▀"},
@@ -37,10 +37,12 @@ func logoRows(word string) [3][]rune {
 // The blues the wordmark runs through, left to right (xterm 256 colours): deep to the Privatize blue to light.
 var logoBlues = []int{25, 26, 27, 33, 33, 39, 39, 45}
 
-// The swirl turning, then resting as the mark.
-var logoSpin = []string{"◜", "◝", "◞", "◟", "◜", "◝", "◞", "◟"}
+// The Privatize swirl in braille dots, three rows like the word, drawn from web/assets/swirl-lock.png (the
+// swirl without the lock, its four arms).
+var logoSwirl = [3]string{"⣠⠶⠶⣯⢳⡄", "⢣⡟⡁⢈⡼⢧", "⠘⢧⣻⠶⠶⠋"}
 
-const logoMark = "◉"
+// The swirl comes up out of the dark into the Privatize blue (xterm 256 colours).
+var logoFade = []int{17, 18, 19, 25, 26, 27, 33}
 
 // logoMotion says whether the logo moves: in a colour terminal, unless PRIVATIZE_NO_MOTION is set.
 func (a *App) logoMotion() bool {
@@ -53,7 +55,7 @@ func (a *App) logoFits() bool {
 	if a.Width > 0 {
 		w = a.Width
 	}
-	return w == 0 || w >= 40
+	return w == 0 || w >= 46
 }
 
 // showLogo prints the wordmark the first time a run shows the menu: animated in a colour terminal, still with
@@ -70,47 +72,50 @@ func (a *App) showLogo() bool {
 	width := len(rows[0])
 	fmt.Fprintln(a.Out)
 	if !a.logoMotion() {
-		fmt.Fprint(a.Out, a.logoFrame(rows, logoMark, width, -1))
+		fmt.Fprint(a.Out, a.logoFrameAt(rows, 33, width, -1))
 		return true
 	}
 	fmt.Fprint(a.Out, "\x1b[?25l")
 	defer fmt.Fprint(a.Out, "\x1b[?25h")
 	first := true
-	draw := func(mark string, upTo, glint int) {
+	draw := func(swirl, upTo, glint int) {
 		if !first {
 			fmt.Fprint(a.Out, "\x1b[3A")
 		}
 		first = false
-		fmt.Fprint(a.Out, a.logoFrameAt(rows, mark, upTo, glint))
+		fmt.Fprint(a.Out, a.logoFrameAt(rows, swirl, upTo, glint))
 	}
 	frame := 28 * time.Millisecond
-	for _, s := range logoSpin { // the swirl turns, the word not there yet
-		draw(a.accent(s), 0, -1)
+	for _, c := range logoFade { // the swirl comes up, the word not there yet
+		draw(c, 0, -1)
 		time.Sleep(2 * frame)
 	}
-	for x := 0; x <= width+3; x += 2 { // a light runs across and leaves the word behind it
-		draw(a.accent(logoMark), min(x, width), x)
+	sw := len([]rune(logoSwirl[0])) + 2
+	for x := -sw; x <= width+3; x += 2 { // a light runs across the swirl, then leaves the word behind it
+		draw(33, min(max(x, 0), width), x)
 		time.Sleep(frame)
 	}
-	draw(a.accent(logoMark), width, -1)
+	draw(33, width, -1)
 	return true
 }
 
-// logoFrame is the finished wordmark (upTo the whole width, no light).
-func (a *App) logoFrame(rows [3][]rune, mark string, width, glint int) string {
-	return a.logoFrameAt(rows, a.accent(mark), width, glint)
-}
-
-// logoFrameAt draws the wordmark's columns before upTo, in blues across the word, with the light at column glint.
-func (a *App) logoFrameAt(rows [3][]rune, mark string, upTo, glint int) string {
+// logoFrameAt draws the swirl in colour swirl, then the wordmark's columns before upTo in blues across the word,
+// with the light at column glint (counted from the word's first column; the swirl sits to the left of 0).
+func (a *App) logoFrameAt(rows [3][]rune, swirl, upTo, glint int) string {
 	width := len(rows[0])
+	sw := len([]rune(logoSwirl[0])) + 2
 	var b strings.Builder
 	for r := 0; r < 3; r++ {
 		b.WriteString("\r\x1b[K  ")
-		if r == 1 {
-			b.WriteString(mark)
-		} else {
-			b.WriteString(" ")
+		for i, c := range []rune(logoSwirl[r]) {
+			switch d := glint - (i - sw); {
+			case glint >= -sw && d >= 0 && d < 2:
+				b.WriteString("\x1b[1;97m" + string(c) + "\x1b[0m")
+			case glint >= -sw && d >= 2 && d < 5:
+				b.WriteString("\x1b[38;5;117m" + string(c) + "\x1b[0m")
+			default:
+				b.WriteString(fmt.Sprintf("\x1b[38;5;%dm%c\x1b[0m", swirl, c))
+			}
 		}
 		b.WriteString("  ")
 		for x := 0; x < width && x < upTo; x++ {

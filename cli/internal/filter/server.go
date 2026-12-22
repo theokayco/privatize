@@ -30,6 +30,8 @@ type Event struct {
 	Blocked bool     `json:"b,omitempty"`
 	Why     string   `json:"why,omitempty"`
 	Aliases []string `json:"c,omitempty"` // where the answer points (its CNAME chain), when it was passed on
+	Until   int64    `json:"u,omitempty"` // "allowed": when it's blocked again, Unix seconds (0: never)
+	Recent  []Recent `json:"l,omitempty"` // "recent": the names blocked lately, newest first
 }
 
 // Server answers lookups. Set Rules and Upstreams before Serve; both can be changed while it runs.
@@ -38,7 +40,10 @@ type Server struct {
 	Upstreams func() []string // the network's DNS servers, "ip:53"; asked for each lookup passed on
 	Timeout   time.Duration   // for each upstream; 2 s when zero
 
-	rules atomic.Pointer[Rules]
+	rules   atomic.Pointer[Rules]
+	allowed atomic.Pointer[Allowed]
+	page    atomic.Pointer[net.IP] // with the block page on: where blocked names point (its server)
+	recent  recentBlocks
 
 	Lookups, Blocked, Failures atomic.Int64
 
@@ -56,6 +61,46 @@ func (s *Server) Rules() *Rules {
 	}
 	return NewRules()
 }
+
+// SetAllowed replaces the unblocked sites, at once.
+func (s *Server) SetAllowed(a Allowed) { s.allowed.Store(&a) }
+
+// Allowed is the unblocked sites now.
+func (s *Server) Allowed() Allowed {
+	if a := s.allowed.Load(); a != nil {
+		return *a
+	}
+	return Allowed{}
+}
+
+// SetPage points blocked names at the block page's address (nil: 0.0.0.0, as without the page).
+func (s *Server) SetPage(ip net.IP) {
+	if ip == nil {
+		s.page.Store(nil)
+		return
+	}
+	s.page.Store(&ip)
+}
+
+// Recent is the names blocked lately, newest first (kept in memory only).
+func (s *Server) Recent() []Recent { return s.recent.get() }
+
+// blockedAnswer answers a blocked name: with the block page, its address for IPv4 (briefly, so an unblocked site
+// opens within seconds) and nothing for IPv6; without it, 0.0.0.0 and ::.
+func (s *Server) blockedAnswer(query []byte, q question) []byte {
+	if p := s.page.Load(); p != nil {
+		out := reply(query, q, rcodeNoError)
+		if q.qtype == typeA {
+			out = addRecord(out, typeA, pageTTL, (*p).To4())
+		}
+		return withOPT(query, q, out)
+	}
+	return withOPT(query, q, blockedReply(query, q))
+}
+
+// pageTTL is how long the system may remember a blocked answer with the block page on: short, as the page can
+// unblock the site.
+const pageTTL = 5
 
 // Subscribe returns a channel of events, as JSON lines, until cancel is called. A slow reader misses events rather
 // than slowing lookups down.
@@ -125,10 +170,20 @@ func (s *Server) Handle(query []byte, tcp bool) []byte {
 	}
 	s.Lookups.Add(1)
 	rules := s.Rules()
+	if _, ok := s.Allowed().Until(q.name, time.Now()); ok { // unblocked by someone: passed on, disguised or not
+		resp, err := s.forward(query, tcp)
+		if err != nil {
+			s.Failures.Add(1)
+			return withOPT(query, q, reply(query, q, rcodeServFail))
+		}
+		s.Publish(Event{Kind: "q", Name: q.name, Type: typeName(q.qtype), Why: WhyAllowed, Aliases: cnames(resp)})
+		return resp
+	}
 	if blocked, why := rules.Blocked(q.name); blocked {
 		s.Blocked.Add(1)
+		s.recent.note(q.name, why, time.Now())
 		s.Publish(Event{Kind: "q", Name: q.name, Type: typeName(q.qtype), Blocked: true, Why: why})
-		return withOPT(query, q, blockedReply(query, q))
+		return s.blockedAnswer(query, q)
 	}
 	resp, err := s.forward(query, tcp)
 	if err != nil {
@@ -143,8 +198,9 @@ func (s *Server) Handle(query []byte, tcp bool) []byte {
 		for _, al := range aliases {
 			if b, _ := rules.Blocked(al); b {
 				s.Blocked.Add(1)
+				s.recent.note(q.name, WhyDisguise, time.Now())
 				s.Publish(Event{Kind: "q", Name: q.name, Type: typeName(q.qtype), Blocked: true, Why: WhyDisguise, Aliases: aliases})
-				return withOPT(query, q, blockedReply(query, q))
+				return s.blockedAnswer(query, q)
 			}
 		}
 	}

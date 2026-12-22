@@ -36,9 +36,10 @@ func (a *App) filterCmd(args []string) int {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 	defer cancel()
 	err := filter.Run(ctx, filter.RunOptions{
-		Version: Version,
-		Rules:   filterRules,
-		Log:     a.Err,
+		Version:  Version,
+		Rules:    filterRules,
+		Describe: companyNamer(),
+		Log:      a.Err,
 		GaveUp: func(reason string) {
 			// The system's lookups are back to how they were; the compact list in the hosts file keeps the most
 			// common data collectors blocked until blocking is turned on again.
@@ -310,6 +311,7 @@ func (a *App) blockFilterStatus(st filter.State, asJSON bool) int {
 	s, _ := filter.LoadStatus()
 	if asJSON {
 		out := map[string]any{"on": st.GaveUp == "", "mode": "filter", "running": running, "lookups_go_to_filter": reached,
+			"block_page": st.Page, "unblocked": len(filter.LoadAllowed()),
 			"entries": s.Rules, "scam_entries": s.Scams, "learned": s.Learned, "lookups_today": s.Lookups,
 			"blocked_today": s.Blocked, "version": s.Version, "gave_up": nilIfEmpty(st.GaveUp)}
 		return a.writeJSON(out)
@@ -341,6 +343,14 @@ func (a *App) blockFilterStatus(st filter.State, asJSON bool) int {
 	}
 	if s.Version != "" && s.Version != Version {
 		fmt.Fprintln(a.Out, "The filter is privatize "+s.Version+"; to run this one ("+Version+"), run "+a.adminCommand("block update")+".")
+	}
+	if al := filter.LoadAllowed(); len(al) > 0 {
+		fmt.Fprintf(a.Out, "%s unblocked; see them with: privatize allow\n", n(len(al), "site", "sites"))
+	}
+	if st.Page {
+		fmt.Fprintln(a.Out, a.dim("The block page is on: a blocked site you open says so, with buttons to unblock it."))
+	} else {
+		fmt.Fprintln(a.Out, a.dim("Unblock a site with: privatize allow <site>. For a page when a blocked site opens: "+a.adminCommand("block page on")))
 	}
 	return ExitOK
 }

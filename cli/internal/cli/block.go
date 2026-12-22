@@ -32,6 +32,10 @@ anywhere.
   status   what's blocked now, and today's counts (the default)
   update   the same as on, with the newest lists; run it every hour to keep the scam list current
   add      add addresses to the block while it's on (live does this for data collectors that get through)
+  page     on, off or status: show a page when a blocked site is opened, with buttons to unblock it
+           (Mac and Linux, opt-in; it makes a certificate that exists only on this computer)
+
+To unblock a site, for an hour or for good: privatize allow <site>.
 
 On a Mac and on Linux, block works the way the Privatize app does: it starts the Privatize filter, a small
 service on this computer that the system sends its address lookups to. The filter answers data collectors and
@@ -78,8 +82,15 @@ Exit codes: 0 done, 3 the system couldn't be changed, 4 the scam list couldn't b
 	if code >= 0 {
 		return code
 	}
-	if len(pos) > 1 && pos[0] != "add" {
-		return a.usageError("block", "pick one of on, off, status, update or add")
+	if len(pos) > 1 && pos[0] != "add" && pos[0] != "page" {
+		return a.usageError("block", "pick one of on, off, status, update, add or page")
+	}
+	if len(pos) >= 1 && pos[0] == "page" {
+		sub := ""
+		if len(pos) > 1 {
+			sub = pos[1]
+		}
+		return a.blockPage(sub, *quiet)
 	}
 	sub := "status"
 	if len(pos) >= 1 {
@@ -198,9 +209,11 @@ func (a *App) blockList(content []byte, wantScams bool, set string, updating boo
 	}
 	seen := map[string]bool{}
 	bl := blockList{protected: protected}
+	allowed, now := filter.LoadAllowed(), a.Now()
+	isAllowed := func(h string) bool { _, ok := allowed.Until(h, now); return ok } // unblocked with privatize allow
 	add := func(raw string) bool {
 		h, ok := lookup.NormalizeHost(raw)
-		if !ok || seen[h] || protected[h] || taken[h] || filter.SignIn(h) || lookup.IsIP(h) || !strings.Contains(h, ".") {
+		if !ok || seen[h] || protected[h] || taken[h] || filter.SignIn(h) || lookup.IsIP(h) || !strings.Contains(h, ".") || isAllowed(h) {
 			return false
 		}
 		seen[h] = true

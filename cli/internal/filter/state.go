@@ -21,6 +21,7 @@ type State struct {
 	Starts    []int64  `json:"starts,omitempty"`  // recent starts, Unix seconds
 	GaveUp    string   `json:"gave_up,omitempty"` // why the filter stopped itself, if it did
 	Scams     string   `json:"scams,omitempty"`   // the scam list's version, with CLI Pro
+	Page      bool     `json:"page,omitempty"`    // the block page is on (block page on)
 }
 
 // Status is what the filter tells everyone, in Dir()/status.json: counts only, never addresses.

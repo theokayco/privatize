@@ -3,11 +3,13 @@ package filter
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -28,7 +30,9 @@ type RunOptions struct {
 	// GaveUp runs after the filter has put the system's lookups back by itself, so block can fall back to the
 	// compact list in the hosts file.
 	GaveUp func(reason string)
-	Log    io.Writer
+	// Describe names the company behind an address, for the block page ("" if it isn't known).
+	Describe func(name string) string
+	Log      io.Writer
 }
 
 // Run is the filter itself, as the system runs it: `privatize filter run`. It returns when ctx ends.
@@ -80,6 +84,7 @@ func Run(ctx context.Context, o RunOptions) error {
 	ups := &upstreams{list: discoverUpstreams(st)}
 	srv := &Server{Version: o.Version, Upstreams: ups.get}
 	srv.SetRules(rules)
+	srv.SetAllowed(LoadAllowed())
 
 	os.Remove(SocketPath())
 	ctl, err := net.Listen("unix", SocketPath())
@@ -100,8 +105,12 @@ func Run(ctx context.Context, o RunOptions) error {
 		addMu.Lock()
 		defer addMu.Unlock()
 		cur := srv.Rules()
+		al := srv.Allowed()
 		var added []string
 		for _, raw := range names {
+			if _, ok := al.Until(clean(raw), time.Now()); ok {
+				continue // unblocked by someone: never added back by live
+			}
 			if h := clean(raw); h != "" && !cur.protected[h] {
 				if b, _ := cur.Blocked(h); !b && !contains(added, h) {
 					added = append(added, h)
@@ -125,11 +134,55 @@ func Run(ctx context.Context, o RunOptions) error {
 		return added
 	}
 
+	// allow unblocks a name until a time (0: for good), or blocks it again (until < 0).
+	var allowedTime atomic.Int64 // the allowed file's time after allow wrote it itself
+	allow := func(name string, until int64) {
+		name = CleanName(name)
+		if name == "" {
+			return
+		}
+		addMu.Lock()
+		defer addMu.Unlock()
+		a := LoadAllowed()
+		if until < 0 {
+			for n := range a {
+				if n == name || strings.HasSuffix(n, "."+name) {
+					delete(a, n)
+				}
+			}
+		} else {
+			a[name] = until
+		}
+		if err := SaveAllowed(a); err != nil {
+			logf("saving the unblocked sites: %v", err)
+		}
+		allowedTime.Store(modTime(AllowedPath()))
+		srv.SetAllowed(a)
+		FlushCache() // before saying it's done, so a reload right after already gets the new answer
+		if until < 0 {
+			srv.Publish(Event{Kind: "unallowed", Name: name})
+		} else {
+			srv.recent.forget(name)
+			srv.Publish(Event{Kind: "allowed", Name: name, Until: until})
+		}
+	}
+
 	done := make(chan struct{})
 	go func() { srv.Serve(pc, ln); close(done) }()
 	if ctl != nil {
-		go serveControl(ctl, srv, add)
+		go serveControl(ctl, srv, add, allow)
 	}
+	if st.Page {
+		pageCtx, stopPage := context.WithCancel(context.Background())
+		defer stopPage()
+		if err := startPage(pageCtx, srv, allow, o.Describe); err != nil {
+			logf("block page: %v; blocked names get 0.0.0.0 instead", err) // blocking goes on without the page
+		} else {
+			srv.SetPage(net.ParseIP(PageAddr))
+			logf("block page on %s", PageAddr)
+		}
+	}
+	allowedSeen := modTime(AllowedPath())
 
 	started := time.Now()
 	day := started.Format("2006-01-02")
@@ -184,6 +237,13 @@ func Run(ctx context.Context, o RunOptions) error {
 			rediscover()
 			writeStatus()
 		case <-reload.C:
+			if m := modTime(AllowedPath()); m != allowedSeen {
+				allowedSeen = m
+				if m != allowedTime.Load() { // changed by someone else (privatize allow, when the filter was off)
+					srv.SetAllowed(LoadAllowed())
+					FlushCache()
+				}
+			}
 			if f := srv.Failures.Load(); f != lastFail {
 				lastFail = f
 				rediscover()
@@ -224,8 +284,19 @@ func fileTimes() [2]int64 {
 	return t
 }
 
-// serveControl gives each connection the events, as JSON lines, and takes "add <name>..." lines from it.
-func serveControl(ln net.Listener, srv *Server, add func([]string) []string) {
+// modTime is when a file last changed (and its size), 0 when there's none.
+func modTime(path string) int64 {
+	fi, err := os.Stat(path)
+	if err != nil {
+		return 0
+	}
+	return fi.ModTime().UnixNano() + fi.Size()
+}
+
+// serveControl gives each connection the events, as JSON lines, and takes lines from it: "add <name>...",
+// "allow <until> <name>" (Unix seconds, 0 for good), "unallow <name>", and "recent", answered with a "recent"
+// event listing the names blocked lately.
+func serveControl(ln net.Listener, srv *Server, add func([]string) []string, allow func(string, int64)) {
 	for {
 		c, err := ln.Accept()
 		if err != nil {
@@ -236,17 +307,38 @@ func serveControl(ln net.Listener, srv *Server, add func([]string) []string) {
 			events, cancel := srv.Subscribe()
 			defer cancel()
 			gone := make(chan struct{})
+			replies := make(chan []byte, 4)
 			go func() {
 				defer close(gone)
 				sc := bufio.NewScanner(c)
 				for sc.Scan() {
-					if f := strings.Fields(sc.Text()); len(f) > 1 && f[0] == "add" {
+					f := strings.Fields(sc.Text())
+					switch {
+					case len(f) > 1 && f[0] == "add":
 						add(f[1:])
+					case len(f) == 3 && f[0] == "allow":
+						if until, err := strconv.ParseInt(f[1], 10, 64); err == nil && until >= 0 {
+							allow(f[2], until)
+						}
+					case len(f) == 2 && f[0] == "unallow":
+						allow(f[1], -1)
+					case len(f) == 1 && f[0] == "recent":
+						if b, err := json.Marshal(Event{Kind: "recent", Time: time.Now().UnixMilli(), Recent: srv.Recent()}); err == nil {
+							select {
+							case replies <- append(b, '\n'):
+							default:
+							}
+						}
 					}
 				}
 			}()
 			for {
 				select {
+				case b := <-replies:
+					c.SetWriteDeadline(time.Now().Add(5 * time.Second))
+					if _, err := c.Write(b); err != nil {
+						return
+					}
 				case b := <-events:
 					c.SetWriteDeadline(time.Now().Add(5 * time.Second))
 					if _, err := c.Write(b); err != nil {

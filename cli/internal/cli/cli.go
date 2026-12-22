@@ -86,6 +86,7 @@ func init() {
 		{"version", "Show the version and the data version", (*App).version},
 		{"update-data", "Download the newest company map and lists", (*App).updateData},
 		{"block", "Block data collectors on this whole computer", (*App).block},
+		{"allow", "Unblock a site, for an hour or for good", (*App).allow},
 		{"check", "Check links against scam lists, privately (CLI Pro)", (*App).check},
 		{"sync", "Keep a scam list for Pi-hole or AdGuard Home current (CLI Pro)", (*App).sync},
 		{"watch", "Follow a DNS log and say when a new data collector appears", (*App).watch},

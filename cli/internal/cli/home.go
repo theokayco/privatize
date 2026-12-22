@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/theokayco/privatize/cli/internal/filter"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -206,7 +207,8 @@ func (a *App) homeItems(st homeState) []homeItem {
 	case st.app: // the app blocks: privatize can't turn that off, the app can
 		items = append(items, homeItem{"app", "Open the app", "Blocking is on in the Privatize app; change it there"})
 	case st.blocking:
-		items = append(items, homeItem{"block", "Turn blocking off", "Everything goes back to how it was"})
+		items = append(items, homeItem{"block", "Turn blocking off", "Everything goes back to how it was"},
+			homeItem{"allow", "Unblock a site", "A link or site you need, for an hour or for good"})
 	default:
 		items = append(items, homeItem{"block", "Turn blocking on", "Block data collectors on this whole computer"})
 	}
@@ -241,6 +243,8 @@ func (a *App) homeDo(choice string, st homeState) {
 			time.Sleep(1200 * time.Millisecond)
 			a.action(a.openLive)
 		}
+	case "allow":
+		a.action(a.homeAllow)
 	case "app":
 		if err := openPrivatizeApp(); err != nil {
 			fmt.Fprintln(a.Out)
@@ -492,3 +496,64 @@ const privatizeAppID = "com.acific.vacuum"
 
 // openPrivatizeApp brings the Privatize Mac app to the front. A variable so tests don't open it.
 var openPrivatizeApp = func() error { return exec.Command("/usr/bin/open", "-b", privatizeAppID).Run() }
+
+// homeAllow is the menu's "Unblock a site": pick one blocked in the last few minutes, or type one.
+func (a *App) homeAllow() int {
+	recent := recentBlocks()
+	var names []string
+	for _, r := range recent {
+		if len(names) == 9 {
+			break
+		}
+		names = append(names, r.Name)
+	}
+	fmt.Fprintln(a.Out)
+	if len(names) > 0 {
+		fmt.Fprintln(a.Out, "  Blocked in the last few minutes, newest first:")
+		for i, r := range recent[:len(names)] {
+			fmt.Fprintf(a.Out, "    %s %-40s %s\n", a.dim(fmt.Sprint(i+1)), r.Name, a.dim(agoText(a.Now(), r.Last)+whyText(r.Why)))
+		}
+	}
+	prompt := "Type a site to unblock (Enter to go back): "
+	if len(names) > 0 {
+		prompt = "Type a number, or a site (Enter to go back): "
+	}
+	pick := a.ask(prompt)
+	if pick == "" {
+		return ExitOK
+	}
+	name := pick
+	if i := int(pick[0] - '0'); len(pick) == 1 && i >= 1 && i <= len(names) {
+		name = names[i-1]
+	}
+	if filter.CleanName(name) == "" {
+		fmt.Fprintf(a.Out, "\n  %q isn't a site's address (like example.com).\n", name)
+		return ExitInput
+	}
+	name = filter.CleanName(name)
+	how := strings.ToLower(a.ask("Unblock " + name + " for 1 hour (Enter) or always (a)? "))
+	args := []string{"allow", name}
+	until := a.Now().Add(time.Hour)
+	if strings.HasPrefix(how, "a") {
+		args, until = append(args, "--always"), time.Time{}
+	}
+	fmt.Fprintln(a.Out)
+	file := a.HostsFile
+	if file == "" {
+		file = hosts.DefaultPath()
+	}
+	err := a.setAllowed(name, until, false, file)
+	var root rootNeeded
+	switch {
+	case errors.As(err, &root):
+		return a.admin(args...) // it needs an administrator here: through sudo
+	case err != nil:
+		fmt.Fprintln(a.Out, "  Couldn't unblock it:", err)
+		return ExitInput
+	case until.IsZero():
+		fmt.Fprintf(a.Out, "  Unblocked %s for good.\n", name)
+	default:
+		fmt.Fprintf(a.Out, "  Unblocked %s until %s. Reload the page in a few seconds.\n", name, until.Local().Format("3:04 PM"))
+	}
+	return ExitOK
+}
