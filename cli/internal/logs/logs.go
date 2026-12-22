@@ -195,6 +195,20 @@ type Parser struct {
 	cols   map[string]int // CSV columns
 }
 
+// Prime gives the parser the start of the file, for formats that name their columns in the first line (CSV): a
+// reader that starts mid-file (live, watch on a large log) never sees that line.
+func (p *Parser) Prime(head []byte) {
+	if p.cols != nil {
+		return
+	}
+	for _, l := range strings.Split(string(head), "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			p.cols = csvHeader(l)
+			return
+		}
+	}
+}
+
 // NewParser makes a parser for one format. now places syslog times that carry no year.
 func NewParser(f Format, now time.Time) *Parser {
 	if now.IsZero() {
@@ -334,6 +348,9 @@ func (p *Parser) csvLine(line string) []Event {
 	if p.cols == nil {
 		p.cols = csvHeader(line)
 		return nil
+	}
+	if csvHeader(line) != nil {
+		return nil // the header line itself, when the parser was primed with it
 	}
 	rec, err := csv.NewReader(strings.NewReader(line)).Read()
 	if err != nil {

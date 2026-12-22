@@ -104,9 +104,29 @@ func (r *Rules) Count(why string) int {
 }
 
 // Blocked says whether name is blocked, and why.
+// signIn are addresses for signing in and accounts, never blocked, with every address under them: blocking them
+// would lock people out of their computer's account, mail or the Privatize CLI itself.
+var signIn = []string{
+	"appleid.apple.com", "idmsa.apple.com", "gsa.apple.com", "iforgot.apple.com", "account.apple.com",
+	"login.live.com", "login.microsoftonline.com", "login.microsoft.com", "login.windows.net", "account.microsoft.com",
+	"accounts.google.com", "oauth2.googleapis.com", "accounts.youtube.com",
+	"privatize.app", "privatize.net",
+}
+
+// SignIn says whether name is a sign-in address, or one under it.
+func SignIn(name string) bool {
+	name = strings.TrimSuffix(strings.ToLower(name), ".")
+	for _, s := range signIn {
+		if name == s || strings.HasSuffix(name, "."+s) {
+			return true
+		}
+	}
+	return false
+}
+
 func (r *Rules) Blocked(name string) (bool, string) {
 	name = strings.TrimSuffix(strings.ToLower(name), ".")
-	if name == "" || r.protected[name] {
+	if name == "" || r.protected[name] || SignIn(name) {
 		return false, ""
 	}
 	if why, ok := r.exact[name]; ok {

@@ -364,8 +364,12 @@ func thisComputer() string {
 
 func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
 	if _, on := filter.Active(); on && filter.Running() {
-		if src, err := a.filterSource(ctx); err == nil {
+		src, err := a.filterSource(ctx)
+		if err == nil {
 			return src, nil
+		}
+		if errors.Is(err, errNoPassword) {
+			return nil, err // asked once already
 		}
 	}
 	path := ""
@@ -381,8 +385,8 @@ func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
 	if os.Geteuid() != 0 {
 		fmt.Fprintf(a.Out, "%s\n\n", a.bold("See the companies "+strings.ToLower(thisComputer()[:1])+thisComputer()[1:]+" tries to reach, live."))
 		if on, _ := a.blockingNow(); on && a.appBlocks() {
-			fmt.Fprintf(a.Out, "This needs your password, for one thing: to run %s, which will watch\naddress lookups and nothing else. Live changes nothing, and nothing is saved or sent.\n\n", path)
 			fmt.Fprintf(a.Out, "The Privatize app is blocking on %s, so live shows what it blocks.\n\n", thisComputerInText())
+			fmt.Fprintf(a.Out, "To see address lookups, live runs %s, which needs your password. It watches\nlookups and nothing else: nothing is changed, saved or sent.\n\n", path)
 		} else if on, names := a.blockingNow(); on {
 			fmt.Fprintf(a.Out, "This needs your password, to run %s, which will watch address lookups and\nnothing else, and to block any data collector that still gets through. Nothing is sent anywhere.\n\n", path)
 			fmt.Fprintf(a.Out, "Blocking is on, so %s never leave %s.\n\n", n(names, "blocked address", "blocked addresses"), thisComputerInText())
@@ -446,6 +450,11 @@ func logSource(ctx context.Context, path string, fm logs.Format, now time.Time) 
 	}
 	s := &liveSource{label: fm.Label(path), idle: "Waiting for new lines in the log.", events: make(chan logs.Event, 1024), failed: make(chan error, 1), stop: func() {}}
 	p := logs.NewParser(fm, now)
+	if fm == logs.CSV {
+		head := make([]byte, 64*1024)
+		nr, _ := file.ReadAt(head, 0)
+		p.Prime(head[:nr])
+	}
 	go func() {
 		defer func() { file.Close() }()
 		partial := ""

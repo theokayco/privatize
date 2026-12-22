@@ -52,7 +52,7 @@ func run(name string, args ...string) (string, error) {
 }
 
 // services lists the Mac's network services that are switched on (Wi-Fi, Ethernet, …).
-func services() ([]string, error) {
+func services(withOff bool) ([]string, error) {
 	out, err := run("/usr/sbin/networksetup", "-listallnetworkservices")
 	if err != nil {
 		return nil, fmt.Errorf("networksetup: %v: %s", err, strings.TrimSpace(out))
@@ -60,8 +60,14 @@ func services() ([]string, error) {
 	var list []string
 	for i, l := range strings.Split(out, "\n") {
 		l = strings.TrimSpace(l)
-		if i == 0 && strings.Contains(l, "asterisk") || l == "" || strings.HasPrefix(l, "*") {
+		if i == 0 && strings.Contains(l, "asterisk") || l == "" {
 			continue
+		}
+		if strings.HasPrefix(l, "*") { // switched off
+			if !withOff {
+				continue
+			}
+			l = strings.TrimSpace(strings.TrimPrefix(l, "*"))
 		}
 		list = append(list, l)
 	}
@@ -96,29 +102,47 @@ func setServiceDNS(svc string, ips []string) error {
 
 func filterIP() string { h, _, _ := net.SplitHostPort(ListenAddr()); return h }
 
-// pointSystem sends the Mac's lookups to the filter: each network service's DNS server becomes 127.0.0.1. What
-// each had before is kept in st.Saved, once, so turning blocking on again doesn't forget it.
-func pointSystem(st *State) error {
-	list, err := services()
+// recordSystem keeps each network service's own DNS servers in st.Saved, once, before anything changes them: so
+// the filter forwards to the servers the user chose, and off puts them back.
+func recordSystem(st *State) error {
+	list, err := services(false)
 	if err != nil {
 		return err
 	}
 	if st.Saved == nil {
 		st.Saved = map[string][]string{}
 	}
+	for _, svc := range list {
+		if _, ok := st.Saved[svc]; ok {
+			continue
+		}
+		cur, err := serviceDNS(svc)
+		if err != nil {
+			continue
+		}
+		if len(cur) == 1 && cur[0] == filterIP() {
+			cur = nil
+		}
+		st.Saved[svc] = cur
+	}
+	return nil
+}
+
+// pointSystem sends the Mac's lookups to the filter: each network service's DNS server becomes 127.0.0.1. What
+// each had before is kept in st.Saved, once, so turning blocking on again doesn't forget it.
+func pointSystem(st *State) error {
+	if err := recordSystem(st); err != nil {
+		return err
+	}
+	list, err := services(false)
+	if err != nil {
+		return err
+	}
 	done := 0
 	var last error
 	for _, svc := range list {
-		cur, err := serviceDNS(svc)
-		if err != nil {
-			last = err
-			continue
-		}
 		if _, ok := st.Saved[svc]; !ok {
-			if len(cur) == 1 && cur[0] == filterIP() {
-				cur = nil
-			}
-			st.Saved[svc] = cur
+			continue // its DNS couldn't be read, so it couldn't be put back: leave it alone
 		}
 		if err := setServiceDNS(svc, []string{filterIP()}); err != nil {
 			last = err
@@ -135,22 +159,27 @@ func pointSystem(st *State) error {
 	return nil
 }
 
-// restoreSystem puts back each service's own DNS servers, as they were before the filter.
+// restoreSystem puts back each service's own DNS servers, as they were before the filter: only where the filter's
+// address is still the service's DNS, so a change the user made since stays. Switched-off services are included,
+// so one switched back on later doesn't point at a filter that's gone.
 func restoreSystem(st State) error {
-	list, err := services()
+	list, err := services(true)
 	if err != nil {
 		return err
 	}
 	var last error
 	for _, svc := range list {
-		saved, ok := st.Saved[svc]
-		if !ok {
-			cur, err := serviceDNS(svc)
-			if err != nil || !(len(cur) == 1 && cur[0] == filterIP()) {
-				continue // not one the filter changed
+		cur, err := serviceDNS(svc)
+		if err != nil {
+			if _, ok := st.Saved[svc]; ok {
+				last = err
 			}
+			continue
 		}
-		if err := setServiceDNS(svc, saved); err != nil {
+		if !(len(cur) == 1 && cur[0] == filterIP()) {
+			continue // not pointed at the filter: the filter didn't set it, or the user changed it since
+		}
+		if err := setServiceDNS(svc, st.Saved[svc]); err != nil { // none saved: back to the network's own
 			last = err
 		}
 	}

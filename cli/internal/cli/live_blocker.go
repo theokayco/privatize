@@ -32,7 +32,7 @@ func (a *App) startLiveBlocker(ctx context.Context) {
 		b.failed = true
 		return
 	}
-	c, err := blockerCommand(exe, a.hostsFile())
+	c, err := blockerCommand(exe, a.HostsFile)
 	if err != nil {
 		b.failed = true
 		return
@@ -101,6 +101,7 @@ func (a *App) blockerAdded() <-chan string {
 // stopLiveBlocker lets the blocker finish what it was given, and waits a little for it.
 func (a *App) stopLiveBlocker() {
 	b := a.blocker
+	a.blocker = nil // the next live (from the menu, say) starts its own
 	if b == nil || b.in == nil {
 		return
 	}

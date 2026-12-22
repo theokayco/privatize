@@ -17,6 +17,7 @@ const (
 	typeCNAME = 5
 	typeTXT   = 16
 	typeAAAA  = 28
+	typeOPT   = 41
 
 	rcodeNoError  = 0
 	rcodeServFail = 2
@@ -129,6 +130,29 @@ func reply(query []byte, q question, rcode int) []byte {
 	binary.BigEndian.PutUint16(out[6:], 0)
 	binary.BigEndian.PutUint16(out[8:], 0)
 	binary.BigEndian.PutUint16(out[10:], 0)
+	return out
+}
+
+// withOPT finishes an answer the filter makes itself: when the query carried an EDNS OPT record, the answer
+// carries one back (RFC 6891), as resolvers such as systemd-resolved stop using EDNS with a server that leaves it
+// out. The DO bit is kept; the size offered is 1232 bytes.
+func withOPT(query []byte, q question, out []byte) []byte {
+	if len(query) < 12 || binary.BigEndian.Uint16(query[6:]) != 0 || binary.BigEndian.Uint16(query[8:]) != 0 ||
+		binary.BigEndian.Uint16(query[10:]) == 0 {
+		return out
+	}
+	o := q.end
+	if o+11 > len(query) || query[o] != 0 || binary.BigEndian.Uint16(query[o+1:]) != typeOPT {
+		return out
+	}
+	do := binary.BigEndian.Uint16(query[o+7:]) & 0x8000
+	out = append(out, 0)                              // the root name
+	out = binary.BigEndian.AppendUint16(out, typeOPT) // OPT
+	out = binary.BigEndian.AppendUint16(out, 1232)    // the size this side takes
+	out = append(out, 0, 0)                           // extended code and version
+	out = binary.BigEndian.AppendUint16(out, do)
+	out = binary.BigEndian.AppendUint16(out, 0) // no options
+	binary.BigEndian.PutUint16(out[10:], 1)
 	return out
 }
 

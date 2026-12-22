@@ -58,8 +58,22 @@ func Split(content []byte) (before, section, after []byte, ok bool) {
 	rest := content[i:]
 	j := lineIndex(rest, end)
 	if j < 0 {
-		// A section without its end line: someone cut the file short. Treat the rest of the file as the section.
-		return content[:i], rest, nil, true
+		// A section without its end line (someone cut it short): it ends after its last line of privatize's own,
+		// so lines the owner added after it are kept.
+		stop, off := 0, 0
+		for off < len(rest) {
+			k := bytes.IndexByte(rest[off:], '\n')
+			next := len(rest)
+			if k >= 0 {
+				next = off + k + 1
+			}
+			line := strings.TrimRight(string(rest[off:next]), "\r\n")
+			if off > 0 && !strings.HasPrefix(line, "0.0.0.0 ") && !strings.HasPrefix(line, ":: ") && !strings.HasPrefix(line, "# privatize-") {
+				break
+			}
+			stop, off = next, next
+		}
+		return content[:i], rest[:stop], rest[stop:], true
 	}
 	stop := j + len(end)
 	for stop < len(rest) && (rest[stop] == '\r' || rest[stop] == '\n') {

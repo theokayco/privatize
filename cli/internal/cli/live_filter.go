@@ -76,7 +76,7 @@ func (a *App) filterViaSudo(ctx context.Context) (*filter.Conn, error) {
 		fmt.Fprintln(a.Out, "Blocking is on, and the Privatize filter sees every lookup. Watching them needs your password, since only\npeople who can use sudo may. Nothing is sent anywhere.")
 		fmt.Fprintln(a.Out)
 		if err := sudoLogin(ctx); err != nil {
-			return nil, errors.New("it can't watch lookups without an administrator's password. `privatize live --demo` shows how it looks")
+			return nil, errNoPassword
 		}
 	}
 	exe, err := os.Executable()
@@ -120,6 +120,9 @@ func (w filterWriter) Write(p []byte) (int, error) {
 }
 
 func (w filterWriter) Close() error { return nil }
+
+// errNoPassword: sudo wasn't given the password, so live stops there rather than asking again for tcpdump.
+var errNoPassword = errors.New("it can't watch lookups without an administrator's password. `privatize live --demo` shows how it looks")
 
 // filterBlocking is blockingNow for the filter: on, and how many entries it blocks.
 func filterBlocking() (on bool, entries int, ok bool) {

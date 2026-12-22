@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -77,6 +78,10 @@ line). Works offline from the built-in company map and lists.`,
 		sc.Buffer(make([]byte, 64*1024), 4<<20)
 		for sc.Scan() {
 			pos = append(pos, strings.Fields(sc.Text())...)
+		}
+		if err := sc.Err(); err != nil {
+			fmt.Fprintln(a.Err, "Couldn't read all of standard input:", err)
+			return ExitInput
 		}
 		if len(pos) == 0 {
 			return a.usageError("who", "standard input held no addresses")
@@ -665,7 +670,7 @@ answers from the built-in company map.`,
 	}
 	sdkNames := sdksFor(id)
 	c2, source := a.client()
-	if !*offline && source != "" {
+	if !*offline && source != "" && (c != nil || companyID.MatchString(id)) { // the API knows ids like meta
 		prof, err := c2.Company(a.ctx, id)
 		if err == nil {
 			if *f.json {
@@ -674,11 +679,16 @@ answers from the built-in company map.`,
 			a.printProfileMap(prof, sdkNames, "from the API")
 			return ExitOK
 		}
-		var ne *api.NetError
-		if c == nil || !errors.As(err, &ne) {
+		if c == nil {
 			return a.fail("company", err)
 		}
-		fmt.Fprintln(a.Err, a.dim("Couldn't reach the API; answering offline."))
+		// The company map here has the answer: give it, whatever the API said (offline, a lapsed plan, a limit).
+		var ne *api.NetError
+		if errors.As(err, &ne) {
+			fmt.Fprintln(a.Err, a.dim("Couldn't reach the API; answering offline."))
+		} else {
+			fmt.Fprintln(a.Err, a.dim("Answering from the company map on this computer."))
+		}
 	}
 	if c == nil {
 		fmt.Fprintf(a.Err, "No company called %q in the company map (list %s).\n", query, m.ListVersion)
@@ -794,3 +804,6 @@ func (a *App) printProfileMap(p map[string]any, sdkNames []string, origin string
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, a.dim("Answered "+origin+"."))
 }
+
+// companyID is the shape of a company id the API takes.
+var companyID = regexp.MustCompile(`^[a-z0-9-]+$`)

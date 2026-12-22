@@ -172,3 +172,21 @@ func TestNetError(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+// A Retry-After wait ends with the caller's deadline or Ctrl-C, not 5 s later.
+func TestRetryWaitEndsWithContext(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Retry-After", "5")
+		w.WriteHeader(503)
+	}))
+	defer srv.Close()
+	c := New("test", "k")
+	c.Base = srv.URL
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	c.Me(ctx)
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("waited %v past a 300 ms deadline", d)
+	}
+}

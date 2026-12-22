@@ -35,7 +35,7 @@ type Client struct {
 // New makes a client for the configured base URL.
 func New(version, key string) *Client {
 	return &Client{Base: config.APIBase(), Key: key, Version: version, HTTP: &http.Client{Timeout: 30 * time.Second},
-		MaxWait: 30 * time.Second, Retries: 2, sleep: time.Sleep}
+		MaxWait: 30 * time.Second, Retries: 2}
 }
 
 // UserAgent is "privatize-cli/<version> (<os>)".
@@ -135,7 +135,19 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, header m
 		p := problemFrom(r)
 		if (res.StatusCode == 429 || res.StatusCode == 503) && attempt < c.Retries {
 			if wait := retryAfter(res.Header, p); wait > 0 && wait <= c.MaxWait {
-				c.sleep(wait)
+				if c.sleep != nil { // tests
+					c.sleep(wait)
+					continue
+				}
+				// A wait Ctrl-C or the caller's deadline can end.
+				if dl, ok := ctx.Deadline(); ok && time.Until(dl) < wait {
+					return r, p
+				}
+				select {
+				case <-ctx.Done():
+					return nil, ctx.Err()
+				case <-time.After(wait):
+				}
 				continue
 			}
 		}

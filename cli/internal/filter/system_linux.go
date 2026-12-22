@@ -98,7 +98,8 @@ func resolvedDNS() (global, links []string) {
 }
 
 // pointSystem sends the computer's lookups to the filter, by telling systemd-resolved to use it for every name.
-func pointSystem(st *State) error {
+// recordSystem keeps systemd-resolved's own global DNS servers in st.Saved, once, before anything changes them.
+func recordSystem(st *State) error {
 	if _, ok := st.Saved["global"]; !ok {
 		g, _ := resolvedDNS()
 		if st.Saved == nil {
@@ -112,6 +113,11 @@ func pointSystem(st *State) error {
 		}
 		st.Saved["global"] = keep
 	}
+	return nil
+}
+
+func pointSystem(st *State) error {
+	recordSystem(st)
 	conf := "# Written by `privatize block on`; `sudo privatize block off` removes it.\n[Resolve]\nDNS=\nDNS=" + filterIP() +
 		"\nDomains=~.\nDNSOverTLS=no\n"
 	if err := os.MkdirAll(filepath.Dir(dropIn), 0o755); err != nil {

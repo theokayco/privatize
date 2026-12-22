@@ -124,3 +124,12 @@ func TestLearnedAddressesAreKept(t *testing.T) {
 		t.Errorf("a line outside the section counts: %v", got)
 	}
 }
+
+// A section that lost its end line ends after its last line of privatize's own: the owner's lines after it stay.
+func TestSplitWithoutEndLine(t *testing.T) {
+	c := []byte("127.0.0.1 localhost\n" + begin + ": added by privatize\n" + infoKey + " lists=x feed=none set=compact names=1 updated=2026-12-21T00:00:00Z\n0.0.0.0 x.doubleclick.net\n192.168.1.5 printer.local\n")
+	before, section, after, ok := Split(c)
+	if !ok || string(before) != "127.0.0.1 localhost\n" || string(after) != "192.168.1.5 printer.local\n" || !strings.Contains(string(section), "doubleclick") {
+		t.Fatalf("before %q\nsection %q\nafter %q", before, section, after)
+	}
+}

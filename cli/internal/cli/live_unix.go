@@ -91,6 +91,9 @@ func startCapture(path string, args ...string) (out io.Reader, stop func(), exit
 			if root {
 				c.Process.Signal(syscall.SIGTERM)
 			} else {
+				// sudo passes a signal it gets on to tcpdump, so no password is needed; the sudo kill is for a
+				// sudo that doesn't.
+				c.Process.Signal(syscall.SIGTERM)
 				exec.Command(sudo, "-n", "--", "/bin/kill", strconv.Itoa(c.Process.Pid)).Run()
 			}
 			pr.Close() // if the kill didn't work, tcpdump ends by itself at its next line
@@ -172,7 +175,10 @@ func elevatedCommand(exe string, args ...string) (*exec.Cmd, error) {
 // blockerCommand runs `privatize block add --stdin` as administrator, through sudo unless already root. -n: sudo
 // remembers the password live just asked for, and if it doesn't, this fails instead of asking on the live screen.
 func blockerCommand(exe, hostsFile string) (*exec.Cmd, error) {
-	args := []string{"block", "add", "--stdin", "--hosts", hostsFile}
+	args := []string{"block", "add", "--stdin"}
+	if hostsFile != "" { // one named (tests do); otherwise block add picks the filter or the hosts file itself
+		args = append(args, "--hosts", hostsFile)
+	}
 	var c *exec.Cmd
 	if os.Geteuid() == 0 {
 		c = exec.Command(exe, args...)

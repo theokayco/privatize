@@ -22,4 +22,5 @@ func removeService() error                { return nil }
 func pointSystem(*State) error            { return ErrUnsupported }
 func restoreSystem(State) error           { return nil }
 func systemPointed() (bool, string)       { return false, "" }
+func recordSystem(*State) error           { return nil }
 func discoverUpstreams(st State) []string { return st.Upstreams }

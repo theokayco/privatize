@@ -80,3 +80,51 @@ func TestLiveWhileTheAppBlocks(t *testing.T) {
 		t.Errorf("tried to add to the block while the app blocks: %v", v.pending)
 	}
 }
+
+// While the app blocks, the menu offers to open it instead of turning blocking off.
+func TestMenuWhileTheAppBlocks(t *testing.T) {
+	a, _, _ := newApp(t, "")
+	var labels []string
+	for _, it := range a.homeItems(homeState{blocking: true, app: true}) {
+		labels = append(labels, it.label+" "+it.about)
+	}
+	s := strings.Join(labels, "\n")
+	if !strings.Contains(s, "Open the app") || strings.Contains(s, "Turn blocking off") || strings.Contains(s, "hosts file") {
+		t.Errorf("menu:\n%s", s)
+	}
+	opened := false
+	openPrivatizeApp = func() error { opened = true; return nil }
+	a.homeDo("app", homeState{blocking: true, app: true})
+	if !opened {
+		t.Error("didn't open the app")
+	}
+}
+
+// No line of live's screen is wider than the window, at any width, with colour on, big numbers, a company picked
+// and suggestions waiting.
+func TestLiveFitsEveryWidth(t *testing.T) {
+	v := testView(t, true)
+	v.here = true
+	v.setBlocking(true, 167288, map[string]bool{"graph.facebook.com": true})
+	for i := 0; i < 1234; i++ {
+		v.add(logs.Event{Time: liveStart, Host: "graph.facebook.com", Type: "A"}, liveStart)
+	}
+	v.add(logs.Event{Time: liveStart, Host: "us-cds.taboola.com", Type: "A"}, liveStart)
+	v.add(logs.Event{Time: liveStart, Host: "analytics.example-shop.com", Type: "A"}, liveStart)
+	v.shown = 1234
+	for _, sel := range []bool{false, true} {
+		if sel {
+			v.key("down")
+		}
+		for w := 40; w <= 130; w++ {
+			for _, l := range v.frame(w, 30, liveStart.Add(2*time.Hour)) {
+				if visibleLen(l) > w {
+					t.Fatalf("width %d: a line is %d wide: %q", w, visibleLen(l), l)
+				}
+			}
+		}
+	}
+	if got := truncate("\x1b[2mfrom 17 data collectors\x1b[0m · 3 got through", 10); visibleLen(got) != 10 || !strings.HasSuffix(got, "\x1b[0m") {
+		t.Errorf("truncate with colour: %q (%d)", got, visibleLen(got))
+	}
+}

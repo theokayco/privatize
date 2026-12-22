@@ -173,7 +173,10 @@ func (a *App) blockFilterOn(file string, o blockOpts) int {
 	// Up to date already (the hourly update, say): the running filter reads a new scam list by itself, so it
 	// isn't restarted and lookups don't pause.
 	if had && st.GaveUp == "" && st.Version == Version && filter.Running() {
-		if ok, _ := filter.Pointed(); ok {
+		if ok, _ := filter.Pointed(); !ok {
+			filter.Repoint() // something changed the settings; a VPN that takes lookups keeps them anyway
+		}
+		{
 			if scams != nil {
 				filter.WriteScams(scams, scamVersion)
 			} else if !o.scams {
@@ -272,6 +275,7 @@ func (a *App) filterFallback(file string, o blockOpts, why error) int {
 		fmt.Fprintf(a.Out, "The Privatize filter can't run here (%s), so blocking uses the compact list in the hosts file instead.\n", reason)
 	}
 	o.set = "compact"
+	o.updating = false // the filter was on: the compact list must go in, not "nothing to update"
 	return a.blockOn(file, o)
 }
 
@@ -280,10 +284,10 @@ func (a *App) blockFilterOff(file string, quiet bool) int {
 		return code
 	}
 	err := filter.Uninstall()
-	if !quiet {
-		if err != nil {
-			fmt.Fprintln(a.Err, "Something didn't go back as it was:", err)
-		}
+	if err != nil {
+		fmt.Fprintln(a.Err, "Something didn't go back as it was:", err)
+		fmt.Fprintln(a.Err, "The filter is stopped. Run "+a.adminCommand("block off")+" again to put the rest back.")
+	} else if !quiet {
 		fmt.Fprintf(a.Out, "Blocking is off. The Privatize filter is stopped and removed, and %s looks addresses up as it did before.\n", thisComputerInText())
 	}
 	if content, rerr := os.ReadFile(file); rerr == nil {

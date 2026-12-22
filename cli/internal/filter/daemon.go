@@ -46,7 +46,10 @@ func Run(ctx context.Context, o RunOptions) error {
 	giveUp := func(reason string) error {
 		logf("giving up: %s", reason)
 		if err := restoreSystem(st); err != nil {
+			// Not given up until lookups are back: stop with an error, so the system starts this again and it
+			// tries to put them back once more.
 			logf("putting lookups back: %v", err)
+			return fmt.Errorf("putting lookups back: %w", err)
 		}
 		st.GaveUp = reason
 		SaveState(st)
@@ -144,6 +147,21 @@ func Run(ctx context.Context, o RunOptions) error {
 	}
 	writeStatus()
 
+	// rediscover finds the network's DNS servers again: every 15 s, and as soon as lookups start failing (the
+	// computer moved to another network, say). It reads the saved settings afresh, as block on may have changed them.
+	rediscover := func() {
+		if cur, ok := LoadState(); ok {
+			st = cur
+		}
+		if list := discoverUpstreams(st); len(list) > 0 {
+			if changed := ups.set(list); changed {
+				logf("DNS now %s", strings.Join(list, " "))
+				st.Upstreams = list
+				SaveState(st)
+			}
+		}
+	}
+	lastFail := srv.Failures.Load()
 	mtimes := fileTimes()
 	refresh := time.NewTicker(15 * time.Second)
 	reload := time.NewTicker(2 * time.Second)
@@ -163,18 +181,13 @@ func Run(ctx context.Context, o RunOptions) error {
 			logf("stopped")
 			return nil
 		case <-refresh.C:
-			if list := discoverUpstreams(st); len(list) > 0 {
-				if changed := ups.set(list); changed {
-					logf("DNS now %s", strings.Join(list, " "))
-					if cur, ok := LoadState(); ok {
-						cur.Upstreams = list
-						st = cur
-						SaveState(cur)
-					}
-				}
-			}
+			rediscover()
 			writeStatus()
 		case <-reload.C:
+			if f := srv.Failures.Load(); f != lastFail {
+				lastFail = f
+				rediscover()
+			}
 			if m := fileTimes(); m != mtimes {
 				mtimes = m
 				if m == wrote.Load().([2]int64) {

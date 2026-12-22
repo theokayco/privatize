@@ -80,6 +80,11 @@ goes out) so newer scam addresses are flagged as well.`,
 		}
 	}
 	w.parser = logs.NewParser(fm, a.Now())
+	if fm == logs.CSV {
+		head := make([]byte, 64*1024)
+		nr, _ := file.ReadAt(head, 0)
+		w.parser.Prime(head[:nr])
+	}
 
 	// Learn what's already there (the last 32 MB), quietly unless --from-start.
 	info, err := file.Stat()

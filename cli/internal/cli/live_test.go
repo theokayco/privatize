@@ -252,7 +252,7 @@ func TestLiveSaysWhenBlockingIsOn(t *testing.T) {
 	}
 
 	g := v.goodbye(liveStart.Add(time.Minute))
-	for _, want := range []string{"with blocking on: 2 tracking requests blocked, from 3 data collectors, and 3 got through", "Live blocked 1 address that got through", "Nothing was sent anywhere"} {
+	for _, want := range []string{"with blocking on: 1 tracking request blocked, from 3 data collectors, and 3 got through", "Live blocked 1 address that got through", "Nothing was sent anywhere"} {
 		if !strings.Contains(g, want) {
 			t.Errorf("goodbye misses %q:\n%s", want, g)
 		}

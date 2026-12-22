@@ -7,8 +7,10 @@ package cli
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"os/signal"
 	"strconv"
 	"strings"
@@ -68,6 +70,7 @@ func (a *App) openLive() int {
 
 // welcome is the first screen on a computer that isn't signed in. Signing in is offered, never required.
 func (a *App) welcome() (quit bool) {
+	a.showLogo()
 	choice := a.menu(a.box([]string{
 		a.accent("◉") + " " + a.bold("Welcome to Privatize"),
 		"",
@@ -104,12 +107,15 @@ func (a *App) homeState() homeState {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		me, err := api.New(Version, s.key).Me(ctx)
 		cancel()
-		if err == nil {
-			if me.Type == "cli" && me.ActiveUntil > a.Now().Unix() {
-				s.pro, s.plan = true, "Pro"
-			} else {
-				s.plan = "Free, signed in"
-			}
+		var p *api.Problem
+		switch {
+		case err == nil && me.Type == "cli" && me.ActiveUntil > a.Now().Unix():
+			s.pro, s.plan = true, "Pro"
+		case err == nil:
+			s.plan = "Free, signed in"
+		case errors.As(err, &p) && p.Status == 401:
+			// The key no longer works (this computer was disconnected, say): offer to sign in again.
+			s.plan, s.key = "Disconnected", ""
 		}
 	}
 	if a.HostsFile == "" && useFilter() && appBlocking() {
@@ -145,11 +151,18 @@ func (a *App) homeHeader(st homeState) []string {
 		}
 	}
 	plan := a.dim(st.plan + " plan")
+	if st.plan == "Disconnected" {
+		plan = a.dim("This computer was disconnected; sign in again")
+	}
 	if st.pro {
 		plan = a.accent("Pro")
 	}
+	title := a.accent("◉") + " " + a.bold("Privatize") + a.dim("  "+Version)
+	if a.showLogo() { // the wordmark is right above
+		title = a.dim("Version " + Version)
+	}
 	return a.box([]string{
-		a.accent("◉") + " " + a.bold("Privatize") + a.dim("  "+Version),
+		title,
 		"",
 		"  " + blocking,
 		"  " + plan,
@@ -180,15 +193,21 @@ func (a *App) box(lines []string) []string {
 func (a *App) homeItems(st homeState) []homeItem {
 	var items []homeItem
 	if liveSupported {
-		about := "See data collectors as your computer connects to them"
+		about := "See the data collectors your apps connect to, as it happens"
 		if st.blocking {
 			about = "See what still gets through, with blocking on"
 		}
+		if st.app {
+			about = "See what the Privatize app blocks, as it happens"
+		}
 		items = append(items, homeItem{"live", "Watch live", about})
 	}
-	if st.blocking {
-		items = append(items, homeItem{"block", "Turn blocking off", "Your hosts file goes back to how it was"})
-	} else {
+	switch {
+	case st.app: // the app blocks: privatize can't turn that off, the app can
+		items = append(items, homeItem{"app", "Open the app", "Blocking is on in the Privatize app; change it there"})
+	case st.blocking:
+		items = append(items, homeItem{"block", "Turn blocking off", "Everything goes back to how it was"})
+	default:
 		items = append(items, homeItem{"block", "Turn blocking on", "Block data collectors on this whole computer"})
 	}
 	check := "Is this link a scam?"
@@ -221,6 +240,11 @@ func (a *App) homeDo(choice string, st homeState) {
 			fmt.Fprintln(a.Out, a.dim("  Opening live, to show what still gets through. Press q to come back."))
 			time.Sleep(1200 * time.Millisecond)
 			a.action(a.openLive)
+		}
+	case "app":
+		if err := openPrivatizeApp(); err != nil {
+			fmt.Fprintln(a.Out)
+			fmt.Fprintln(a.Out, "  Open the Privatize app to turn blocking on or off.")
 		}
 	case "check":
 		if link := a.ask("Paste a link to check: "); link != "" {
@@ -341,6 +365,13 @@ func (a *App) menu(header []string, items []homeItem) string {
 		width = a.Width
 	}
 	sel := 0
+	// A line wider than the window wraps, and the redraw (which moves up one row a line) would creep: cut it.
+	fit := func(l string) string {
+		if width > 0 {
+			return truncate(l, width-1)
+		}
+		return l
+	}
 	draw := func(again bool) {
 		if again && a.Color {
 			fmt.Fprintf(a.Out, "\x1b[%dA", len(items)+2)
@@ -349,10 +380,10 @@ func (a *App) menu(header []string, items []homeItem) string {
 			if a.Color {
 				fmt.Fprint(a.Out, "\r\x1b[K")
 			}
-			fmt.Fprintln(a.Out, a.menuLine(i, it, i == sel, width))
+			fmt.Fprintln(a.Out, fit(a.menuLine(i, it, i == sel, width)))
 		}
 		fmt.Fprintln(a.Out)
-		fmt.Fprintln(a.Out, a.dim("  ↑ ↓ to move, Enter to choose, q to quit"))
+		fmt.Fprintln(a.Out, fit(a.dim("  ↑ ↓ to move, Enter to choose, q to quit")))
 	}
 	draw(false)
 	for {
@@ -455,3 +486,9 @@ func (a *App) readKey() string {
 	}
 	return strings.ToLower(string(rune(b)))
 }
+
+// privatizeAppID is the Privatize Mac app's bundle identifier (an earlier name, kept by the App Store).
+const privatizeAppID = "com.acific.vacuum"
+
+// openPrivatizeApp brings the Privatize Mac app to the front. A variable so tests don't open it.
+var openPrivatizeApp = func() error { return exec.Command("/usr/bin/open", "-b", privatizeAppID).Run() }

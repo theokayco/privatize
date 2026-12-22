@@ -2,9 +2,12 @@ package cli
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -94,7 +97,29 @@ Exit codes: 0 done, 3 the system couldn't be changed, 4 the scam list couldn't b
 		file = hosts.DefaultPath()
 	}
 	// The filter, unless the hosts file was asked for (or a hosts file named, as tests do).
-	if useFilter() && !*noFilter && !*core && !*full && *path == "" && !*printOnly {
+	useF := useFilter() && !*noFilter && !*core && !*full && *path == "" && !*printOnly
+	if useF && sub == "update" {
+		if _, had := filter.LoadState(); !had {
+			if c, err := os.ReadFile(file); err == nil {
+				if info, on := hosts.Read(c); on && info.Core {
+					useF = false // --core was chosen with on: update keeps it. Full lists move to the filter, which
+					// holds them without slowing lookups (in the hosts file they froze Macs for up to a minute).
+				}
+			}
+		}
+	}
+	if useFilter() && !useF && *path == "" && !*printOnly && (*noFilter || *core || *full) && (sub == "on" || sub == "off") && filter.Installed() {
+		// The hosts file was asked for: the filter stops, so the two don't both block.
+		if code := a.needRoot(sub); code >= 0 {
+			return code
+		}
+		if err := filter.Uninstall(); err != nil {
+			fmt.Fprintln(a.Err, "The Privatize filter couldn't be stopped:", err)
+		} else if !*quiet {
+			fmt.Fprintln(a.Out, "The Privatize filter is stopped and removed, since the hosts file was asked for.")
+		}
+	}
+	if useF {
 		if appBlocking() { // the Privatize app's VPN blocks already
 			switch sub {
 			case "on":
@@ -105,6 +130,9 @@ Exit codes: 0 done, 3 the system couldn't be changed, 4 the scam list couldn't b
 				return a.blockAppOff(file, *quiet)
 			case "status", "":
 				return a.blockAppStatus(file, *f.json)
+			case "add":
+				fmt.Fprintf(a.Err, "The Privatize app blocks on %s; add addresses to its block list in the app.\n", thisComputerInText())
+				return ExitInput
 			}
 		}
 		switch sub {
@@ -143,6 +171,7 @@ Exit codes: 0 done, 3 the system couldn't be changed, 4 the scam list couldn't b
 
 type blockOpts struct {
 	scams, printOnly, quiet, updating bool
+	retried                           bool   // blockOn read the file again because it changed
 	set                               string // full, core or mac
 }
 
@@ -154,6 +183,7 @@ type blockList struct {
 	scams      int
 	learned    []string // found by live on this computer; kept through on and update
 	note       string   // said once, when the scam list isn't included
+	protected  map[string]bool
 }
 
 func (a *App) blockList(content []byte, wantScams bool, set string, updating bool) (blockList, int) {
@@ -167,10 +197,10 @@ func (a *App) blockList(content []byte, wantScams bool, set string, updating boo
 		protected[p] = true
 	}
 	seen := map[string]bool{}
-	var bl blockList
+	bl := blockList{protected: protected}
 	add := func(raw string) bool {
 		h, ok := lookup.NormalizeHost(raw)
-		if !ok || seen[h] || protected[h] || taken[h] || lookup.IsIP(h) || !strings.Contains(h, ".") {
+		if !ok || seen[h] || protected[h] || taken[h] || filter.SignIn(h) || lookup.IsIP(h) || !strings.Contains(h, ".") {
 			return false
 		}
 		seen[h] = true
@@ -265,7 +295,7 @@ func (a *App) blockOn(file string, o blockOpts) int {
 			return ExitOK
 		}
 		wantScams = wantScams && old.Feed != ""
-		if old.Core {
+		if old.Core { // update keeps the core list; full lists become the compact one, as they slow lookups so
 			o.set = "core"
 		}
 	}
@@ -274,7 +304,11 @@ func (a *App) blockOn(file string, o blockOpts) int {
 		return code
 	}
 	// Addresses live found on this computer stay blocked through on and update.
+	taken := hosts.Taken(content)
 	for _, h := range hosts.Learned(content) {
+		if filter.SignIn(h) || taken[h] || bl.protected[h] {
+			continue // protected since, or mapped by the owner since
+		}
 		if !slices.Contains(bl.names, h) {
 			bl.names = append(bl.names, h)
 			bl.learned = append(bl.learned, h)
@@ -285,13 +319,19 @@ func (a *App) blockOn(file string, o blockOpts) int {
 		_, _ = a.Out.Write(section)
 		return ExitOK
 	}
-	if old, ok := hosts.Read(content); ok && old.Feed == bl.info.Feed && old.Compact == bl.info.Compact && old.Core == bl.info.Core &&
+	if old, ok := hosts.Read(content); ok && old.Feed == bl.info.Feed && old.Lists == bl.info.Lists && old.Compact == bl.info.Compact && old.Core == bl.info.Core &&
 		hosts.HasIPv6Lines(content) == !bl.info.OneLine && slices.Equal(hosts.Names(content), hosts.Names(section)) {
 		// Nothing changed: leave the file alone (on Windows every change makes lookups wait while it's read again).
 		if !quiet {
 			fmt.Fprintf(a.Out, "Blocking is already on and current: %s.\n", n(old.Names, "address", "addresses"))
 		}
 		return ExitOK
+	}
+	if cur, err := os.ReadFile(file); err == nil && !bytes.Equal(cur, content) && !o.retried {
+		// Changed while the lists were fetched (live added an address, or blocking was turned off): start again
+		// from the file as it is now.
+		o.retried = true
+		return a.blockOn(file, o)
 	}
 	if err := hosts.Write(file, hosts.Replace(content, section)); err != nil {
 		return a.hostsProblem(file, err, "on")
@@ -437,7 +477,7 @@ func (a *App) addToBlock(file string, names []string) ([]string, error) {
 	var added []string
 	for _, raw := range names {
 		h, ok := lookup.NormalizeHost(raw)
-		if !ok || have[h] || protected[h] || taken[h] || lookup.IsIP(h) || !strings.Contains(h, ".") {
+		if !ok || have[h] || protected[h] || taken[h] || filter.SignIn(h) || lookup.IsIP(h) || !strings.Contains(h, ".") {
 			continue
 		}
 		have[h] = true
@@ -560,6 +600,9 @@ func (a *App) blockScheduleHelp() {
 	exe, err := os.Executable()
 	if err != nil {
 		exe = "privatize"
+	}
+	if p, err := exec.LookPath("privatize"); err == nil && filepath.IsAbs(p) {
+		exe = p // a Homebrew upgrade moves the real file, not the link on PATH
 	}
 	w := a.Out
 	fmt.Fprintln(w)

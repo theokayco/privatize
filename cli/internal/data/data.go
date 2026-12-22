@@ -69,6 +69,11 @@ func DownloadedPaths() (snap, meta string, err error) {
 	if err != nil {
 		return "", "", err
 	}
+	if u := config.SudoUserDir(); u != "" { // under sudo: the lists the user downloaded, not root's
+		if _, err := os.Stat(filepath.Join(u, "privatize-snapshot.json.gz")); err == nil {
+			d = u
+		}
+	}
 	return filepath.Join(d, "privatize-snapshot.json.gz"), filepath.Join(d, "snapshot-meta.json"), nil
 }
 

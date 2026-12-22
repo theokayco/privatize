@@ -261,3 +261,44 @@ func TestCNAMEs(t *testing.T) {
 		t.Error("short message")
 	}
 }
+
+// An answer the filter makes itself carries back the query's EDNS OPT record, with its DO bit.
+func TestReplyKeepsEDNS(t *testing.T) {
+	q := query("x.doubleclick.net", typeA)
+	binary.BigEndian.PutUint16(q[10:], 1)
+	q = append(q, 0, 0, 41, 0x10, 0, 0, 0, 0x80, 0, 0, 0) // OPT: size 4096, DO set
+	qq, ok := parseQuery(q)
+	if !ok {
+		t.Fatal("query with OPT not read")
+	}
+	r := withOPT(q, qq, blockedReply(q, qq))
+	if binary.BigEndian.Uint16(r[10:]) != 1 || binary.BigEndian.Uint16(r[6:]) != 1 {
+		t.Fatalf("counts %x", r[:12])
+	}
+	opt := r[len(r)-11:]
+	if opt[0] != 0 || binary.BigEndian.Uint16(opt[1:]) != 41 || binary.BigEndian.Uint16(opt[7:])&0x8000 == 0 {
+		t.Errorf("OPT %x", opt)
+	}
+	// Without one, nothing is added.
+	p := query("x.doubleclick.net", typeA)
+	pq, _ := parseQuery(p)
+	if r := withOPT(p, pq, blockedReply(p, pq)); binary.BigEndian.Uint16(r[10:]) != 0 {
+		t.Errorf("OPT added to a query without one")
+	}
+}
+
+// Sign-in addresses are never blocked, even when a list or the owner names them.
+func TestSignInNeverBlocked(t *testing.T) {
+	r := NewRules()
+	r.AddDomain("apple.com", WhyList)
+	r.AddExact("login.live.com", WhyList)
+	r.AddLearned("appleid.apple.com")
+	for _, h := range []string{"appleid.apple.com", "x.idmsa.apple.com", "login.live.com", "Accounts.Google.com.", "api.privatize.app"} {
+		if b, _ := r.Blocked(h); b {
+			t.Errorf("%s blocked", h)
+		}
+	}
+	if b, _ := r.Blocked("metrics.apple.com"); !b {
+		t.Error("the rest of a listed domain isn't blocked")
+	}
+}

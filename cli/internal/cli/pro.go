@@ -95,6 +95,10 @@ purchases are refunded. Give --email to choose where the link, the receipt and k
 		// Bought for the account this computer is signed in to, so its own key has CLI Pro now, like the account's others.
 		fmt.Fprintf(a.Out, "\n%s\n", a.bold("Welcome to CLI Pro."))
 		fmt.Fprintln(a.Out, "It's active on every computer signed in to your account.")
+		if cl.LicenseKey != "" && cl.LicenseKey != saved.LicenseKey {
+			// The server hands a key out once: a second subscription's key mustn't be lost.
+			fmt.Fprintf(a.Out, "This purchase also has its own licence key, shown only now: %s\nKeep it somewhere safe; another computer can use it with `privatize login -`.\n", cl.LicenseKey)
+		}
 		return ExitOK
 	}
 	if err := config.Save(config.Config{LicenseKey: cl.LicenseKey, Plan: cl.Plan}); err != nil {
@@ -287,6 +291,10 @@ func (a *App) browserLogin(how loginHow) int {
 			fmt.Fprintln(a.Out)
 			fmt.Fprintf(a.Out, "Can't scan it? In the app, choose Link a Computer, then Type the Code: %s\n\n", a.bold(l.UserCode))
 		}
+	}
+	if !showQR && how == loginQR {
+		// No QR code here (no colour): the app can still link this computer with the code.
+		fmt.Fprintf(a.Out, "Have Pro in the Privatize app? In the app, open Settings → Linked Computers → Link a Computer,\nthen choose Type the Code: %s\n\n", a.bold(l.UserCode))
 	}
 	// With a QR code on screen, the browser waits to be asked: the phone may be the one approving.
 	opened := (how == loginBrowser || how == loginAuto && !showQR) && a.hasBrowser() && a.openBrowser(l.URL) == nil
@@ -507,8 +515,13 @@ listed isn't proven safe.`,
 			return a.usageError("check", "give one or more links, or pipe them in")
 		}
 		sc := bufio.NewScanner(a.In)
+		sc.Buffer(make([]byte, 64*1024), 16<<20)
 		for sc.Scan() {
 			pos = append(pos, strings.Fields(sc.Text())...)
+		}
+		if err := sc.Err(); err != nil { // never a partial check that says the rest is fine
+			fmt.Fprintln(a.Err, "Couldn't read all of standard input:", err)
+			return ExitInput
 		}
 		if len(pos) == 0 {
 			return a.usageError("check", "standard input held no links")

@@ -112,28 +112,28 @@ func (s *Server) Handle(query []byte, tcp bool) []byte {
 	}
 	switch q.name {
 	case CanaryName:
-		return reply(query, q, rcodeNXDomain)
+		return withOPT(query, q, reply(query, q, rcodeNXDomain))
 	case StatusName:
 		if q.qtype == typeTXT {
-			return txtReply(query, q, "privatize-filter "+s.Version)
+			return withOPT(query, q, txtReply(query, q, "privatize-filter "+s.Version))
 		}
-		return reply(query, q, rcodeNoError)
+		return withOPT(query, q, reply(query, q, rcodeNoError))
 	}
 	if strings.HasSuffix(q.name, CheckSuffix) {
 		s.Publish(Event{Kind: "q", Name: q.name, Type: typeName(q.qtype), Blocked: true, Why: "check"})
-		return blockedReply(query, q)
+		return withOPT(query, q, blockedReply(query, q))
 	}
 	s.Lookups.Add(1)
 	rules := s.Rules()
 	if blocked, why := rules.Blocked(q.name); blocked {
 		s.Blocked.Add(1)
 		s.Publish(Event{Kind: "q", Name: q.name, Type: typeName(q.qtype), Blocked: true, Why: why})
-		return blockedReply(query, q)
+		return withOPT(query, q, blockedReply(query, q))
 	}
 	resp, err := s.forward(query, tcp)
 	if err != nil {
 		s.Failures.Add(1)
-		return reply(query, q, rcodeServFail)
+		return withOPT(query, q, reply(query, q, rcodeServFail))
 	}
 	aliases := cnames(resp)
 	// A site's own address that leads to a blocked one is that data collector in disguise (metrics.site.com
@@ -144,7 +144,7 @@ func (s *Server) Handle(query []byte, tcp bool) []byte {
 			if b, _ := rules.Blocked(al); b {
 				s.Blocked.Add(1)
 				s.Publish(Event{Kind: "q", Name: q.name, Type: typeName(q.qtype), Blocked: true, Why: WhyDisguise, Aliases: aliases})
-				return blockedReply(query, q)
+				return withOPT(query, q, blockedReply(query, q))
 			}
 		}
 	}

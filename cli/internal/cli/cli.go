@@ -61,6 +61,7 @@ type App struct {
 	Width     int                             // the terminal's width, when not the real one
 	keys      *bufio.Reader
 	blockSeen *blockSeen
+	logoShown bool          // the wordmark was shown this run
 	appRules  *filter.Rules // what the Privatize app's lists cover, for live while the app blocks
 	blocker   *liveBlocker
 	// OpenLive opens live from the menu; tests swap it, since live needs an administrator.
@@ -372,11 +373,42 @@ func visibleLen(s string) int {
 }
 
 func truncate(s string, n int) string {
-	if utf8.RuneCountInString(s) <= n {
+	if n <= 0 {
+		return ""
+	}
+	if visibleLen(s) <= n {
 		return s
 	}
-	r := []rune(s)
-	return string(r[:n-1]) + "…"
+	// Count only what shows: colour codes take no room, and cutting inside one would garble the rest.
+	var b strings.Builder
+	shown, styled := 0, false
+	for i := 0; i < len(s); {
+		if s[i] == 0x1b && i+1 < len(s) && s[i+1] == '[' {
+			j := i + 2
+			for j < len(s) && (s[j] < 0x40 || s[j] > 0x7e) {
+				j++
+			}
+			if j < len(s) {
+				j++
+			}
+			b.WriteString(s[i:j])
+			styled = true
+			i = j
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(s[i:])
+		if shown == n-1 {
+			break
+		}
+		b.WriteRune(r)
+		shown++
+		i += size
+	}
+	b.WriteString("…")
+	if styled {
+		b.WriteString("\x1b[0m")
+	}
+	return b.String()
 }
 
 // table prints aligned columns; right lists the columns aligned right.

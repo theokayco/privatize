@@ -2,6 +2,33 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.6.2
+
+A full review of the CLI, with every fix tested on a real Mac and Linux machine.
+
+- New: `privatize` opens with an animated Privatize wordmark (still with `PRIVATIZE_NO_MOTION=1`). While the
+  Privatize app blocks, the menu offers to open the app instead of a "Turn blocking off" that couldn't.
+- The Privatize filter never leaves lookups pointed at a filter that isn't running, if it can't restart during an
+  update. If settings can't be put back, it keeps what it saved, so running `block off` again finishes the job.
+- The filter forwards to the DNS servers you chose yourself (like 1.1.1.1), not the network's, and off puts back
+  your settings exactly, keeping any change you made while it was on. Switched-off network services are put back
+  too. After moving to another network, it finds the new DNS servers as soon as lookups fail.
+- The hourly `block update` never turns blocking off: behind a VPN it leaves the filter on, and if the filter has
+  to stop, the compact list takes over. A newer list version now counts as an update.
+- On Linux the filter's own answers keep EDNS, so systemd-resolved keeps using it with DNSSEC.
+- Sign-in addresses (Apple ID, Microsoft and Google sign-in, Privatize itself) are never blocked, by a list,
+  `block add` or live.
+- `block on --no-filter`, `--core` or `--full` stops the filter, so the two never both block. `block off` says so
+  when something couldn't be put back.
+- A hosts-file section missing its last line no longer takes your own lines after it with it.
+- live counts each tracking request once, fits any window width, offers "b block maybe" only when it can, blocks
+  again the second time it opens from the menu, follows CSV logs, asks for the password once, and stops tcpdump on
+  quit.
+- Running with sudo no longer leaves settings in your home folder that only root can read. Ctrl-C ends a wait for
+  the API. `company` answers from this computer when the API can't. `check` and `who` stop with an error rather
+  than skip links after a very long line. A disconnected computer shows "sign in again". Your key is only ever
+  sent over https.
+
 ## 1.6.1
 
 - On a Mac with the Privatize app's VPN on, `privatize block` now knows the app is already blocking.

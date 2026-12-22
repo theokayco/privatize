@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"net/url"
 	"os"
 	"os/user"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -28,7 +30,11 @@ func Dir() (string, error) {
 // APIBase is the API's base URL: PRIVATIZE_API_BASE or the default.
 func APIBase() string {
 	if b := strings.TrimSpace(os.Getenv("PRIVATIZE_API_BASE")); b != "" {
-		return strings.TrimRight(b, "/")
+		// The key goes with every request: only over https, or plain http to this computer (tests, a local API).
+		if u, err := url.Parse(b); err == nil && (u.Scheme == "https" ||
+			u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1")) {
+			return strings.TrimRight(b, "/")
+		}
 	}
 	return DefaultAPIBase
 }
@@ -84,9 +90,28 @@ func Save(c Config) error {
 	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 		return err
 	}
+	GiveToUser(filepath.Dir(p))
 	c.SavedAt = time.Now().UTC().Format(time.RFC3339)
 	b, _ := json.MarshalIndent(c, "", "  ")
 	return WriteFileAtomic(p, append(b, '\n'), 0o600)
+}
+
+// GiveToUser makes a file or folder in the user's home theirs when privatize runs under sudo (macOS's sudo keeps
+// HOME), so a later run without sudo can still read and change it.
+func GiveToUser(path string) {
+	if runtime.GOOS == "windows" || os.Geteuid() != 0 {
+		return
+	}
+	uid, err1 := strconv.Atoi(os.Getenv("SUDO_UID"))
+	gid, err2 := strconv.Atoi(os.Getenv("SUDO_GID"))
+	home := os.Getenv("HOME")
+	if err1 != nil || err2 != nil || uid == 0 || home == "" || home == "/" || home == "/root" || home == "/var/root" {
+		return
+	}
+	if abs, err := filepath.Abs(path); err != nil || !strings.HasPrefix(abs, filepath.Clean(home)+string(filepath.Separator)) {
+		return
+	}
+	os.Lchown(path, uid, gid)
 }
 
 // WriteFileAtomic writes to a temporary file next to path and renames it into place.
@@ -111,7 +136,12 @@ func WriteFileAtomic(path string, b []byte, mode os.FileMode) error {
 	if err := os.Rename(name, path); err != nil {
 		return err
 	}
-	return os.Chmod(path, mode)
+	if err := os.Chmod(path, mode); err != nil {
+		return err
+	}
+	GiveToUser(filepath.Dir(path))
+	GiveToUser(path)
+	return nil
 }
 
 func isWindows() bool { return os.PathSeparator == '\\' }
@@ -155,6 +185,9 @@ func KeyDir() string {
 
 // sudoDir is the settings folder of the person who ran sudo, so `sudo privatize block on` finds their CLI Pro
 // licence even where sudo gives root its own home folder (Linux). It's only read, never written.
+// SudoUserDir is, when running under sudo, the settings folder of the user who ran sudo ("" otherwise).
+func SudoUserDir() string { return sudoDir() }
+
 func sudoDir() string {
 	if runtime.GOOS == "windows" || os.Getenv("PRIVATIZE_CONFIG_DIR") != "" || os.Geteuid() != 0 {
 		return ""

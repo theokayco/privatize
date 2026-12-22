@@ -52,9 +52,13 @@ func Install(o InstallOptions) error {
 	}
 	st, had := LoadState()
 	if had && st.GaveUp != "" {
-		had = false // start over, keeping what was saved about the network
-		st.GaveUp, st.Starts = "", nil
+		// Start over. Giving up put every setting back, so what's saved is out of date: the user may have changed
+		// their DNS since.
+		had = false
+		st.GaveUp, st.Starts, st.Saved = "", nil, nil
 	}
+	// The DNS servers the user chose, kept before anything changes: the filter forwards to them.
+	recordSystem(&st)
 	running := had && serviceRunning()
 	if !running {
 		pc, ln, err := Listen(ListenAddr())
@@ -111,10 +115,13 @@ func Install(o InstallOptions) error {
 		err = ErrNoStart
 	}
 	if err != nil {
-		removeService()
-		if !had {
-			cleanDir()
+		// Lookups mustn't stay pointed at a filter that isn't there: put them back before removing it.
+		if had {
+			restoreSystem(st)
 		}
+		removeService()
+		cleanDir()
+		FlushCache()
 		return fmt.Errorf("%w: %v", ErrNoStart, err)
 	}
 	if err := pointSystem(&st); err != nil {
@@ -128,6 +135,11 @@ func Install(o InstallOptions) error {
 	}
 	FlushCache()
 	if ok, where := Check(6 * time.Second); !ok {
+		if had && running {
+			// It was on and running before, and is again: lookups going elsewhere (a VPN, say) is how it was, so
+			// it stays, and comes into use when they come back. block status says where they go.
+			return nil
+		}
 		Uninstall()
 		if where != "" {
 			return fmt.Errorf("%w: they go to %s instead (a VPN, or another app that filters lookups?)", ErrNotReached, where)
@@ -150,9 +162,33 @@ func Uninstall() error {
 	if err := removeService(); err != nil && first == nil {
 		first = err
 	}
+	if first != nil && had {
+		// Settings that couldn't be put back are still saved, so running off again can put them back.
+		st.GaveUp = "it was turned off, but some settings couldn't be put back"
+		SaveState(st)
+		FlushCache()
+		return first
+	}
 	cleanDir()
 	FlushCache()
 	return first
+}
+
+// Repoint sends the system's lookups to the running filter again (block update does, in case something changed
+// them).
+func Repoint() error {
+	st, ok := Active()
+	if !ok {
+		return errors.New("the filter isn't on")
+	}
+	if err := pointSystem(&st); err != nil {
+		return err
+	}
+	if err := SaveState(st); err != nil {
+		return err
+	}
+	FlushCache()
+	return nil
 }
 
 // Installed says whether there's anything of the filter on this computer (on, or given up).

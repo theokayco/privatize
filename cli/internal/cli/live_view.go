@@ -369,7 +369,7 @@ func (v *liveView) key(k string) bool {
 	case "esc":
 		v.selected = ""
 	case "b":
-		if v.blockingHere() {
+		if v.blockingHere() && v.addNote == "" {
 			for h := range v.suspects {
 				v.block(h)
 			}
@@ -382,7 +382,7 @@ func (v *liveView) key(k string) bool {
 // headline is the big number: with blocking on here, what was blocked; otherwise the tracking requests.
 func (v *liveView) headline() int {
 	if v.blockingHere() {
-		return v.stopped + v.caught
+		return v.stopped // a request that got through and was then blocked counts once, as got through
 	}
 	return v.tracking
 }
@@ -472,7 +472,11 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 		state += v.dim("  ·  ") + v.paint("32", "Blocking on")
 	}
 	line("")
-	line(ends(v.bold("Privatize")+"  "+state, v.dim(v.label+"  "+v.clock(now)), inner))
+	right := v.label + "  " + v.clock(now)
+	if visibleLen("Privatize  "+state)+len([]rune(right))+2 > inner {
+		right = v.clock(now) // a narrow window: the clock only
+	}
+	line(ends(v.bold("Privatize")+"  "+state, v.dim(right), inner))
 	line("")
 
 	num := big(int(math.Round(v.shown)))
@@ -497,9 +501,10 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 		}
 		share = "Live can't see every block, so the real number is higher"
 	}
-	line(v.blue(num[0]) + "   " + v.bold(word))
-	line(v.blue(num[1]) + "   " + truncate(second, inner-14))
-	line(v.blue(num[2]) + "   " + v.dim(truncate(share, inner-14)))
+	room := inner - visibleLen(num[0]) - 3 // the big number is wider with more digits
+	line(v.blue(num[0]) + "   " + v.bold(truncate(word, room)))
+	line(v.blue(num[1]) + "   " + truncate(second, room))
+	line(v.blue(num[2]) + "   " + v.dim(truncate(share, room)))
 	line("")
 	if h >= 22 {
 		top, bottom := v.graph(inner)
@@ -564,14 +569,24 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 	if v.selected != "" {
 		keys = "q quit   p pause   ↑↓ look closer   esc back"
 	}
-	if v.blockingHere() && len(v.suspects) > 0 {
+	if v.blockingHere() && len(v.suspects) > 0 && v.addNote == "" { // only when b can block them
 		keys += fmt.Sprintf("   b block maybe (%d)", len(v.suspects))
 	}
 	if len([]rune(keys+note))+3 > inner {
-		note = "Nothing sent"
-		if v.addNote != "" {
+		switch v.addNote {
+		case "":
+			note = "Nothing sent"
+		case appNote:
+			note = "The app blocks them"
+		default:
 			note = "Can't block new ones"
 		}
+	}
+	if len([]rune(keys+note))+3 > inner {
+		keys = "q quit   p pause"
+	}
+	if len([]rune(keys+note))+3 > inner {
+		note = ""
 	}
 	line(v.dim(ends(keys, note, inner)))
 	return out
@@ -768,7 +783,7 @@ func (v *liveView) goodbye(now time.Time) string {
 	s := fmt.Sprintf("Watched for %s: %s to %s.", v.clock(now), n(v.tracking, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"))
 	if v.blockingHere() {
 		s = fmt.Sprintf("Watched for %s with blocking on: %s blocked, from %s, and %d got through.", v.clock(now),
-			n(v.stopped+v.caught, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"), v.tracking)
+			n(v.stopped, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"), v.tracking)
 		if v.caught > 0 {
 			s += fmt.Sprintf("\nLive blocked %s that got through. Undo with: sudo privatize block off", n(v.caught, "address", "addresses"))
 		}
