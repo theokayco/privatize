@@ -96,7 +96,8 @@ Lookups that a browser or app encrypts itself (DNS over HTTPS) can't be seen her
 		v.here = true
 		on, names := a.blockingNow()
 		v.setBlocking(on, names, a.blockedSet())
-		if on {
+		a.noteApp(v)
+		if on && !a.appBlocks() {
 			a.startLiveBlocker(ctx) // now, while sudo still remembers the password
 		}
 	}
@@ -162,6 +163,7 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 				checked = now
 				on, names := a.blockingNow()
 				v.setBlocking(on, names, a.blockedSet())
+				a.noteApp(v)
 			}
 			if len(v.pending) > 0 {
 				if note := a.sendToBlocker(ctx, v.pending); note != "" {
@@ -272,6 +274,19 @@ func parseTcpdump(line string, now time.Time) (logs.Event, bool) {
 // blockingNow reads whether privatize block is on, and for how many addresses. It reads the hosts file again only
 // when the file changed, since it can be large.
 func (a *App) blockingNow() (bool, int) {
+	if a.HostsFile == "" && appBlocking() { // the Privatize app blocks: live counts what its lists cover
+		if a.appRules == nil {
+			if r, err := filterRules(); err == nil {
+				a.appRules = r
+			}
+		}
+		names := 0
+		if a.appRules != nil {
+			names = a.appRules.Size()
+		}
+		a.blockSeen = &blockSeen{on: true, names: names, app: true}
+		return true, names
+	}
 	if a.HostsFile == "" {
 		if on, entries, ok := filterBlocking(); ok {
 			a.blockSeen = &blockSeen{on: on, names: entries}
@@ -309,7 +324,28 @@ type blockSeen struct {
 	on    bool
 	names int
 	set   map[string]bool // the blocked names, when on
+	app   bool            // the Privatize app blocks, not privatize
 }
+
+// noteApp tells the view whether the Privatize app is what blocks: then what its lists cover counts as blocked, and
+// live doesn't try to add to the block itself.
+func (a *App) noteApp(v *liveView) {
+	if a.blockSeen != nil && a.blockSeen.app && a.appRules != nil {
+		rules := a.appRules
+		v.appMatch = func(host string) bool { b, _ := rules.Blocked(host); return b }
+		v.addNote = appNote
+		return
+	}
+	if v.appMatch != nil {
+		v.appMatch = nil
+		if v.addNote == appNote {
+			v.addNote = ""
+		}
+	}
+}
+
+// appBlocks says whether the Privatize app was what blocked, when live last looked.
+func (a *App) appBlocks() bool { return a.blockSeen != nil && a.blockSeen.app }
 
 // blockedSet is the names blocking stops now, read with blockingNow.
 func (a *App) blockedSet() map[string]bool {
@@ -344,7 +380,10 @@ func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
 	}
 	if os.Geteuid() != 0 {
 		fmt.Fprintf(a.Out, "%s\n\n", a.bold("See the companies "+strings.ToLower(thisComputer()[:1])+thisComputer()[1:]+" tries to reach, live."))
-		if on, names := a.blockingNow(); on {
+		if on, _ := a.blockingNow(); on && a.appBlocks() {
+			fmt.Fprintf(a.Out, "This needs your password, for one thing: to run %s, which will watch\naddress lookups and nothing else. Live changes nothing, and nothing is saved or sent.\n\n", path)
+			fmt.Fprintf(a.Out, "The Privatize app is blocking on %s, so live shows what it blocks.\n\n", thisComputerInText())
+		} else if on, names := a.blockingNow(); on {
 			fmt.Fprintf(a.Out, "This needs your password, to run %s, which will watch address lookups and\nnothing else, and to block any data collector that still gets through. Nothing is sent anywhere.\n\n", path)
 			fmt.Fprintf(a.Out, "Blocking is on, so %s never leave %s.\n\n", n(names, "blocked address", "blocked addresses"), thisComputerInText())
 		} else {

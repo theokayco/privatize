@@ -95,6 +95,18 @@ Exit codes: 0 done, 3 the system couldn't be changed, 4 the scam list couldn't b
 	}
 	// The filter, unless the hosts file was asked for (or a hosts file named, as tests do).
 	if useFilter() && !*noFilter && !*core && !*full && *path == "" && !*printOnly {
+		if appBlocking() { // the Privatize app's VPN blocks already
+			switch sub {
+			case "on":
+				return a.blockAppOn(file, blockOpts{quiet: *quiet})
+			case "update":
+				return a.blockAppOn(file, blockOpts{quiet: *quiet, updating: true})
+			case "off":
+				return a.blockAppOff(file, *quiet)
+			case "status", "":
+				return a.blockAppStatus(file, *f.json)
+			}
+		}
 		switch sub {
 		case "on":
 			return a.blockFilterOn(file, blockOpts{scams: !*noScams, quiet: *quiet})

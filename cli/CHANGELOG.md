@@ -2,6 +2,17 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.6.1
+
+- On a Mac with the Privatize app's VPN on, `privatize block` now knows the app is already blocking.
+  `sudo privatize block on` says so and starts nothing; it removes the backup list or filter an earlier privatize
+  left, since they aren't needed while the app blocks. `privatize block` says "Blocking is on: the Privatize app
+  blocks data collectors on this Mac", and the menu shows "Blocking is on · by the Privatize app".
+- `privatize live` counts what the app blocks as blocked, and doesn't try to add to the block itself while the app
+  is the one blocking.
+- `sudo privatize block off` removes only what privatize set up, and says the app keeps blocking until it's turned
+  off in the app.
+
 ## 1.6.0
 
 - New: on a Mac and on Linux, `privatize block` works the way the Privatize app does. `sudo privatize block on`

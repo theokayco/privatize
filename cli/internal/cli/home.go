@@ -28,6 +28,7 @@ type homeState struct {
 	plan     string
 	blocking bool
 	names    int
+	app      bool // the Privatize app blocks
 }
 
 // keyReader is the menu's view of the keyboard; prompts read whole lines from the same reader.
@@ -111,6 +112,10 @@ func (a *App) homeState() homeState {
 			}
 		}
 	}
+	if a.HostsFile == "" && useFilter() && appBlocking() {
+		s.blocking, s.app = true, true
+		return s
+	}
 	if a.HostsFile == "" {
 		if on, entries, ok := filterBlocking(); ok {
 			s.blocking, s.names = on, entries
@@ -135,6 +140,9 @@ func (a *App) homeHeader(st homeState) []string {
 	blocking := a.dim("○ Blocking is off")
 	if st.blocking {
 		blocking = a.green("●") + " Blocking is on" + a.dim(" · "+n(st.names, "address", "addresses"))
+		if st.app {
+			blocking = a.green("●") + " Blocking is on" + a.dim(" · by the Privatize app")
+		}
 	}
 	plan := a.dim(st.plan + " plan")
 	if st.pro {

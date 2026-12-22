@@ -83,6 +83,7 @@ type liveView struct {
 	addNote   string                            // why new ones can't be blocked, when they can't
 	disguised map[string]*lookup.CompanySummary // a site's own address → the data collector it leads to
 	suspects  map[string]bool                   // looked like tracking, not blocked yet
+	appMatch  func(string) bool                 // what the Privatize app blocks, when it's the one blocking
 }
 
 func (v *liveView) setBlocking(on bool, names int, set map[string]bool) {
@@ -91,7 +92,7 @@ func (v *liveView) setBlocking(on bool, names int, set map[string]bool) {
 
 // isBlocked says whether blocking on this computer stops host now.
 func (v *liveView) isBlocked(host string) bool {
-	return v.blockingHere() && (v.set[host] || v.added[host])
+	return v.blockingHere() && (v.set[host] || v.added[host] || (v.appMatch != nil && v.appMatch(host)))
 }
 
 // blockingHere is blocking that live should mention: on, on the computer it watches.

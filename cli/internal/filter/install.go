@@ -13,6 +13,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -280,6 +281,18 @@ func Check(timeout time.Duration) (ok bool, where string) {
 
 // Pointed says whether the system's lookups are set to go to the filter, and if not, where they go.
 func Pointed() (bool, string) { return systemPointed() }
+
+// AppDNS is the address the Privatize app's VPN answers lookups on, on a Mac.
+const AppDNS = "10.111.222.2"
+
+// AppBlocking says whether the Privatize app's VPN handles this computer's lookups, so the app blocks already.
+func AppBlocking() bool {
+	if runtime.GOOS != "darwin" {
+		return false
+	}
+	_, where := systemPointed()
+	return where == AppDNS
+}
 
 // Running says whether the filter answers now.
 func Running() bool { return Ping(time.Second) != "" }

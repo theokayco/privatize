@@ -8,6 +8,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/theokayco/privatize/cli/internal/filter"
 	"io"
 	"io/fs"
 	"os"
@@ -60,6 +61,7 @@ type App struct {
 	Width     int                             // the terminal's width, when not the real one
 	keys      *bufio.Reader
 	blockSeen *blockSeen
+	appRules  *filter.Rules // what the Privatize app's lists cover, for live while the app blocks
 	blocker   *liveBlocker
 	// OpenLive opens live from the menu; tests swap it, since live needs an administrator.
 	OpenLive func() int
