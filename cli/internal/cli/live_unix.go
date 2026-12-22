@@ -5,9 +5,12 @@ package cli
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -107,4 +110,47 @@ func startCapture(path string, args ...string) (out io.Reader, stop func(), exit
 		return msg
 	}
 	return pr, stop, exited, nil
+}
+
+// rawKeys is rawTerminal for the menu: Ctrl-C arrives as a key too, so leaving the menu puts the terminal back.
+// consoleColors is for Windows; a Mac or Linux terminal reads colour codes already.
+func consoleColors() bool { return true }
+
+func rawKeys() (func(), error) {
+	saved, err := stty("-g")
+	if err != nil {
+		return nil, err
+	}
+	if _, err := stty("-icanon", "-echo", "-isig", "min", "1", "time", "0"); err != nil {
+		return nil, err
+	}
+	return func() { stty(saved) }, nil
+}
+
+// runElevated runs privatize itself through sudo, by its full path (sudo doesn't look in the person's own folders).
+// The password prompt is sudo's; privatize never sees it. ran is false when privatize is already root.
+func runElevated(ctx context.Context, out io.Writer, args []string) (code int, ran bool) {
+	if os.Geteuid() == 0 {
+		return 0, false
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return 0, false
+	}
+	if p, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = p
+	}
+	fmt.Fprintf(out, "This changes a system file, so your %s asks for your password.\n", systemName())
+	c := exec.CommandContext(ctx, sudo, append([]string{"--", exe}, args...)...)
+	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+	err = c.Run()
+	var ee *exec.ExitError
+	switch {
+	case err == nil:
+		return ExitOK, true
+	case errors.As(err, &ee):
+		return ee.ExitCode(), true
+	}
+	fmt.Fprintln(out, "Couldn't ask for an administrator:", err)
+	return ExitInput, true
 }

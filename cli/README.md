@@ -15,7 +15,10 @@ One file for macOS, Linux and Windows. No dependencies beyond Go's standard libr
 # 1. Install (macOS and Linux; or download below, or: go install github.com/theokayco/privatize/cli/cmd/privatize@latest)
 brew install theokayco/tap/privatize
 
-# 2. Ask about an address
+# 2. Open the menu: watch live, block, check a link, sign in
+privatize
+
+# Or use the commands directly. Ask about an address:
 privatize who graph.facebook.com
 
 # 3. Read your Pi-hole log
@@ -129,7 +132,8 @@ List 2026-12-14 · read offline, nothing was sent.
 
 ## Commands
 
-Every command takes `--help`. Most take `--json` for output a program can read. Flags can go before or after
+`privatize` on its own, in a terminal, opens a menu for the everyday things; every item runs one of the commands
+below. Every command takes `--help`. Most take `--json` for output a program can read. Flags can go before or after
 file names.
 
 ### Free, offline, no account

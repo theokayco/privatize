@@ -3,7 +3,10 @@
 // layout of Project Nayuki's reference encoder. No outside packages, like the rest of the CLI.
 package qr
 
-import "errors"
+import (
+	"errors"
+	"strings"
+)
 
 // Code is a square of modules; true is dark.
 type Code struct {
@@ -360,6 +363,27 @@ func (c *Code) Lines(quiet int) []string {
 			}
 		}
 		out = append(out, string(line))
+	}
+	return out
+}
+
+// BigLines draws each module as two full blocks on a line of its own: about four times the area of Lines, and no
+// half blocks, which some terminals draw with gaps between lines. It needs a terminal about 2*(Size+2*quiet) wide
+// and Size+2*quiet tall.
+func (c *Code) BigLines(quiet int) []string {
+	n := c.Size + 2*quiet
+	var out []string
+	for y := 0; y < n; y++ {
+		var b strings.Builder
+		for x := 0; x < n; x++ {
+			xx, yy := x-quiet, y-quiet
+			if xx >= 0 && yy >= 0 && xx < c.Size && yy < c.Size && c.modules[yy][xx] {
+				b.WriteString("██")
+			} else {
+				b.WriteString("  ")
+			}
+		}
+		out = append(out, b.String())
 	}
 	return out
 }

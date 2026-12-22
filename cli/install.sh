@@ -158,7 +158,7 @@ esac
 say ""
 say "${green}${bold}Privatize CLI $version is installed.${off}"
 say ""
-say "  Try:"
+say "  Type privatize to start: a menu shows what it can do. Or try:"
 say ""
 cmd "privatize who graph.facebook.com" "Who's behind an address"
 cmd "privatize live" "Watch the data collectors your computer connects to"

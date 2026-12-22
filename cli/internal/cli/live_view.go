@@ -335,12 +335,12 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 		out = append(out, "")
 	}
 	out = out[:h-1]
-	keys, note := "q quit   p pause   ↑↓ look closer", "It only watches. Nothing is blocked, saved or sent."
+	keys, note := "q quit   p pause   ↑↓ look closer", "Watching only. To block them: sudo privatize block on"
 	if v.selected != "" {
 		keys = "q quit   p pause   ↑↓ look closer   esc back"
 	}
 	if len([]rune(keys+note))+3 > inner {
-		note = "Only watches"
+		note = "Nothing sent"
 	}
 	line(v.dim(ends(keys, note, inner)))
 	return out

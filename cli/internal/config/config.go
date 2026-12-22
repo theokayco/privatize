@@ -39,6 +39,7 @@ type Config struct {
 	Plan       string `json:"plan,omitempty"`
 	SignedIn   bool   `json:"signed_in,omitempty"` // the key is this computer's own, made by `privatize login` in the browser
 	SavedAt    string `json:"saved_at,omitempty"`
+	Welcomed   bool   `json:"welcomed,omitempty"` // the menu's first-run welcome was shown
 }
 
 // Path is config.json's path.

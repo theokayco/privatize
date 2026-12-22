@@ -1,0 +1,394 @@
+package cli
+
+// `privatize` on its own, in a terminal, opens a short menu for people who don't want to learn the commands, the way
+// `claude` does. Every item runs the same command a script would; nothing is only reachable from the menu. Piped or
+// with any argument, privatize behaves exactly as before.
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/theokayco/privatize/cli/internal/api"
+	"github.com/theokayco/privatize/cli/internal/config"
+	"github.com/theokayco/privatize/cli/internal/hosts"
+)
+
+type homeItem struct{ key, label, about string }
+
+type homeState struct {
+	key      string
+	pro      bool
+	plan     string
+	blocking bool
+	names    int
+}
+
+// keyReader is the menu's view of the keyboard; prompts read whole lines from the same reader.
+func (a *App) keyReader() *bufio.Reader {
+	if a.keys == nil {
+		a.keys = bufio.NewReader(a.In)
+	}
+	return a.keys
+}
+
+func (a *App) home() int {
+	cfg, _ := config.Load()
+	if key, _ := config.Key(); key == "" && !cfg.Welcomed {
+		if quit := a.welcome(); quit {
+			return ExitOK
+		}
+	}
+	for {
+		st := a.homeState()
+		choice := a.menu(a.homeHeader(st), a.homeItems(st))
+		if choice == "quit" {
+			return ExitOK
+		}
+		a.homeDo(choice, st)
+		if !a.pause() {
+			return ExitOK
+		}
+	}
+}
+
+// welcome is the first screen on a computer that isn't signed in. Signing in is offered, never required.
+func (a *App) welcome() (quit bool) {
+	fmt.Fprintln(a.Out)
+	fmt.Fprintln(a.Out, "  "+a.bold("Welcome to Privatize"))
+	fmt.Fprintln(a.Out, "  See and block the data collectors on this computer.")
+	choice := a.menu(nil, []homeItem{
+		{"app", "Use Pro from the app", "Link this computer with your phone; no account needed"},
+		{"email", "Sign in with email", "In your browser"},
+		{"skip", "Skip for now", "Everything free works without signing in"},
+	})
+	if c, err := config.Load(); err == nil {
+		c.Welcomed = true
+		_ = config.Save(c)
+	}
+	switch choice {
+	case "quit":
+		return true
+	case "app":
+		a.signIn(loginQR)
+	case "email":
+		a.signIn(loginBrowser)
+	}
+	return false
+}
+
+func (a *App) signIn(how loginHow) {
+	a.action(func() int { return a.browserLogin(how) })
+}
+
+func (a *App) homeState() homeState {
+	s := homeState{plan: "Free"}
+	s.key, _ = config.Key()
+	if s.key != "" {
+		s.plan = "Signed in"
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		me, err := api.New(Version, s.key).Me(ctx)
+		cancel()
+		if err == nil {
+			if me.Type == "cli" && me.ActiveUntil > a.Now().Unix() {
+				s.pro, s.plan = true, "Pro"
+			} else {
+				s.plan = "Free, signed in"
+			}
+		}
+	}
+	content, _ := os.ReadFile(a.hostsFile())
+	info, on := hosts.Read(content)
+	s.blocking, s.names = on, info.Names
+	return s
+}
+
+func (a *App) hostsFile() string {
+	if a.HostsFile != "" {
+		return a.HostsFile
+	}
+	return hosts.DefaultPath()
+}
+
+func (a *App) homeHeader(st homeState) []string {
+	blocking := "Blocking is off"
+	if st.blocking {
+		blocking = "Blocking is on (" + n(st.names, "address", "addresses") + ")"
+	}
+	return []string{"", "  " + a.bold("Privatize") + a.dim(" "+Version+"  ·  ") + st.plan + a.dim("  ·  ") + blocking}
+}
+
+func (a *App) homeItems(st homeState) []homeItem {
+	var items []homeItem
+	if liveSupported {
+		items = append(items, homeItem{"live", "Watch live", "See data collectors as your computer connects to them"})
+	}
+	if st.blocking {
+		items = append(items, homeItem{"block", "Turn blocking off", "Your hosts file goes back to how it was"})
+	} else {
+		items = append(items, homeItem{"block", "Turn blocking on", "Block data collectors on this whole computer"})
+	}
+	check := "Is this link a scam?"
+	if !st.pro {
+		check += " (Pro)"
+	}
+	items = append(items,
+		homeItem{"check", "Check a link", check},
+		homeItem{"who", "Who is this?", "Type an address or a company"})
+	if st.key == "" {
+		items = append(items, homeItem{"plan", "Sign in", "Use Pro from the Privatize app, or your account"})
+	} else {
+		items = append(items, homeItem{"plan", "Your plan", "Pro, this computer, sign out"})
+	}
+	return append(items, homeItem{"help", "All commands", "For scripts and more options"}, homeItem{"quit", "Quit", ""})
+}
+
+func (a *App) homeDo(choice string, st homeState) {
+	switch choice {
+	case "live":
+		a.action(func() int { return a.Run([]string{"live"}) })
+	case "block":
+		sub := "on"
+		if st.blocking {
+			sub = "off"
+		}
+		a.admin("block", sub)
+	case "check":
+		if link := a.ask("Paste a link to check: "); link != "" {
+			a.action(func() int { return a.Run([]string{"check", link}) })
+		}
+	case "who":
+		q := a.ask("Type an address (like graph.facebook.com) or a company (like Meta): ")
+		switch {
+		case q == "":
+		case strings.Contains(q, ".") && !strings.Contains(q, " "):
+			a.action(func() int { return a.Run([]string{"who", q}) })
+		default:
+			a.action(func() int { return a.Run([]string{"company", q}) })
+		}
+	case "plan":
+		if st.key == "" {
+			fmt.Fprintln(a.Out)
+			switch a.menu(nil, []homeItem{
+				{"app", "Use Pro from the app", "Link this computer with your phone"},
+				{"email", "Sign in with email", "In your browser"},
+				{"back", "Back", ""},
+			}) {
+			case "app":
+				a.signIn(loginQR)
+			case "email":
+				a.signIn(loginBrowser)
+			}
+			return
+		}
+		a.action(func() int { return a.Run([]string{"status"}) })
+		fmt.Fprintln(a.Out)
+		if a.menu(nil, []homeItem{{"back", "Back", ""}, {"out", "Sign out", "Disconnect this computer"}}) == "out" {
+			a.action(func() int { return a.Run([]string{"logout"}) })
+		}
+	case "help":
+		fmt.Fprintln(a.Out)
+		a.usage(a.Out)
+	}
+}
+
+// action runs a command with Ctrl-C of its own: it stops the command and comes back to the menu.
+func (a *App) action(run func() int) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	old := a.ctx
+	a.ctx = ctx
+	defer func() { a.ctx = old }()
+	fmt.Fprintln(a.Out)
+	return run()
+}
+
+// admin runs a command that changes the system: through sudo on a Mac or Linux (the password prompt is sudo's own,
+// privatize never sees it), and as it is where privatize already runs as an administrator.
+func (a *App) admin(args ...string) int {
+	if a.HostsFile != "" {
+		args = append(args, "--hosts", a.HostsFile)
+	}
+	return a.action(func() int {
+		elevate := a.Elevate
+		if elevate == nil {
+			elevate = func(args []string) (int, bool) { return runElevated(a.ctx, a.Out, args) }
+		}
+		if code, ran := elevate(args); ran {
+			return code
+		}
+		return a.Run(args)
+	})
+}
+
+// ask reads one line, shown as typed. Empty means never mind.
+func (a *App) ask(prompt string) string {
+	fmt.Fprint(a.Out, "\n  "+prompt)
+	line, _ := a.keyReader().ReadString('\n')
+	return strings.TrimSpace(line)
+}
+
+// pause waits after a command so its output can be read; false means quit.
+func (a *App) pause() bool {
+	fmt.Fprintln(a.Out)
+	fmt.Fprintln(a.Out, a.dim("  Press Enter for the menu, or q to quit."))
+	restore, err := a.raw()
+	if err != nil {
+		line, rerr := a.keyReader().ReadString('\n')
+		return rerr == nil && strings.TrimSpace(strings.ToLower(line)) != "q"
+	}
+	defer restore()
+	switch a.readKey() {
+	case "q", "esc", "ctrl-c", "ctrl-d", "eof":
+		return false
+	}
+	return true
+}
+
+func (a *App) raw() (func(), error) {
+	if a.Raw != nil {
+		return a.Raw()
+	}
+	return rawKeys()
+}
+
+// menu shows items to pick with the arrow keys and Enter, or by number. "quit" when the person leaves.
+func (a *App) menu(header []string, items []homeItem) string {
+	for _, h := range header {
+		fmt.Fprintln(a.Out, h)
+	}
+	fmt.Fprintln(a.Out)
+	restore, err := a.raw()
+	if err != nil {
+		return a.menuByNumber(items)
+	}
+	defer restore()
+	if a.Color {
+		fmt.Fprint(a.Out, "\x1b[?25l") // hide the cursor while the menu is up
+		defer fmt.Fprint(a.Out, "\x1b[?25h")
+	}
+	width, _ := terminalSize()
+	if a.Width > 0 {
+		width = a.Width
+	}
+	sel := 0
+	draw := func(again bool) {
+		if again && a.Color {
+			fmt.Fprintf(a.Out, "\x1b[%dA", len(items)+2)
+		}
+		for i, it := range items {
+			if a.Color {
+				fmt.Fprint(a.Out, "\r\x1b[K")
+			}
+			fmt.Fprintln(a.Out, a.menuLine(i, it, i == sel, width))
+		}
+		fmt.Fprintln(a.Out)
+		fmt.Fprintln(a.Out, a.dim("  ↑ ↓ to move, Enter to choose, q to quit"))
+	}
+	draw(false)
+	for {
+		k := a.readKey()
+		switch k {
+		case "up", "k":
+			sel = (sel - 1 + len(items)) % len(items)
+		case "down", "j", "tab":
+			sel = (sel + 1) % len(items)
+		case "enter":
+			fmt.Fprintln(a.Out)
+			return items[sel].key
+		case "q", "esc", "ctrl-c", "ctrl-d", "eof":
+			fmt.Fprintln(a.Out)
+			return "quit"
+		default:
+			if d, err := strconv.Atoi(k); err == nil && d >= 1 && d <= len(items) {
+				sel = d - 1
+				draw(true)
+				fmt.Fprintln(a.Out)
+				return items[sel].key
+			}
+			continue
+		}
+		draw(true)
+	}
+}
+
+func (a *App) menuLine(i int, it homeItem, selected bool, width int) string {
+	num := fmt.Sprintf("%d.", i+1)
+	label := fmt.Sprintf("%-20s", it.label)
+	about := it.about
+	room := width - 4 - 3 - 20 - 2 - 1
+	if room < 12 {
+		about = ""
+	} else if utf8.RuneCountInString(about) > room {
+		about = string([]rune(about)[:room-1]) + "…"
+	}
+	if selected {
+		return "  " + a.blue("❯ "+num+" ") + a.bold(label) + "  " + a.dim(about)
+	}
+	return "    " + a.dim(num) + " " + label + "  " + a.dim(about)
+}
+
+// menuByNumber is the menu where keys can't be read one at a time (Windows, for now): type a number and Enter.
+func (a *App) menuByNumber(items []homeItem) string {
+	for i, it := range items {
+		fmt.Fprintf(a.Out, "    %d. %-20s  %s\n", i+1, it.label, a.dim(it.about))
+	}
+	for {
+		fmt.Fprint(a.Out, "\n  Type a number and press Enter (q to quit): ")
+		line, err := a.keyReader().ReadString('\n')
+		s := strings.TrimSpace(strings.ToLower(line))
+		if err != nil && s == "" || s == "q" {
+			return "quit"
+		}
+		if d, err := strconv.Atoi(s); err == nil && d >= 1 && d <= len(items) {
+			return items[d-1].key
+		}
+	}
+}
+
+// readKey reads one key press: "up", "down", "enter", "esc", "ctrl-c", "eof" or the character typed.
+func (a *App) readKey() string {
+	r := a.keyReader()
+	b, err := r.ReadByte()
+	if err != nil {
+		return "eof"
+	}
+	switch b {
+	case 0x1b:
+		if r.Buffered() == 0 {
+			return "esc"
+		}
+		c, _ := r.ReadByte()
+		if c != '[' && c != 'O' {
+			return "esc"
+		}
+		d, _ := r.ReadByte()
+		for d >= '0' && d <= '9' || d == ';' { // e.g. ESC [ 1 ; 5 A
+			if d, err = r.ReadByte(); err != nil {
+				return "other"
+			}
+		}
+		switch d {
+		case 'A':
+			return "up"
+		case 'B':
+			return "down"
+		}
+		return "other"
+	case '\r', '\n':
+		return "enter"
+	case '\t':
+		return "tab"
+	case 3:
+		return "ctrl-c"
+	case 4:
+		return "ctrl-d"
+	}
+	return strings.ToLower(string(rune(b)))
+}

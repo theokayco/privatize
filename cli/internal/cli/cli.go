@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"flag"
@@ -51,6 +52,13 @@ type App struct {
 	// PollInterval and PollTimeout are for upgrade and login; tests shorten them.
 	PollInterval, PollTimeout time.Duration
 	OpenURL                   func(string) error
+
+	// For the menu that plain `privatize` opens; tests set these.
+	HostsFile string                          // the hosts file the menu reads and changes (default: the system's)
+	Raw       func() (func(), error)          // reads keys one at a time; returns what puts the terminal back
+	Elevate   func(args []string) (int, bool) // runs a command as an administrator; false when it didn't run
+	Width     int                             // the terminal's width, when not the real one
+	keys      *bufio.Reader
 }
 
 type command struct {
@@ -86,7 +94,7 @@ func Main(args []string) int {
 	a := &App{Out: os.Stdout, Err: os.Stderr, In: os.Stdin, Now: time.Now, PollInterval: 2 * time.Second, PollTimeout: 30 * time.Minute}
 	a.InIsTTY = isTTY(os.Stdin)
 	a.OutIsTTY = isTTY(os.Stdout)
-	a.Color = a.OutIsTTY && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb"
+	a.Color = a.OutIsTTY && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb" && consoleColors()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	a.ctx = ctx
@@ -111,6 +119,9 @@ func (a *App) Run(args []string) int {
 	}
 	args = rest
 	if len(args) == 0 {
+		if a.InIsTTY && a.OutIsTTY {
+			return a.home()
+		}
 		a.usage(a.Out)
 		return ExitOK
 	}
@@ -172,6 +183,7 @@ func (a *App) usage(w io.Writer) {
 	fmt.Fprintf(w, `%s
 
 Usage: privatize <command> [options]
+Type privatize on its own for a menu.
 
 Free, no account:
 `, a.bold("privatize · Find data collectors in your network, apps and links."))

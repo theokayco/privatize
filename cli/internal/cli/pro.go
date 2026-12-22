@@ -144,14 +144,14 @@ func (a *App) openBrowser(link string) error {
 // login, logout, status
 
 func (a *App) login(args []string) int {
-	f := a.newFlags("login", "login [--no-browser]  |  login <licence-key>  |  login -  |  login --email you@example.com",
+	f := a.newFlags("login", "login [--browser | --no-browser]  |  login <licence-key>  |  login -  |  login --email you@example.com",
 		fmt.Sprintf(`Connects this computer to Privatize, for CLI Pro, Pro in the app and API customers. The free commands need no
 account.
 
-Have Pro in the Privatize app? It includes CLI Pro: scan the QR code with your phone's camera and tap
-Connect in the app. No account or email needed.
+Have Pro in the Privatize app? It includes CLI Pro. In the app, open Settings > Linked Computers > Link a
+Computer, scan the QR code and tap Connect. No account or email needed.
 
-Otherwise, sign in with your email in the browser, check that the page shows the same code as your
+Otherwise, or with --browser, sign in with your email in the browser, check that the page shows the same code as your
 terminal, and choose Approve. There's nothing to copy or paste. On a server, open the link on your phone.
 
 This computer gets a key of its own, saved readable only by you. Your dashboard lists your computers and can
@@ -161,12 +161,14 @@ You can still use a licence key: give it here, or - to read it from standard inp
 shell history. --email sends a new licence key from %s; the old licence key stops working.
 For automation, set PRIVATIZE_API_KEY instead.`, systemName(), config.DevelopersEmail),
 		`  privatize login
+  privatize login --browser
   privatize login --no-browser
   privatize login pvz_cli_…
   pbpaste | privatize login -
   privatize login --email you@example.com`)
 	email := f.String("email", "", "email a new licence key to this address")
 	noBrowser := f.Bool("no-browser", false, "only print the link and the code")
+	browser := f.Bool("browser", false, "sign in with your email in the browser, with no QR code")
 	pos, code := a.parse(f, args)
 	if code >= 0 {
 		return code
@@ -190,7 +192,16 @@ For automation, set PRIVATIZE_API_KEY instead.`, systemName(), config.Developers
 		return a.usageError("login", "give one licence key, or none to sign in with your browser")
 	}
 	if len(pos) == 0 {
-		return a.browserLogin(*noBrowser)
+		how := loginAuto
+		switch {
+		case *browser && *noBrowser:
+			return a.usageError("login", "choose --browser or --no-browser, not both")
+		case *browser:
+			how = loginBrowser
+		case *noBrowser:
+			how = loginNoBrowser
+		}
+		return a.browserLogin(how)
 	}
 	key := strings.TrimSpace(pos[0])
 	if key == "-" {
@@ -221,7 +232,7 @@ For automation, set PRIVATIZE_API_KEY instead.`, systemName(), config.Developers
 		return a.fail("login", err)
 	}
 	old, _ := config.Load()
-	if err := config.Save(config.Config{LicenseKey: key, SignedIn: old.SignedIn && old.LicenseKey == key}); err != nil {
+	if err := config.Save(config.Config{LicenseKey: key, SignedIn: old.SignedIn && old.LicenseKey == key, Welcomed: old.Welcomed}); err != nil {
 		return a.fail("login", err)
 	}
 	if old.LicenseKey != key { // pasting the key this computer already has mustn't stop it
@@ -235,8 +246,19 @@ For automation, set PRIVATIZE_API_KEY instead.`, systemName(), config.Developers
 	return ExitOK
 }
 
+// loginHow is how browserLogin offers the approval: auto shows the QR code for the app on a terminal and opens the
+// browser otherwise; noBrowser never opens it; qr is for the menu's "Use Pro from the app"; browser always opens it.
+type loginHow int
+
+const (
+	loginAuto loginHow = iota
+	loginNoBrowser
+	loginQR
+	loginBrowser
+)
+
 // browserLogin connects this computer: a short code here and in the browser, an approval there, a key of its own back.
-func (a *App) browserLogin(noBrowser bool) int {
+func (a *App) browserLogin(how loginHow) int {
 	old, err := config.Load()
 	if err != nil { // find out before asking anyone to approve anything
 		return a.fail("login", err)
@@ -248,18 +270,26 @@ func (a *App) browserLogin(noBrowser bool) int {
 	}
 	fmt.Fprintf(a.Out, "Connect this computer to Privatize.\n\n  Your code: %s\n\n", a.bold(l.UserCode))
 	// Pro in the Privatize app includes CLI Pro: scan this with the phone's camera and tap Connect in the app.
-	if l.AppURL != "" && a.OutIsTTY && a.Color {
+	showQR := l.AppURL != "" && a.OutIsTTY && a.Color && how != loginBrowser
+	if showQR {
 		if code, err := qr.Encode(l.AppURL); err == nil {
-			fmt.Fprintln(a.Out, "Have Pro in the Privatize app? Scan this with your phone's camera:")
+			fmt.Fprintln(a.Out, "Have Pro in the Privatize app? In the app, open Settings → Linked Computers → Link a Computer")
+			fmt.Fprintln(a.Out, "and scan this. Your phone's camera works too.")
 			fmt.Fprintln(a.Out)
-			for _, line := range code.Lines(2) {
+			// A quiet zone of 4 modules, as scanners expect. Big squares when the window has room: easier to scan.
+			lines := code.Lines(4)
+			if w, h := terminalSize(); h >= code.Size+8+14 && w >= 2*(code.Size+8)+4 {
+				lines = code.BigLines(4)
+			}
+			for _, line := range lines {
 				fmt.Fprintf(a.Out, "  \x1b[30;107m%s\x1b[0m\n", line) // dark on light, whatever the terminal's theme
 			}
 			fmt.Fprintln(a.Out)
+			fmt.Fprintf(a.Out, "Can't scan it? In the app, choose Link a Computer, then Type the Code: %s\n\n", a.bold(l.UserCode))
 		}
 	}
 	// With a QR code on screen, the browser waits to be asked: the phone may be the one approving.
-	opened := !noBrowser && a.hasBrowser() && (l.AppURL == "" || !a.OutIsTTY || !a.Color) && a.openBrowser(l.URL) == nil
+	opened := (how == loginBrowser || how == loginAuto && !showQR) && a.hasBrowser() && a.openBrowser(l.URL) == nil
 	if opened {
 		fmt.Fprintln(a.Out, "Your browser is opening. Check that it shows the same code, then choose Approve.")
 		fmt.Fprintf(a.Out, "If it doesn't open, use this link:\n\n  %s\n\n", a.blue(l.URL))
@@ -275,10 +305,14 @@ func (a *App) browserLogin(noBrowser bool) int {
 		fmt.Fprintln(a.Err, "Nobody approved it in time, so nothing changed. Run `privatize login` to try again.")
 		return ExitNetwork
 	}
+	if errors.Is(err, context.Canceled) {
+		fmt.Fprintln(a.Out, "\nStopped. Nothing changed.")
+		return ExitStopped
+	}
 	if err != nil {
 		return a.fail("login", err)
 	}
-	if err := config.Save(config.Config{LicenseKey: got.Key, SignedIn: true}); err != nil {
+	if err := config.Save(config.Config{LicenseKey: got.Key, SignedIn: true, Welcomed: old.Welcomed}); err != nil {
 		// Don't leave a key behind that nobody holds.
 		_ = api.New(Version, got.Key).Logout(a.ctx)
 		fmt.Fprintln(a.Err, "Approved, but the key couldn't be saved here, so this computer was disconnected again.")
@@ -286,7 +320,7 @@ func (a *App) browserLogin(noBrowser bool) int {
 	}
 	a.disconnect(old)
 	if got.FromApp || got.Email == "" {
-		fmt.Fprintf(a.Out, "\n%s This computer is “%s” in the app, under Settings → Your computers.\n", a.bold("Connected with Pro from the Privatize app."), got.Name)
+		fmt.Fprintf(a.Out, "\n%s This computer is “%s” in the app, under Settings → Linked Computers.\n", a.bold("Connected with Pro from the Privatize app."), got.Name)
 	} else {
 		fmt.Fprintf(a.Out, "\n%s This computer is “%s” on your dashboard.\n", a.bold("Signed in as "+got.Email+"."), got.Name)
 	}

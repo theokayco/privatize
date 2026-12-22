@@ -2,6 +2,19 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.5.0
+
+- Type `privatize` on its own for a menu: watch live, turn blocking on or off (it asks for your password itself),
+  check a link, look up an address or a company, sign in. Piped or with a command, nothing changed.
+- The first time, a welcome offers to link this computer with the Privatize app on your phone, sign in with email,
+  or skip. Everything free works without signing in.
+- The QR code for the app is bigger when the window has room, with the full margin scanners expect, and the code
+  to type by hand is shown under it.
+- `privatize login --browser` signs in with your email in the browser, with no QR code.
+- On Windows the menu works with the arrow keys too, and an older console window turns colour codes on instead of
+  showing stray characters.
+- The bottom line of `privatize live` now says how to block what it shows.
+
 ## 1.4.0
 
 - New: `privatize block` blocks data collectors on the whole computer, for every app and browser.

@@ -30,7 +30,7 @@ type liveSource struct {
 func (a *App) live(args []string) int {
 	f := a.newFlags("live", "live [log-file] [--demo]",
 		`Shows the companies this computer tries to reach, as it happens: how many tracking requests, to whom, and which
-addresses. It only watches. Nothing is blocked, saved or sent.
+addresses. Live itself only looks; nothing is saved or sent. To block them, run: sudo privatize block on
 
 To see lookups it runs tcpdump as administrator, so it asks for your password. tcpdump is told to watch address
 lookups (DNS, port 53) and nothing else; the rest of privatize runs as you.
