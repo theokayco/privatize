@@ -142,14 +142,14 @@ file names.
 |---|---|
 | `privatize who <address\|link>...` | Names the company behind each address: company, parent, what it is, risk, and whether it's a data collector, a service, protected or not listed. Reads standard input when no addresses are given. |
 | `privatize scan <log>...` | Reads DNS logs and ranks the data collectors by tracking requests, with role, risk, top addresses and devices. `--since 24h\|7d\|2026-12-20`, `--top N` (0 for all), `--device 192.168.1.20`, `--format`. |
-| `privatize live [log]` | A full-screen view of the companies this computer tries to reach, as it happens (macOS and Linux). It only watches: nothing is blocked, saved or sent. Runs the system's `tcpdump` through `sudo`, which asks for your password. Give a DNS log to follow a whole home instead, or `--demo` for made-up traffic. Arrow keys look closer at a company, `p` pauses, `q` quits. |
+| `privatize live [log]` | A full-screen view of the companies this computer tries to reach, as it happens (macOS and Linux). Nothing is sent anywhere. With blocking off it only watches. With blocking on it shows what's blocked and what still gets through, blocks what gets through right away, and finds data collectors hiding under a site's own address (a CNAME that leads to one) and blocks those too; addresses that only look like tracking are marked, and `b` blocks them. Runs the system's `tcpdump` through `sudo`, which asks for your password. Give a DNS log to follow a whole home instead, or `--demo` for made-up traffic. Arrow keys look closer at a company, `p` pauses, `q` quits. |
 | `privatize report <log>... --html out.html \| --csv out.csv` | The same as a self-contained HTML page and/or CSV. |
 | `privatize audit [folder]` | Tracking SDKs and data-collector addresses in an app or web project, with App Privacy label and Data safety hints. `--fail-on data_collectors\|high` exits 1 for CI. |
 | `privatize company <id\|name>` | What a company does, what such services typically collect, its addresses and SDKs. Uses the API with CLI Pro or an API key, otherwise the built-in map (`--offline`). |
 | `privatize watch <log>` | Follows a log like `tail -F` and says the first time a new data collector appears; `--notify` for a desktop notification. Flags addresses on the built-in scam list. |
 | `privatize version` | The CLI's version and the data's `list_version` and `updated_at`. |
 | `privatize update-data` | Downloads the newest snapshot (one plain download, no key). Later runs use whichever is newer: built in or downloaded. |
-| `sudo privatize block on\|off\|update` | Blocks data collectors on the whole computer, for every app and browser, by adding their addresses to the hosts file in one marked section, IPv4 and IPv6. `off` removes exactly that section. Your own lines and names you've mapped stay as they are, protected addresses are never blocked, and the first run keeps `hosts.privatize-backup`. With CLI Pro it adds the hourly scam list; `update` every hour keeps it current. `privatize block` shows what's blocked. On Windows (in Terminal opened as administrator) it uses the core list of the 2,321 most common data-collector addresses: Windows reads the hosts file slowly and lookups wait while it does. `--core` uses that list anywhere. |
+| `sudo privatize block on\|off\|update\|add` | Blocks data collectors on the whole computer, for every app and browser, by adding their addresses to the hosts file in one marked section, IPv4 and IPv6. `off` removes exactly that section. Your own lines and names you've mapped stay as they are, protected addresses are never blocked, and the first run keeps `hosts.privatize-backup`. With CLI Pro it adds the hourly scam list; `update` every hour keeps it current. `privatize block` shows what's blocked, and `block add <address>` adds one. Besides each data collector's own address it writes out about 75,000 known addresses under them (from 1Hosts), since a hosts file can't block "everything under" a domain. On Windows (in Terminal opened as administrator) it uses the core list of the 2,321 most common data-collector addresses: Windows reads the hosts file slowly and lookups wait while it does. `--core` uses that list anywhere. |
 
 Logs `scan`, `live`, `report` and `watch` read: Pi-hole (`pihole.log`), dnsmasq and router syslog (also OpenWrt
 `logread`), AdGuard Home (`querylog.json`), BIND query logs, Unbound (`log-queries: yes`), Pi-hole CSV exports
@@ -243,6 +243,9 @@ certificate.
 - Code: MIT, Copyright 2026 The Okay Company. See `LICENSE`.
 - Built-in data: company map and SDK map CC BY-SA 4.0 (Privatize); lists from AdAway (CC BY 3.0) and
   ShadowWhisperer/BlockLists (Unlicense). `privatize version --json` lists the sources.
+- `block` also writes out the addresses under our data-collector domains one by one, since a hosts file blocks only
+  exact addresses. Those come from [1Hosts](https://github.com/badmojr/1Hosts) Lite by badmojr, under MPL-2.0
+  (`internal/data/subdomains.txt.gz`, made by `tools/subhosts`, keeps that licence).
 - Files written by `sync` carry GPL-3.0, since the hourly feed includes HaGeZi's lists.
 
 ## Dependencies

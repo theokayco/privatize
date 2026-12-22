@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
 	"os"
@@ -18,7 +19,7 @@ import (
 )
 
 func (a *App) block(args []string) int {
-	f := a.newFlags("block", "block [on | off | status | update] [--core] [--no-scams] [--hosts file] [--print] [--json]",
+	f := a.newFlags("block", "block [on | off | status | update | add <address>...] [--core] [--no-scams] [--hosts file] [--print] [--json]",
 		`Blocks data collectors on this whole computer, for every app and browser, by adding their addresses to the
 system's hosts file (`+hosts.DefaultPath()+`). Nothing keeps running in the background, and what you visit is
 never sent anywhere.
@@ -27,6 +28,7 @@ never sent anywhere.
   off      stop: removes exactly what on added, and nothing else
   status   what's blocked now (the default)
   update   the same as on, with the newest lists; run it every hour to keep the scam list current
+  add      add addresses to the block while it's on (live does this for data collectors that get through)
 
 Changing the hosts file needs an administrator: on a Mac or Linux run on, off and update with sudo; on Windows,
 in Terminal opened as administrator. The first time, privatize
@@ -34,8 +36,10 @@ keeps a copy of your hosts file next to it (hosts.privatize-backup). Your own li
 you've mapped yourself are left alone. Sign-in pages and other addresses on the protected list are never
 blocked. Each address gets an IPv4 and an IPv6 line.
 
-It blocks exact addresses, the way a hosts file works: a data collector that uses a brand-new address, or an app
-that looks addresses up its own way, can get past it. On Linux every lookup reads the file, which adds a few
+A hosts file blocks exact addresses only, so besides each data collector's own address, block writes out about
+75,000 addresses known to be used under them (from 1Hosts, MPL-2.0). One that uses a brand-new address, or an
+app that looks addresses up its own way, can still get past it: privatize live shows what does, and blocks it
+too (add one yourself with: sudo privatize block add <address>). On Linux every lookup reads the file, which adds a few
 milliseconds to each. For every device at home, see privatize sync.
 
 On Windows, block uses the core list: about `+fmt.Sprint(len(data.Core()))+` of the most common data-collector addresses. Windows
@@ -55,15 +59,16 @@ Exit codes: 0 done, 3 the hosts file couldn't be read or changed, 4 the scam lis
 	path := f.String("hosts", "", "the hosts file to change (default "+hosts.DefaultPath()+")")
 	printOnly := f.Bool("print", false, "print the lines on would add, and change nothing")
 	quiet := f.Bool("quiet", false, "print only problems (for scheduled runs)")
+	stdin := f.Bool("stdin", false, "with add: read addresses a line at a time, and print each one added")
 	pos, code := a.parse(f, args)
 	if code >= 0 {
 		return code
 	}
-	if len(pos) > 1 {
-		return a.usageError("block", "pick one of on, off, status or update")
+	if len(pos) > 1 && pos[0] != "add" {
+		return a.usageError("block", "pick one of on, off, status, update or add")
 	}
 	sub := "status"
-	if len(pos) == 1 {
+	if len(pos) >= 1 {
 		sub = pos[0]
 	}
 	if runtime.GOOS == "windows" {
@@ -82,6 +87,8 @@ Exit codes: 0 done, 3 the hosts file couldn't be read or changed, 4 the scam lis
 		return a.blockOff(file, *quiet)
 	case "status":
 		return a.blockStatus(file, *f.json)
+	case "add":
+		return a.blockAdd(file, pos[1:], *stdin, *quiet)
 	}
 	return a.usageError("block", fmt.Sprintf("there's no %q: pick on, off, status or update", sub))
 }
@@ -94,7 +101,8 @@ type blockList struct {
 	info       hosts.Info
 	collectors int
 	scams      int
-	note       string // said once, when the scam list isn't included
+	learned    []string // found by live on this computer; kept through on and update
+	note       string   // said once, when the scam list isn't included
 }
 
 func (a *App) blockList(content []byte, wantScams, core, updating bool) (blockList, int) {
@@ -130,6 +138,13 @@ func (a *App) blockList(content []byte, wantScams, core, updating bool) (blockLi
 				if add(h) {
 					bl.collectors++
 				}
+			}
+		}
+		// "taboola.com" in the list means everything under it, but a hosts file blocks only that exact address, so
+		// the addresses trackers really use under those domains are written out one by one too.
+		for _, h := range data.Subdomains() {
+			if add(h) {
+				bl.collectors++
 			}
 		}
 	}
@@ -198,7 +213,14 @@ func (a *App) blockOn(file string, o blockOpts) int {
 	if code >= 0 {
 		return code
 	}
-	section := hosts.Section(bl.names, bl.info, hosts.UsesCRLF(content))
+	// Addresses live found on this computer stay blocked through on and update.
+	for _, h := range hosts.Learned(content) {
+		if !slices.Contains(bl.names, h) {
+			bl.names = append(bl.names, h)
+			bl.learned = append(bl.learned, h)
+		}
+	}
+	section := hosts.SectionLearned(bl.names, bl.learned, bl.info, hosts.UsesCRLF(content))
 	if printOnly {
 		_, _ = a.Out.Write(section)
 		return ExitOK
@@ -237,6 +259,127 @@ func (a *App) blockOn(file string, o blockOpts) int {
 		a.blockScheduleHelp()
 	}
 	return ExitOK
+}
+
+// blockAdd adds addresses to the block while it's on (`privatize block add`). With --stdin it reads addresses a line
+// at a time until the input ends and prints each one it added: live runs it that way, once, as administrator.
+func (a *App) blockAdd(file string, names []string, stream, quiet bool) int {
+	if stream {
+		return a.blockAddStream(file)
+	}
+	if len(names) == 0 {
+		return a.usageError("block", "give one or more addresses to add")
+	}
+	added, err := a.addToBlock(file, names)
+	if errors.Is(err, errBlockingOff) {
+		if !quiet {
+			fmt.Fprintln(a.Out, "Blocking is off. Start it first with: "+a.adminCommand("block on"))
+		}
+		return ExitUsage
+	}
+	if err != nil {
+		return a.hostsProblem(file, err, "add")
+	}
+	if !quiet {
+		if len(added) == 0 {
+			fmt.Fprintln(a.Out, "Nothing to add: those are already blocked, protected, or not addresses.")
+		} else {
+			fmt.Fprintf(a.Out, "Added %s to the block.\n", n(len(added), "address", "addresses"))
+		}
+	}
+	return ExitOK
+}
+
+func (a *App) blockAddStream(file string) int {
+	lines := make(chan string)
+	go func() {
+		sc := bufio.NewScanner(a.In)
+		for sc.Scan() {
+			lines <- sc.Text()
+		}
+		close(lines)
+	}()
+	var batch []string
+	flush := func() {
+		if len(batch) == 0 {
+			return
+		}
+		added, err := a.addToBlock(file, batch)
+		batch = nil
+		if err != nil {
+			fmt.Fprintln(a.Err, err)
+			return
+		}
+		for _, h := range added {
+			fmt.Fprintln(a.Out, h)
+		}
+	}
+	// Addresses come in bursts (a page asks for many at once): wait for a quiet moment, so the file is written once.
+	quiet := time.NewTimer(time.Hour)
+	for {
+		select {
+		case l, ok := <-lines:
+			if !ok {
+				flush()
+				return ExitOK
+			}
+			if l = strings.TrimSpace(l); l != "" {
+				batch = append(batch, l)
+			}
+			quiet.Reset(300 * time.Millisecond)
+		case <-quiet.C:
+			flush()
+		}
+	}
+}
+
+var errBlockingOff = errors.New("blocking is off")
+
+// addToBlock adds names to the block section, marked as learned so on and update keep them, and returns the ones
+// it added. Protected addresses, names the owner mapped themselves and ones already blocked are left out.
+func (a *App) addToBlock(file string, names []string) ([]string, error) {
+	content, err := os.ReadFile(file)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	info, ok := hosts.Read(content)
+	if !ok {
+		return nil, errBlockingOff
+	}
+	s, _, err := data.Snapshot()
+	if err != nil {
+		return nil, err
+	}
+	protected := map[string]bool{}
+	for _, p := range s.Protected {
+		protected[p] = true
+	}
+	taken := hosts.Taken(content)
+	all := hosts.Names(content)
+	have := make(map[string]bool, len(all))
+	for _, h := range all {
+		have[h] = true
+	}
+	learned := hosts.Learned(content)
+	var added []string
+	for _, raw := range names {
+		h, ok := lookup.NormalizeHost(raw)
+		if !ok || have[h] || protected[h] || taken[h] || lookup.IsIP(h) || !strings.Contains(h, ".") {
+			continue
+		}
+		have[h] = true
+		all = append(all, h)
+		learned = append(learned, h)
+		added = append(added, h)
+	}
+	if len(added) == 0 {
+		return nil, nil
+	}
+	if err := hosts.Write(file, hosts.Replace(content, hosts.SectionLearned(all, learned, info, hosts.UsesCRLF(content)))); err != nil {
+		return nil, err
+	}
+	hosts.FlushDNS()
+	return added, nil
 }
 
 func (a *App) blockOff(file string, quiet bool) int {

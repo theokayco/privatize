@@ -2,6 +2,20 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.5.2
+
+- `privatize block` blocks far more of what gets through. A hosts file blocks exact addresses only, so blocking
+  `taboola.com` left `us-cds.taboola.com` open. Block now also writes out about 75,000 addresses known to be used
+  under the data-collector domains (from 1Hosts Lite, MPL-2.0): about 242,000 addresses on a Mac or Linux.
+- With blocking on, `privatize live` shows what's blocked as well as what got through: the big number is what was
+  blocked, each line in Just now ends with blocked or got through, and anything that gets through is blocked right
+  away (it ends with blocked now).
+- Live finds data collectors hiding under a site's own address, such as a site's `metrics.` address that leads to
+  Adobe, from where the address points, and blocks them. Addresses that aren't on any list but whose name says
+  tracking (`analytics.`, `telemetry.`, `pixel.`…) are marked maybe tracking, and `b` blocks them.
+- New: `sudo privatize block add <address>` adds addresses to the block. They stay through `block update`, and
+  `block off` removes them with the rest.
+
 ## 1.5.1
 
 - The menu opens with a box at the top, like `claude`: whether blocking is on, for how many addresses, and your plan.

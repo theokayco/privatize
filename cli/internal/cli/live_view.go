@@ -22,7 +22,7 @@ const (
 type liveCompany struct {
 	key   string
 	sum   *lookup.CompanySummary
-	count int
+	count int     // blocked and not
 	shown float64 // the bar's length on its way to count
 	last  time.Time
 	hosts map[string]int
@@ -32,7 +32,17 @@ type liveEvent struct {
 	at         time.Time
 	host, name string
 	scam       bool
+	status     string // one of the st… below, "" when blocking isn't on here
 }
+
+// What became of a request, shown at the end of its line in Just now.
+const (
+	stBlocked   = "blocked"   // on the block list: answered on this computer, nothing sent
+	stThrough   = "through"   // a data collector that isn't blocked yet
+	stAdded     = "added"     // got through once, and live has blocked it since
+	stDisguised = "disguised" // a site's own address that leads to a data collector
+	stSuspect   = "suspect"   // not on any list, but its name says tracking
+)
 
 // liveView is what the live screen knows and how it draws it. It touches no terminal, so tests can look at it.
 type liveView struct {
@@ -59,10 +69,29 @@ type liveView struct {
 	// is what got through.
 	here     bool
 	blocking bool
-	blocked  int // addresses in the hosts file's Privatize section
+	blocked  int             // addresses in the hosts file's Privatize section
+	set      map[string]bool // those addresses
+
+	// With blocking on, what's blocked shows up too: a blocked address is answered on this computer, but browsers
+	// also ask for its HTTPS record, which goes out and so can be seen. Not every app does, so live sees only some.
+	stopped   int                               // blocked requests live saw
+	caught    int                               // addresses live blocked because they got through
+	added     map[string]bool                   // those addresses
+	asking    map[string]bool                   // sent to the blocker, not added yet
+	pending   []string                          // for the blocker, sent by the loop
+	addNote   string                            // why new ones can't be blocked, when they can't
+	disguised map[string]*lookup.CompanySummary // a site's own address → the data collector it leads to
+	suspects  map[string]bool                   // looked like tracking, not blocked yet
 }
 
-func (v *liveView) setBlocking(on bool, names int) { v.blocking, v.blocked = on, names }
+func (v *liveView) setBlocking(on bool, names int, set map[string]bool) {
+	v.blocking, v.blocked, v.set = on, names, set
+}
+
+// isBlocked says whether blocking on this computer stops host now.
+func (v *liveView) isBlocked(host string) bool {
+	return v.blockingHere() && (v.set[host] || v.added[host])
+}
 
 // blockingHere is blocking that live should mention: on, on the computer it watches.
 func (v *liveView) blockingHere() bool { return v.here && v.blocking }
@@ -73,10 +102,40 @@ func thisComputerInText() string {
 
 func newLiveView(ix *lookup.Index, label, idle string, color bool, now time.Time) *liveView {
 	return &liveView{ix: ix, label: label, idle: idle, color: color, began: now, companies: map[string]*liveCompany{},
-		asked: map[string]time.Time{}, cache: map[string]lookup.Result{}, bucketAt: halfSecond(now)}
+		asked: map[string]time.Time{}, cache: map[string]lookup.Result{}, bucketAt: halfSecond(now),
+		added: map[string]bool{}, asking: map[string]bool{}, disguised: map[string]*lookup.CompanySummary{},
+		suspects: map[string]bool{}}
 }
 
 func halfSecond(t time.Time) int64 { return t.UnixMilli() / 500 }
+
+// again says whether key was seen within two seconds, and remembers it.
+func (v *liveView) again(key string, at time.Time) bool {
+	if t, ok := v.asked[key]; ok && at.Sub(t) < liveAgain {
+		return true
+	}
+	if len(v.asked) > 5000 {
+		for k, t := range v.asked {
+			if at.Sub(t) >= liveAgain {
+				delete(v.asked, k)
+			}
+		}
+	}
+	v.asked[key] = at
+	return false
+}
+
+func (v *liveView) resolve(host string) lookup.Result {
+	r, ok := v.cache[host]
+	if !ok {
+		if len(v.cache) > 50000 {
+			v.cache = map[string]lookup.Result{}
+		}
+		r = v.ix.Resolve(host)
+		v.cache[host] = r
+	}
+	return r
+}
 
 // add counts one lookup. The same address asked again within two seconds is one request: computers ask for IPv4,
 // IPv6 and HTTPS records separately, and a VPN repeats the question outside the tunnel.
@@ -91,50 +150,145 @@ func (v *liveView) add(e logs.Event, now time.Time) {
 	if at.IsZero() {
 		at = now
 	}
-	key := e.Client + " " + strings.ToLower(e.Host)
-	if t, ok := v.asked[key]; ok && at.Sub(t) < liveAgain {
+	if len(e.Aliases) > 0 {
+		v.answer(e, at)
 		return
 	}
-	if len(v.asked) > 5000 {
-		for k, t := range v.asked {
-			if at.Sub(t) >= liveAgain {
-				delete(v.asked, k)
-			}
-		}
+	if v.again(e.Client+" "+strings.ToLower(e.Host), at) {
+		return
 	}
-	v.asked[key] = at
-	r, ok := v.cache[e.Host]
-	if !ok {
-		if len(v.cache) > 50000 {
-			v.cache = map[string]lookup.Result{}
-		}
-		r = v.ix.Resolve(e.Host)
-		v.cache[e.Host] = r
-	}
+	r := v.resolve(e.Host)
 	if r.Error != "" {
 		return
 	}
 	v.lookups++
+	blocked := v.isBlocked(r.Host)
+	status := ""
+	if blocked {
+		status = stBlocked
+	}
 	switch {
 	case r.Kind == "scam":
 		v.scam++
-		v.push(liveEvent{at: at, host: r.Host, name: "On a scam list", scam: true})
+		v.push(liveEvent{at: at, host: r.Host, name: "On a scam list", scam: true, status: status})
 	case r.Kind == "data_collector" && r.Company != nil:
-		v.tracking++
-		v.roll(at)
-		if back := v.bucketAt - halfSecond(at); back >= 0 && back < liveBuckets {
-			v.bucket[(v.bucketAt-back)%liveBuckets]++
+		v.count(r.Company, r.Host, at, blocked)
+		if !blocked && v.blockingHere() {
+			status = stThrough
+			v.block(r.Host)
 		}
-		c := v.companies[r.Company.Key()]
-		if c == nil {
-			c = &liveCompany{key: r.Company.Key(), sum: r.Company, hosts: map[string]int{}}
-			v.companies[c.key] = c
+		v.push(liveEvent{at: at, host: r.Host, name: r.Company.Name, status: status})
+	case v.disguised[r.Host] != nil:
+		c := v.disguised[r.Host]
+		v.count(c, r.Host, at, blocked)
+		if !blocked {
+			status = stDisguised
 		}
-		c.count++
-		c.last = at
-		c.hosts[r.Host]++
-		v.push(liveEvent{at: at, host: r.Host, name: r.Company.Name})
+		v.push(liveEvent{at: at, host: r.Host, name: c.Name, status: status})
+	case blocked: // on the block list, though not a data collector by our map: one live found, or the owner added
+		v.stopped++
+		v.push(liveEvent{at: at, host: r.Host, name: "Blocked by you", status: stBlocked})
+	case r.Kind == "unlisted" && (r.Company == nil || r.Company.Fallback) && looksLikeTracking(r.Host):
+		if !v.suspects[r.Host] {
+			v.suspects[r.Host] = true
+		}
+		v.push(liveEvent{at: at, host: r.Host, name: "Not on our lists", status: stSuspect})
 	}
+}
+
+// answer looks at where an address points. A site's own address that leads to a data collector (metrics.site.com
+// to Adobe's omtrdc.net, say) is that data collector in disguise: no list can know every site's addresses.
+func (v *liveView) answer(e logs.Event, at time.Time) {
+	r := v.resolve(e.Host)
+	if r.Error != "" || r.Kind != "unlisted" || v.disguised[r.Host] != nil || v.again("= "+r.Host, at) {
+		return
+	}
+	for _, alias := range e.Aliases {
+		t := v.resolve(alias)
+		if t.Kind != "data_collector" || t.Company == nil {
+			continue
+		}
+		v.disguised[r.Host] = t.Company
+		delete(v.suspects, r.Host)
+		kept := v.recent[:0]
+		for _, old := range v.recent { // its question is already in Just now: say what it really is instead
+			if old.host != r.Host || old.status != stSuspect {
+				kept = append(kept, old)
+			}
+		}
+		v.recent = kept
+		v.count(t.Company, r.Host, at, false)
+		if v.blockingHere() {
+			v.block(r.Host)
+		}
+		v.push(liveEvent{at: at, host: r.Host, name: t.Company.Name, status: stDisguised})
+		return
+	}
+}
+
+// count adds one request to a data collector's row, the graph and the totals.
+func (v *liveView) count(company *lookup.CompanySummary, host string, at time.Time, blocked bool) {
+	if blocked {
+		v.stopped++
+	} else {
+		v.tracking++
+	}
+	v.roll(at)
+	if back := v.bucketAt - halfSecond(at); back >= 0 && back < liveBuckets {
+		v.bucket[(v.bucketAt-back)%liveBuckets]++
+	}
+	c := v.companies[company.Key()]
+	if c == nil {
+		c = &liveCompany{key: company.Key(), sum: company, hosts: map[string]int{}}
+		v.companies[c.key] = c
+	}
+	c.count++
+	c.last = at
+	c.hosts[host]++
+}
+
+// block asks for host to be added to the block, once.
+func (v *liveView) block(host string) {
+	if v.addNote != "" || v.added[host] || v.asking[host] || v.set[host] {
+		return
+	}
+	v.asking[host] = true
+	v.pending = append(v.pending, host)
+}
+
+// confirm is the blocker saying it added host.
+func (v *liveView) confirm(host string) {
+	delete(v.asking, host)
+	if v.added[host] {
+		return
+	}
+	v.added[host] = true
+	v.caught++
+	delete(v.suspects, host)
+	for i := range v.recent {
+		if v.recent[i].host == host && v.recent[i].status != stBlocked {
+			v.recent[i].status = stAdded
+		}
+	}
+}
+
+// trackingWords are labels that, in an address no list knows, mean tracking. Only whole labels count, so
+// "stats" matches stats.site.com but not statsbomb.com.
+var trackingWords = map[string]bool{
+	"analytics": true, "telemetry": true, "tracking": true, "tracker": true, "track": true, "trk": true,
+	"pixel": true, "beacon": true, "beacons": true, "metrics": true, "smetrics": true, "sstats": true,
+	"stats": true, "collect": true, "collector": true, "adserver": true, "adservice": true, "ads": true,
+	"adx": true, "tagmanager": true, "sgtm": true,
+}
+
+func looksLikeTracking(host string) bool {
+	labels := strings.Split(host, ".")
+	for _, l := range labels[:max(0, len(labels)-2)] { // not the site's own name
+		if trackingWords[l] {
+			return true
+		}
+	}
+	return false
 }
 
 func (v *liveView) push(e liveEvent) {
@@ -167,7 +321,7 @@ func (v *liveView) step(now time.Time) {
 		}
 		return from + (to-from)*0.3
 	}
-	v.shown = ease(v.shown, float64(v.tracking))
+	v.shown = ease(v.shown, float64(v.headline()))
 	for _, c := range v.companies {
 		c.shown = ease(c.shown, float64(c.count))
 	}
@@ -206,8 +360,23 @@ func (v *liveView) key(k string) bool {
 		}
 	case "esc":
 		v.selected = ""
+	case "b":
+		if v.blockingHere() {
+			for h := range v.suspects {
+				v.block(h)
+			}
+			v.suspects = map[string]bool{}
+		}
 	}
 	return false
+}
+
+// headline is the big number: with blocking on here, what was blocked; otherwise the tracking requests.
+func (v *liveView) headline() int {
+	if v.blockingHere() {
+		return v.stopped + v.caught
+	}
+	return v.tracking
 }
 
 func (v *liveView) ranking() []*liveCompany {
@@ -301,18 +470,28 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 	num := big(int(math.Round(v.shown)))
 	share := "nothing looked up yet"
 	if v.lookups > 0 {
-		share = fmt.Sprintf("%d%% of %s", int(math.Round(100*float64(v.tracking)/float64(v.lookups))), n(v.lookups, "lookup", "lookups"))
+		share = fmt.Sprintf("%d%% of %s", int(math.Round(100*float64(v.tracking+v.stopped)/float64(v.lookups))), n(v.lookups, "lookup", "lookups"))
 	}
-	word := "tracking requests"
-	if v.tracking == 1 {
+	word, second := "tracking requests", "to "+n(len(v.companies), "data collector", "data collectors")
+	if v.headline() == 1 {
 		word = "tracking request"
 	}
 	if v.blockingHere() {
-		word += " got through"
+		word += " blocked"
+		second = "from " + n(len(v.companies), "data collector", "data collectors")
+		switch {
+		case v.tracking == 0:
+			second += v.dim("  ·  nothing got through")
+		case v.caught > 0:
+			second += v.dim("  ·  ") + v.paint("33", fmt.Sprintf("%d got through", v.tracking)) + v.dim(", "+n(v.caught, "address", "addresses")+" blocked since")
+		default:
+			second += v.dim("  ·  ") + v.paint("33", fmt.Sprintf("%d got through", v.tracking))
+		}
+		share = "Live can't see every block, so the real number is higher"
 	}
 	line(v.blue(num[0]) + "   " + v.bold(word))
-	line(v.blue(num[1]) + "   " + "to " + n(len(v.companies), "data collector", "data collectors"))
-	line(v.blue(num[2]) + "   " + v.dim(share))
+	line(v.blue(num[1]) + "   " + truncate(second, inner-14))
+	line(v.blue(num[2]) + "   " + v.dim(truncate(share, inner-14)))
 	line("")
 	if h >= 22 {
 		top, bottom := v.graph(inner)
@@ -327,9 +506,9 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 		idle := []string{v.idle}
 		if v.blockingHere() {
 			idle = []string{
-				"Blocking is on: " + n(v.blocked, "address is", "addresses are") + " stopped on " + thisComputerInText() + ",",
-				"before anything is sent, so they don't show here.",
-				"Anything that still gets through shows up here.",
+				"Blocking is on: " + n(v.blocked, "address is", "addresses are") + " stopped on " + thisComputerInText() + ".",
+				"Blocked requests show up here when live can see them.",
+				"Any data collector that still gets through is blocked right away.",
 			}
 		}
 		for _, s := range idle {
@@ -369,13 +548,22 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 	out = out[:h-1]
 	keys, note := "q quit   p pause   ↑↓ look closer", "Watching only. To block them: sudo privatize block on"
 	if v.blockingHere() {
-		note = "Blocked ones never leave " + thisComputerInText()
+		note = "New ones are blocked as they show up"
+		if v.addNote != "" {
+			note = v.addNote
+		}
 	}
 	if v.selected != "" {
 		keys = "q quit   p pause   ↑↓ look closer   esc back"
 	}
+	if v.blockingHere() && len(v.suspects) > 0 {
+		keys += fmt.Sprintf("   b block maybe (%d)", len(v.suspects))
+	}
 	if len([]rune(keys+note))+3 > inner {
 		note = "Nothing sent"
+		if v.addNote != "" {
+			note = "Can't block new ones"
+		}
 	}
 	line(v.dim(ends(keys, note, inner)))
 	return out
@@ -462,22 +650,61 @@ func (v *liveView) sideLines(width, rows int, now time.Time) []string {
 		return v.companyLines(c, width, rows)
 	}
 	out := []string{v.dim("Just now")}
-	nameW := min(20, width*2/5)
+	nameW, tagW := 8, 0
+	for i, e := range v.recent {
+		if i < rows {
+			nameW = max(nameW, len([]rune(e.name))+1)
+			tagW = max(tagW, visibleLen(v.tag(e.status)))
+		}
+	}
+	nameW = min(nameW, 20, width*2/5)
+	clock := tagW == 0 || width >= 70 // with the words at the end, a narrow column has no room for the time
 	for _, e := range v.recent {
 		if len(out) >= rows {
 			break
 		}
-		name, host := fit(e.name, nameW-1)+" ", truncate(e.host, max(8, width-10-nameW))
+		tag := v.tag(e.status)
+		room := width - nameW - min(tagW+1, tagW)
+		if clock {
+			room -= 10
+		}
+		name, host := fit(e.name, nameW-1)+" ", truncate(e.host, max(8, room))
 		if e.scam {
 			name = v.paint("1;31", name)
+		} else if e.status == stSuspect {
+			name, host = v.dim(name), v.dim(host)
 		} else if now.Sub(e.at) < 900*time.Millisecond {
 			name = v.bold(name)
 		} else {
 			host = v.dim(host)
 		}
-		out = append(out, v.dim(e.at.Local().Format("15:04:05"))+"  "+name+host)
+		left := name + host
+		if clock {
+			left = v.dim(e.at.Local().Format("15:04:05")) + "  " + left
+		}
+		if tagW > 0 {
+			left = ends(left, tag, width)
+		}
+		out = append(out, left)
 	}
 	return out
+}
+
+// tag is the word at the end of a line in Just now.
+func (v *liveView) tag(status string) string {
+	switch status {
+	case stBlocked:
+		return v.paint("32", "blocked")
+	case stThrough:
+		return v.paint("33", "got through")
+	case stAdded:
+		return v.paint("32", "blocked now")
+	case stDisguised:
+		return v.paint("33", "in disguise")
+	case stSuspect:
+		return v.dim("maybe tracking")
+	}
+	return ""
 }
 
 // companyLines is the closer look at one company.
@@ -532,7 +759,11 @@ func comma(n int) string {
 func (v *liveView) goodbye(now time.Time) string {
 	s := fmt.Sprintf("Watched for %s: %s to %s.", v.clock(now), n(v.tracking, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"))
 	if v.blockingHere() {
-		s = fmt.Sprintf("Watched for %s with blocking on: %s got through, to %s.", v.clock(now), n(v.tracking, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"))
+		s = fmt.Sprintf("Watched for %s with blocking on: %s blocked, from %s, and %d got through.", v.clock(now),
+			n(v.stopped+v.caught, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"), v.tracking)
+		if v.caught > 0 {
+			s += fmt.Sprintf("\nLive blocked %s that got through. Undo with: sudo privatize block off", n(v.caught, "address", "addresses"))
+		}
 	}
 	var names []string
 	for i, c := range v.ranking() {
@@ -542,6 +773,9 @@ func (v *liveView) goodbye(now time.Time) string {
 	}
 	if len(names) > 0 {
 		s += "\nBusiest: " + strings.Join(names, ", ") + "."
+	}
+	if v.caught > 0 {
+		return s + "\n" + v.dim("Nothing was sent anywhere.")
 	}
 	return s + "\n" + v.dim("Nothing was saved or sent.")
 }

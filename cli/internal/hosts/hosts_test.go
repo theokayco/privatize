@@ -103,3 +103,24 @@ func TestWriteKeepsABackupOnce(t *testing.T) {
 		t.Fatalf("left files behind: %v", entries)
 	}
 }
+
+func TestLearnedAddressesAreKept(t *testing.T) {
+	info := Info{Lists: "2026-12-14", Updated: time.Date(2026, 12, 22, 0, 0, 0, 0, time.UTC)}
+	section := SectionLearned([]string{"a.example.com", "metrics.site.com"}, []string{"metrics.site.com"}, info, false)
+	content := Replace([]byte("127.0.0.1 localhost\n"), section)
+	if got := Learned(content); len(got) != 1 || got[0] != "metrics.site.com" {
+		t.Errorf("Learned = %v", got)
+	}
+	if got := Names(content); len(got) != 2 {
+		t.Errorf("Names = %v", got)
+	}
+	if info, ok := Read(content); !ok || info.Names != 2 {
+		t.Errorf("Read = %+v %v", info, ok)
+	}
+	if off := Replace(content, nil); string(off) != "127.0.0.1 localhost\n" {
+		t.Errorf("off left %q", off)
+	}
+	if got := Learned([]byte("# privatize-learned outside.example.com\n")); len(got) != 0 {
+		t.Errorf("a line outside the section counts: %v", got)
+	}
+}

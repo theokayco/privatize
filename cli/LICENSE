@@ -22,4 +22,6 @@ SOFTWARE.
 
 The data built into the binary (internal/data) is not covered by this licence:
 the company map and SDK map are CC BY-SA 4.0, the lists come from AdAway (CC BY 3.0)
-and ShadowWhisperer/BlockLists (Unlicense). See README.md, "Licences".
+and ShadowWhisperer/BlockLists (Unlicense), and the addresses `block` spells out under
+those domains (internal/data/subdomains.txt.gz) come from 1Hosts Lite by badmojr
+(MPL-2.0, https://github.com/badmojr/1Hosts). See README.md, "Licences".

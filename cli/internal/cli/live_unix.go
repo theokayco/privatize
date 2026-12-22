@@ -154,3 +154,17 @@ func runElevated(ctx context.Context, out io.Writer, args []string) (code int, r
 	fmt.Fprintln(out, "Couldn't ask for an administrator:", err)
 	return ExitInput, true
 }
+
+// blockerCommand runs `privatize block add --stdin` as administrator, through sudo unless already root. -n: sudo
+// remembers the password live just asked for, and if it doesn't, this fails instead of asking on the live screen.
+func blockerCommand(exe, hostsFile string) (*exec.Cmd, error) {
+	args := []string{"block", "add", "--stdin", "--hosts", hostsFile}
+	var c *exec.Cmd
+	if os.Geteuid() == 0 {
+		c = exec.Command(exe, args...)
+	} else {
+		c = exec.Command(sudo, append([]string{"-n", "--", exe}, args...)...)
+	}
+	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} // Ctrl-C stops live, which then closes this one's input
+	return c, nil
+}

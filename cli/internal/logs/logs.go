@@ -25,6 +25,8 @@ type Event struct {
 	Host   string    // as written in the log; the lookup normalizes it
 	Client string    // device address, "" when the log doesn't say
 	Type   string    // A, AAAA, HTTPS…, "" when unknown
+	// Aliases is set for an answer rather than a question: the names Host points to (its CNAME chain), in order.
+	Aliases []string
 }
 
 // Format names a log format.

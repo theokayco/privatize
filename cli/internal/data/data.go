@@ -31,6 +31,11 @@ var metaJSON []byte
 //go:embed core.txt
 var coreTxt string
 
+// subdomainsGz is made by tools/subhosts: addresses under our data-collector domains, one by one, from 1Hosts (MPL-2.0).
+//
+//go:embed subdomains.txt.gz
+var subdomainsGz []byte
+
 // Meta describes a snapshot without loading it.
 type Meta struct {
 	Format      int             `json:"format"`
@@ -268,6 +273,26 @@ func Snapshot() (*lookup.Snapshot, Meta, error) {
 }
 
 // Core is the short list for `privatize block --core` and Windows (written by tools/wincore).
+// Subdomains lists addresses under the data-collectors list's domains, spelled out, since a hosts file blocks only
+// exact addresses. Built from 1Hosts Lite (MPL-2.0); see tools/subhosts.
+func Subdomains() []string {
+	z, err := gzip.NewReader(bytes.NewReader(subdomainsGz))
+	if err != nil {
+		return nil
+	}
+	b, err := io.ReadAll(z)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, l := range strings.Split(string(b), "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+			names = append(names, l)
+		}
+	}
+	return names
+}
+
 func Core() []string {
 	var names []string
 	for _, l := range strings.Split(coreTxt, "\n") {

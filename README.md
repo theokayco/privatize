@@ -74,7 +74,7 @@ tracking code in a project, are in the [command line docs](cli#readme).
 | Folder | What it is | Licence |
 |---|---|---|
 | [`lists/`](lists) | The company map (which company is behind an address), the SDK map, the block lists and a signed offline snapshot | Code MIT; data CC BY-SA 4.0, CC BY 3.0, Unlicense |
-| [`cli/`](cli) | The `privatize` command line: `live`, `who`, `scan`, `report`, `audit` and more. Offline, free, no account | MIT |
+| [`cli/`](cli) | The `privatize` command line: `live`, `block`, `who`, `scan`, `report`, `audit` and more. Offline, free, no account | MIT; its block list of addresses under data-collector domains is from 1Hosts, MPL-2.0 |
 | [`libraries/`](libraries) | Small clients for JavaScript, Python, Go, Swift and Kotlin, with offline lookups | MIT |
 | [`mcp/`](mcp) | An MCP server, so AI assistants can name the company behind an address | MIT |
 | [`npx/`](npx) | `npx @privatize/cli audit`: lists the tracking SDKs and data collectors in a project | MIT |
@@ -105,6 +105,7 @@ tracking code in a project, are in the [command line docs](cli#readme).
 ## Licence
 
 Code is MIT (see `LICENSE` and each folder's own `LICENSE`). The data keeps its sources' licences, listed in
-[lists/LICENSE-DATA.md](lists/LICENSE-DATA.md).
+[lists/LICENSE-DATA.md](lists/LICENSE-DATA.md). The CLI's `internal/data/subdomains.txt.gz` comes from
+[1Hosts](https://github.com/badmojr/1Hosts) Lite by badmojr and stays under MPL-2.0.
 
 <p align="center"><sub><a href="https://privatize.app">privatize.app</a> · <a href="https://privatize.net">privatize.net</a> · <a href="https://developer.privatize.net">developer.privatize.net</a> · © 2026 The Okay Company™</sub></p>

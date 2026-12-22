@@ -59,3 +59,43 @@ exec sleep 60`)
 		t.Errorf("reason lost: %q", msg)
 	}
 }
+
+// The blocker runs `privatize block add --stdin` through sudo -n; this sudo stands in by echoing each name back as
+// added, and the other one says no, as sudo does when it no longer remembers the password.
+func TestLiveBlockerAddsAndSaysWhenItCant(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root goes without sudo")
+	}
+	old := sudo
+	defer func() { sudo = old }()
+	sudo = script(t, "sudo", `[ "$1" = -n ] && [ "$2" = -- ] && [ "$4" = block ] && [ "$5" = add ] && [ "$6" = --stdin ] || exit 9; exec cat`)
+	a, _, _ := newApp(t, "")
+	ctx := t.Context()
+	a.startLiveBlocker(ctx)
+	if note := a.sendToBlocker(ctx, []string{"metrics.example.com", "us-cds.taboola.com"}); note != "" {
+		t.Fatal(note)
+	}
+	for _, want := range []string{"metrics.example.com", "us-cds.taboola.com"} {
+		select {
+		case got := <-a.blockerAdded():
+			if got != want {
+				t.Errorf("added %q, want %q", got, want)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("nothing came back")
+		}
+	}
+	a.stopLiveBlocker()
+
+	sudo = script(t, "sudo", `echo "sudo: a password is required" >&2; exit 1`)
+	b, _, _ := newApp(t, "")
+	b.startLiveBlocker(ctx)
+	time.Sleep(200 * time.Millisecond)
+	if note := b.sendToBlocker(ctx, []string{"metrics.example.com"}); !strings.Contains(note, "block add metrics.example.com") {
+		t.Errorf("note = %q", note)
+	}
+	if b.blockerAdded() != nil {
+		t.Error("a failed blocker still delivers")
+	}
+	b.stopLiveBlocker()
+}

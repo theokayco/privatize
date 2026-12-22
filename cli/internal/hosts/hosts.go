@@ -183,6 +183,44 @@ func Section(names []string, info Info, crlf bool) []byte {
 	return b.Bytes()
 }
 
+// learnedKey starts a line naming an address that live found on this computer and blocked. Kept as comments, so
+// on and update can carry them over and the address lines stay plain.
+const learnedKey = "# privatize-learned "
+
+// Learned lists the addresses live added to the section on this computer.
+func Learned(content []byte) []string {
+	_, section, _, _ := Split(content)
+	var out []string
+	for _, line := range strings.Split(string(section), "\n") {
+		if h, ok := strings.CutPrefix(strings.TrimSpace(line), strings.TrimSpace(learnedKey)+" "); ok && h != "" {
+			out = append(out, strings.TrimSpace(h))
+		}
+	}
+	return out
+}
+
+// SectionLearned is Section, with the learned addresses (which must be among names) noted so they're kept.
+func SectionLearned(names, learned []string, info Info, crlf bool) []byte {
+	b := Section(names, info, crlf)
+	if len(learned) == 0 {
+		return b
+	}
+	nl := "\n"
+	if crlf {
+		nl = "\r\n"
+	}
+	learned = append([]string(nil), learned...)
+	sort.Strings(learned)
+	var notes strings.Builder
+	for i, h := range learned {
+		if i == 0 || h != learned[i-1] {
+			notes.WriteString(learnedKey + h + nl)
+		}
+	}
+	i := bytes.LastIndex(b, []byte(end))
+	return append(append(append([]byte(nil), b[:i]...), notes.String()...), b[i:]...)
+}
+
 // Replace puts section in place of the old one, or at the end. A nil section removes it.
 func Replace(content, section []byte) []byte {
 	before, _, after, ok := Split(content)

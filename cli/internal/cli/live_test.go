@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -185,9 +186,10 @@ func TestLiveNeedsTerminal(t *testing.T) {
 func TestLiveSaysWhenBlockingIsOn(t *testing.T) {
 	v := testView(t, false)
 	v.here = true
-	v.setBlocking(true, 488638)
-	idle := strings.Join(v.frame(100, 30, liveStart), "\n")
-	for _, want := range []string{"Blocking on", "488,638 addresses are stopped on " + thisComputerInText(), "Blocked ones never leave " + thisComputerInText()} {
+	v.setBlocking(true, 488638, map[string]bool{"graph.facebook.com": true})
+	frame := func() string { v.step(liveStart); return strings.Join(v.frame(110, 30, liveStart), "\n") }
+	idle := frame()
+	for _, want := range []string{"Blocking on", "488,638 addresses are stopped on " + thisComputerInText(), "New ones are blocked as they show up"} {
 		if !strings.Contains(idle, want) {
 			t.Errorf("missing %q:\n%s", want, idle)
 		}
@@ -195,17 +197,84 @@ func TestLiveSaysWhenBlockingIsOn(t *testing.T) {
 	if strings.Contains(idle, "Watching only") {
 		t.Errorf("says watching only with blocking on:\n%s", idle)
 	}
-	v.add(logs.Event{Time: liveStart, Host: "graph.facebook.com"}, liveStart)
-	v.step(liveStart)
-	if f := strings.Join(v.frame(100, 30, liveStart), "\n"); !strings.Contains(f, "tracking request got through") {
+
+	// A blocked address that still shows up (a browser asking for its HTTPS record) counts as blocked.
+	v.add(logs.Event{Time: liveStart, Host: "graph.facebook.com", Type: "Type65"}, liveStart)
+	if f := frame(); !strings.Contains(f, "tracking request blocked") || !strings.Contains(f, "nothing got through") || !strings.Contains(f, "blocked") {
+		t.Errorf("not shown as blocked:\n%s", f)
+	}
+	if len(v.pending) != 0 {
+		t.Errorf("asked to block an address that's blocked already: %v", v.pending)
+	}
+
+	// One that isn't on the list got through: it's handed to the blocker once, then shows as blocked now.
+	v.add(logs.Event{Time: liveStart, Host: "us-cds.taboola.com", Type: "A"}, liveStart)
+	v.add(logs.Event{Time: liveStart.Add(3 * time.Second), Host: "us-cds.taboola.com", Type: "A"}, liveStart)
+	if f := frame(); !strings.Contains(f, "2 got through") || !strings.Contains(f, "us-cds.taboola.com") {
 		t.Errorf("no got through:\n%s", f)
 	}
-	if g := v.goodbye(liveStart.Add(time.Minute)); !strings.Contains(g, "with blocking on: 1 tracking request got through") {
-		t.Error(g)
+	if !slices.Equal(v.pending, []string{"us-cds.taboola.com"}) {
+		t.Errorf("pending = %v", v.pending)
+	}
+	v.pending = nil
+	v.confirm("us-cds.taboola.com")
+	if f := frame(); !strings.Contains(f, "blocked now") || !strings.Contains(f, "1 address blocked since") {
+		t.Errorf("not blocked now:\n%s", f)
+	}
+
+	// A site's own address that leads to a data collector is found from the answer, and blocked.
+	v.add(logs.Event{Time: liveStart, Host: "metrics.example.com", Type: "A"}, liveStart)
+	v.add(logs.Event{Time: liveStart, Host: "metrics.example.com", Aliases: []string{"example.com.ssl.sc.omtrdc.net"}}, liveStart)
+	if f := frame(); !strings.Contains(f, "metrics.example.com") || !strings.Contains(f, "in disguise") || !strings.Contains(f, "Adobe") {
+		t.Errorf("disguise not found:\n%s", f)
+	}
+	if !slices.Equal(v.pending, []string{"metrics.example.com"}) {
+		t.Errorf("pending = %v", v.pending)
+	}
+	v.pending = nil
+
+	// One whose name only looks like tracking waits for b.
+	v.add(logs.Event{Time: liveStart, Host: "analytics.example-shop.com", Type: "A"}, liveStart)
+	if f := frame(); !strings.Contains(f, "maybe tracking") || !strings.Contains(f, "b block maybe (1)") {
+		t.Errorf("no suspect:\n%s", f)
+	}
+	if len(v.pending) != 0 {
+		t.Errorf("blocked a guess without asking: %v", v.pending)
+	}
+	t.Log(frame())
+	v.key("b")
+	if !slices.Equal(v.pending, []string{"analytics.example-shop.com"}) {
+		t.Errorf("b didn't block it: %v", v.pending)
+	}
+	if looksLikeTracking("statsbomb.com") || looksLikeTracking("stats.com") || !looksLikeTracking("stats.wp.com") {
+		t.Error("looksLikeTracking matches parts of names, or the site's own name")
+	}
+
+	g := v.goodbye(liveStart.Add(time.Minute))
+	for _, want := range []string{"with blocking on: 2 tracking requests blocked, from 3 data collectors, and 3 got through", "Live blocked 1 address that got through", "Nothing was sent anywhere"} {
+		if !strings.Contains(g, want) {
+			t.Errorf("goodbye misses %q:\n%s", want, g)
+		}
 	}
 	// A DNS log is another computer's, or a whole home's: this computer's hosts file says nothing about it.
 	v.here = false
-	if f := strings.Join(v.frame(100, 30, liveStart), "\n"); strings.Contains(f, "Blocking on") || !strings.Contains(f, "Watching only") {
+	if f := frame(); strings.Contains(f, "Blocking on") || !strings.Contains(f, "Watching only") {
 		t.Errorf("a log shows this computer's blocking:\n%s", f)
+	}
+}
+
+func TestParseTcpdumpAnswers(t *testing.T) {
+	e, ok := parseTcpdump("    1.1.1.1.53 > 10.0.0.2.5000: 1 2/0/0 metrics.example.com. CNAME example.com.ssl.sc.omtrdc.net., example.com.ssl.sc.omtrdc.net. A 66.235.1.2 (144)", liveStart)
+	if !ok || e.Host != "metrics.example.com" || !slices.Equal(e.Aliases, []string{"example.com.ssl.sc.omtrdc.net"}) {
+		t.Errorf("%+v %v", e, ok)
+	}
+	if e, ok := parseTcpdump("    10.0.0.2.5001 > 1.1.1.1.53: 2+ Type65? contentsquare.com. (35)", liveStart); !ok || e.Host != "contentsquare.com" || e.Type != "Type65" || e.Aliases != nil {
+		t.Errorf("%+v %v", e, ok)
+	}
+	if _, ok := parseTcpdump("    1.1.1.1.53 > 10.0.0.2.5002: 3 1/0/0 www.example.org. A 93.184.216.34 (64)", liveStart); ok {
+		t.Error("an answer without an alias isn't an event")
+	}
+	if _, ok := parseTcpdump("04:40:00.000000 IP (tos 0x0, ttl 64, id 1, offset 0, flags [none], proto UDP (17), length 65)", liveStart); ok {
+		t.Error("tcpdump's -v header line isn't an event")
 	}
 }

@@ -31,7 +31,12 @@ type liveSource struct {
 func (a *App) live(args []string) int {
 	f := a.newFlags("live", "live [log-file] [--demo]",
 		`Shows the companies this computer tries to reach, as it happens: how many tracking requests, to whom, and which
-addresses. Live itself only looks; nothing is saved or sent. To block them, run: sudo privatize block on
+addresses. Nothing is sent anywhere. To block them, run: sudo privatize block on
+
+With blocking on, live shows what's blocked and what still gets through, and blocks what gets through right
+away by adding it to the block. It also finds data collectors hiding under a site's own address (a site's
+metrics.example.com that leads to Adobe, say) and blocks them too. Addresses that only look like tracking are
+marked, and b blocks them. Undo it all with: sudo privatize block off
 
 To see lookups it runs tcpdump as administrator, so it asks for your password. tcpdump is told to watch address
 lookups (DNS, port 53) and nothing else; the rest of privatize runs as you.
@@ -86,10 +91,15 @@ Lookups that a browser or app encrypts itself (DNS over HTTPS) can't be seen her
 	v := newLiveView(ix, src.label, src.idle, a.Color, a.Now())
 	if !*demo && len(pos) == 0 {
 		v.here = true
-		v.setBlocking(a.blockingNow())
+		on, names := a.blockingNow()
+		v.setBlocking(on, names, a.blockedSet())
+		if on {
+			a.startLiveBlocker(ctx) // now, while sudo still remembers the password
+		}
 	}
 	runErr := a.liveLoop(ctx, src, v)
 	src.stop()
+	a.stopLiveBlocker()
 	fmt.Fprintln(a.Out, v.goodbye(a.Now()))
 	if runErr != nil {
 		return a.fail("live", runErr)
@@ -122,6 +132,8 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 			return err
 		case e := <-src.events:
 			v.add(e, a.Now())
+		case h := <-a.blockerAdded():
+			v.confirm(h)
 		case k := <-keys:
 			if v.key(k) {
 				return nil
@@ -135,7 +147,14 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 			now := a.Now()
 			if v.here && now.Sub(checked) >= 2*time.Second { // blocking turned on or off in another window
 				checked = now
-				v.setBlocking(a.blockingNow())
+				on, names := a.blockingNow()
+				v.setBlocking(on, names, a.blockedSet())
+			}
+			if len(v.pending) > 0 {
+				if note := a.sendToBlocker(ctx, v.pending); note != "" {
+					v.addNote = note
+				}
+				v.pending = nil
 			}
 			v.step(now)
 			frame := strings.Join(v.frame(w, h, now), "\x1b[K\r\n")
@@ -195,8 +214,23 @@ func keyNames(s string) []string {
 // tcpdump prints a question as "… 4321+ [1au] A? graph.facebook.com. (47)".
 var reTcpdumpQuery = regexp.MustCompile(`\s([A-Za-z0-9]+)\? ([A-Za-z0-9_.-]+)\.\s+\(`)
 
-// parseTcpdump reads one line of tcpdump's output.
+// With -v an answer names each record's owner: "… 1 2/0/0 metrics.site.com. CNAME site.com.ssl.sc.omtrdc.net., …".
+var reTcpdumpCNAME = regexp.MustCompile(`([A-Za-z0-9_.-]+)\. CNAME ([A-Za-z0-9_.-]+)\.`)
+
+// parseTcpdump reads one line of tcpdump's output: a question, or an answer that points one name at another. The
+// answers are how live sees a data collector hiding under a site's own address (metrics.site.com run by Adobe).
 func parseTcpdump(line string, now time.Time) (logs.Event, bool) {
+	if strings.Contains(line, " CNAME ") {
+		pairs := reTcpdumpCNAME.FindAllStringSubmatch(line, 8)
+		if len(pairs) == 0 {
+			return logs.Event{}, false
+		}
+		e := logs.Event{Time: now, Host: strings.ToLower(pairs[0][1])}
+		for _, p := range pairs {
+			e.Aliases = append(e.Aliases, strings.ToLower(p[2]))
+		}
+		return e, true
+	}
 	m := reTcpdumpQuery.FindStringSubmatch(line)
 	if m == nil || m[1] == "PTR" || m[1] == "SOA" || !strings.Contains(m[2], ".") {
 		return logs.Event{}, false
@@ -225,6 +259,13 @@ func (a *App) blockingNow() (bool, int) {
 	}
 	info, on := hosts.Read(content)
 	a.blockSeen = &blockSeen{path: path, mod: fi.ModTime(), size: fi.Size(), on: on, names: info.Names}
+	if on {
+		names := hosts.Names(content)
+		a.blockSeen.set = make(map[string]bool, len(names))
+		for _, h := range names {
+			a.blockSeen.set[h] = true
+		}
+	}
 	return on, info.Names
 }
 
@@ -234,6 +275,15 @@ type blockSeen struct {
 	size  int64
 	on    bool
 	names int
+	set   map[string]bool // the blocked names, when on
+}
+
+// blockedSet is the names blocking stops now, read with blockingNow.
+func (a *App) blockedSet() map[string]bool {
+	if a.blockSeen == nil {
+		return nil
+	}
+	return a.blockSeen.set
 }
 
 func thisComputer() string {
@@ -256,9 +306,11 @@ func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
 	}
 	if os.Geteuid() != 0 {
 		fmt.Fprintf(a.Out, "%s\n\n", a.bold("See the companies "+strings.ToLower(thisComputer()[:1])+thisComputer()[1:]+" tries to reach, live."))
-		fmt.Fprintf(a.Out, "This needs your password, for one thing: to run %s, which will watch\naddress lookups and nothing else. Live changes nothing, and nothing is saved or sent.\n\n", path)
 		if on, names := a.blockingNow(); on {
-			fmt.Fprintf(a.Out, "Blocking is on, so %s never leave %s. Live shows what still gets through.\n\n", n(names, "blocked address", "blocked addresses"), thisComputerInText())
+			fmt.Fprintf(a.Out, "This needs your password, to run %s, which will watch address lookups and\nnothing else, and to block any data collector that still gets through. Nothing is sent anywhere.\n\n", path)
+			fmt.Fprintf(a.Out, "Blocking is on, so %s never leave %s.\n\n", n(names, "blocked address", "blocked addresses"), thisComputerInText())
+		} else {
+			fmt.Fprintf(a.Out, "This needs your password, for one thing: to run %s, which will watch\naddress lookups and nothing else. Live changes nothing, and nothing is saved or sent.\n\n", path)
 		}
 		if err := sudoLogin(ctx); err != nil {
 			return nil, errors.New("it can't see lookups without an administrator's password. `privatize live --demo` shows how it looks")
@@ -268,7 +320,8 @@ func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
 	if runtime.GOOS == "darwin" {
 		iface = "all" // includes tunnels, so it also works behind a VPN
 	}
-	out, stop, exited, err := startCapture(path, "-l", "-n", "-p", "-i", iface, "dst port 53")
+	// Questions and answers: -v names the owner of each answer, which shows where an address really points.
+	out, stop, exited, err := startCapture(path, "-l", "-n", "-p", "-v", "-i", iface, "port 53")
 	if err != nil {
 		return nil, err
 	}

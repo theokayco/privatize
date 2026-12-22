@@ -60,6 +60,7 @@ type App struct {
 	Width     int                             // the terminal's width, when not the real one
 	keys      *bufio.Reader
 	blockSeen *blockSeen
+	blocker   *liveBlocker
 	// OpenLive opens live from the menu; tests swap it, since live needs an administrator.
 	OpenLive func() int
 }
