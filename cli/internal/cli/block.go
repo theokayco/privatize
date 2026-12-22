@@ -314,8 +314,10 @@ func (a *App) blockAddStream(file string) int {
 			fmt.Fprintln(a.Out, h)
 		}
 	}
-	// Addresses come in bursts (a page asks for many at once): wait for a quiet moment, so the file is written once.
-	quiet := time.NewTimer(time.Hour)
+	// The hosts file is large, and the system reads all of it again after every change, with lookups waiting
+	// meanwhile. So the file is written at most every streamEvery: the first address soon, the rest gathered.
+	var due <-chan time.Time
+	last := time.Time{}
 	for {
 		select {
 		case l, ok := <-lines:
@@ -326,14 +328,20 @@ func (a *App) blockAddStream(file string) int {
 			if l = strings.TrimSpace(l); l != "" {
 				batch = append(batch, l)
 			}
-			quiet.Reset(300 * time.Millisecond)
-		case <-quiet.C:
+			if due == nil {
+				due = time.After(max(time.Second, streamEvery-time.Since(last)))
+			}
+		case <-due:
 			flush()
+			last, due = time.Now(), nil
 		}
 	}
 }
 
 var errBlockingOff = errors.New("blocking is off")
+
+// streamEvery is the least time between two writes of the hosts file while live blocks what gets through.
+var streamEvery = 30 * time.Second
 
 // addToBlock adds names to the block section, marked as learned so on and update keep them, and returns the ones
 // it added. Protected addresses, names the owner mapped themselves and ones already blocked are left out.
@@ -378,7 +386,7 @@ func (a *App) addToBlock(file string, names []string) ([]string, error) {
 	if err := hosts.Write(file, hosts.Replace(content, hosts.SectionLearned(all, learned, info, hosts.UsesCRLF(content)))); err != nil {
 		return nil, err
 	}
-	hosts.FlushDNS()
+	hosts.FlushNames()
 	return added, nil
 }
 

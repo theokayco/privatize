@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -276,5 +277,46 @@ func TestParseTcpdumpAnswers(t *testing.T) {
 	}
 	if _, ok := parseTcpdump("04:40:00.000000 IP (tos 0x0, ttl 64, id 1, offset 0, flags [none], proto UDP (17), length 65)", liveStart); ok {
 		t.Error("tcpdump's -v header line isn't an event")
+	}
+}
+
+// A reader left behind after live would take the menu's next key press.
+func TestLiveKeyReaderStops(t *testing.T) {
+	r, w := io.Pipe()
+	defer w.Close()
+	keys, done, stopped := make(chan string, 4), make(chan struct{}), make(chan struct{})
+	go func() { readKeys(&slowReader{r}, keys, done); close(stopped) }()
+	w.Write([]byte("p"))
+	if k := <-keys; k != "p" {
+		t.Fatal(k)
+	}
+	close(done)
+	select {
+	case <-stopped:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the key reader kept going after live ended")
+	}
+}
+
+// slowReader gives up after a tenth of a second without input, as the terminal does while live runs.
+type slowReader struct{ r io.Reader }
+
+func (s *slowReader) Read(p []byte) (int, error) {
+	got := make(chan int, 1)
+	go func() { n, _ := s.r.Read(p); got <- n }()
+	select {
+	case n := <-got:
+		return n, nil
+	case <-time.After(100 * time.Millisecond):
+		return 0, io.EOF
+	}
+}
+
+func TestSideAddress(t *testing.T) {
+	for host, want := range map[string]bool{"metrics.site.com": true, "smetrics.site.co.uk": true, "site.com": false,
+		"www.site.com": false, "shop.site.com": false} {
+		if sideAddress(host) != want {
+			t.Errorf("sideAddress(%q) = %v", host, !want)
+		}
 	}
 }

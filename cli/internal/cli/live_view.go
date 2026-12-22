@@ -218,8 +218,10 @@ func (v *liveView) answer(e logs.Event, at time.Time) {
 		}
 		v.recent = kept
 		v.count(t.Company, r.Host, at, false)
-		if v.blockingHere() {
+		if v.blockingHere() && sideAddress(r.Host) {
 			v.block(r.Host)
+		} else {
+			v.suspects[r.Host] = true // could be the site itself: b blocks it, live doesn't on its own
 		}
 		v.push(liveEvent{at: at, host: r.Host, name: t.Company.Name, status: stDisguised})
 		return
@@ -279,6 +281,21 @@ var trackingWords = map[string]bool{
 	"pixel": true, "beacon": true, "beacons": true, "metrics": true, "smetrics": true, "sstats": true,
 	"stats": true, "collect": true, "collector": true, "adserver": true, "adservice": true, "ads": true,
 	"adx": true, "tagmanager": true, "sgtm": true,
+}
+
+// sideAddress is an address that isn't a site's own front door: not example.com, www.example.com or the like, which
+// a site can point at a service that is also a data collector while being the page people open.
+func sideAddress(host string) bool {
+	labels := strings.Split(host, ".")
+	if len(labels) < 3 {
+		return false
+	}
+	switch labels[0] {
+	case "www", "m", "app", "api", "shop", "store", "secure", "login", "account", "accounts", "auth", "mail", "web",
+		"home", "my", "go", "cdn", "static", "img", "images", "media", "assets":
+		return false
+	}
+	return true
 }
 
 func looksLikeTracking(host string) bool {

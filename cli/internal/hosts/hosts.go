@@ -317,6 +317,19 @@ func permission(err error) error {
 }
 
 // FlushDNS asks the system to forget cached answers, so the change applies at once. It's best effort.
+// FlushNames is for a few names added while blocking is on. macOS's mDNSResponder notices the changed file by
+// itself, so it isn't told to start over (that empties every cached address and makes every app look them up again,
+// which a page full of lookups feels as the internet stalling); only the system's small directory cache is cleared.
+func FlushNames() {
+	run := func(name string, args ...string) { _ = exec.Command(name, args...).Run() }
+	switch runtime.GOOS {
+	case "darwin":
+		run("dscacheutil", "-flushcache")
+	case "windows":
+		run("ipconfig", "/flushdns")
+	}
+}
+
 func FlushDNS() {
 	run := func(name string, args ...string) { _ = exec.Command(name, args...).Run() }
 	switch runtime.GOOS {

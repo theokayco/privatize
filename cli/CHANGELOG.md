@@ -2,6 +2,17 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.5.3
+
+- Fixed: with blocking on, `privatize live` slowed the internet. Each address it blocked rewrote the hosts file and
+  told the Mac to forget every address it had looked up, several times a minute, and pages stalled while the Mac
+  read the large file again. Live now adds what gets through at most every 30 seconds, and leaves the Mac's
+  address memory alone.
+- Fixed: after live, the menu could miss key presses (Enter seemed to do nothing). Live now stops reading keys when
+  it closes.
+- Live no longer blocks a site's own main address (like `www.` or the bare name) because it leads to a data
+  collector; it marks it in disguise, and `b` blocks it if you want.
+
 ## 1.5.2
 
 - `privatize block` blocks far more of what gets through. A hosts file blocks exact addresses only, so blocking

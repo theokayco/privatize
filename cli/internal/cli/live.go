@@ -119,7 +119,17 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 		restore()
 	}()
 	keys := make(chan string, 16)
-	go readKeys(a.In, keys)
+	done, stopped := make(chan struct{}), make(chan struct{})
+	go func() { readKeys(a.In, keys, done); close(stopped) }()
+	// Before the terminal is put back, the reader stops: one left waiting would take the next key press away from
+	// the menu (or the password prompt) that comes after live.
+	defer func() {
+		close(done)
+		select {
+		case <-stopped:
+		case <-time.After(time.Second):
+		}
+	}()
 	tick := time.NewTicker(80 * time.Millisecond)
 	defer tick.Stop()
 	last, lw, lh := "", 0, 0
@@ -167,16 +177,30 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 	}
 }
 
-// readKeys turns bytes from the terminal into key names.
-func readKeys(r io.Reader, out chan<- string) {
+// readKeys turns bytes from the terminal into key names, until done. The terminal is set to give up a read after a
+// tenth of a second without a key (rawTerminal), so it notices done in time.
+func readKeys(r io.Reader, out chan<- string, done <-chan struct{}) {
 	buf := make([]byte, 64)
 	for {
+		select {
+		case <-done:
+			return
+		default:
+		}
+		began := time.Now()
 		nr, err := r.Read(buf)
 		for _, k := range keyNames(string(buf[:nr])) {
-			out <- k
+			select {
+			case out <- k:
+			case <-done:
+				return
+			}
 		}
-		if err != nil || nr == 0 {
+		if err != nil && !errors.Is(err, io.EOF) {
 			return
+		}
+		if nr == 0 && time.Since(began) < 50*time.Millisecond { // no wait at all: the terminal went away
+			time.Sleep(100 * time.Millisecond)
 		}
 	}
 }

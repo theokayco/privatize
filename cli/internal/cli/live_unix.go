@@ -35,7 +35,8 @@ func rawTerminal() (func(), error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := stty("-icanon", "-echo", "min", "1", "time", "0", "susp", "undef"); err != nil {
+	// min 0 time 1: a read gives up after a tenth of a second without a key, so live can stop its reader.
+	if _, err := stty("-icanon", "-echo", "min", "0", "time", "1", "susp", "undef"); err != nil {
 		return nil, err
 	}
 	return func() { stty(saved) }, nil
