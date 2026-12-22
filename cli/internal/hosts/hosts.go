@@ -30,6 +30,10 @@ type Info struct {
 	Names   int       // how many names are blocked
 	Updated time.Time // when the section was written
 	Core    bool      // only the short core list (--core, and always on Windows)
+	Compact bool      // the compact list: what a hosts file holds without slowing lookups (default on Mac and Linux)
+	// OneLine writes only the IPv4 line for each name. macOS answers the IPv6 question from it too (measured), and
+	// its hosts file costs grow with every line; Linux and Windows need both lines.
+	OneLine bool
 }
 
 // DefaultPath is the system hosts file.
@@ -108,6 +112,7 @@ func Read(content []byte) (Info, bool) {
 					info.Updated, _ = time.Parse(time.RFC3339, v)
 				case "set":
 					info.Core = v == "core"
+					info.Compact = v == "compact"
 				}
 			}
 		}
@@ -125,6 +130,12 @@ func Names(content []byte) []string {
 		}
 	}
 	return names
+}
+
+// HasIPv6Lines says whether the section writes an IPv6 line for its names.
+func HasIPv6Lines(content []byte) bool {
+	_, section, _, _ := Split(content)
+	return bytes.Contains(section, []byte("\n:: "))
 }
 
 // Taken lists the names the owner's own lines (outside the section) already map, so the section leaves them alone.
@@ -169,6 +180,9 @@ func Section(names []string, info Info, crlf bool) []byte {
 	if info.Core {
 		set = "core"
 	}
+	if info.Compact {
+		set = "compact"
+	}
 	fmt.Fprintf(&b, "%s lists=%s feed=%s set=%s names=%d updated=%s%s", infoKey, info.Lists, feed, set, unique, info.Updated.UTC().Format(time.RFC3339), nl)
 	for i, n := range names {
 		if i > 0 && n == names[i-1] {
@@ -176,7 +190,9 @@ func Section(names []string, info Info, crlf bool) []byte {
 		}
 		// Both families: with only the IPv4 line, a lookup for an IPv6 address goes on to DNS and gets the real one.
 		b.WriteString("0.0.0.0 " + n + nl)
-		b.WriteString(":: " + n + nl)
+		if !info.OneLine {
+			b.WriteString(":: " + n + nl)
+		}
 	}
 	b.WriteString(end)
 	b.WriteString(nl)

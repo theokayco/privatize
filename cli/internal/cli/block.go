@@ -19,7 +19,7 @@ import (
 )
 
 func (a *App) block(args []string) int {
-	f := a.newFlags("block", "block [on | off | status | update | add <address>...] [--core] [--no-scams] [--hosts file] [--print] [--json]",
+	f := a.newFlags("block", "block [on | off | status | update | add <address>...] [--core | --full] [--no-scams] [--hosts file] [--print] [--json]",
 		`Blocks data collectors on this whole computer, for every app and browser, by adding their addresses to the
 system's hosts file (`+hosts.DefaultPath()+`). Nothing keeps running in the background, and what you visit is
 never sent anywhere.
@@ -34,13 +34,20 @@ Changing the hosts file needs an administrator: on a Mac or Linux run on, off an
 in Terminal opened as administrator. The first time, privatize
 keeps a copy of your hosts file next to it (hosts.privatize-backup). Your own lines are never changed, and names
 you've mapped yourself are left alone. Sign-in pages and other addresses on the protected list are never
-blocked. Each address gets an IPv4 and an IPv6 line.
+blocked. On a Mac one line blocks both IPv4 and IPv6; elsewhere each address gets an IPv4 and an IPv6 line.
 
-A hosts file blocks exact addresses only, so besides each data collector's own address, block writes out about
-75,000 addresses known to be used under them (from 1Hosts, MPL-2.0). One that uses a brand-new address, or an
-app that looks addresses up its own way, can still get past it: privatize live shows what does, and blocks it
-too (add one yourself with: sudo privatize block add <address>). On Linux every lookup reads the file, which adds a few
-milliseconds to each. For every device at home, see privatize sync.
+How many addresses: a big hosts file slows the whole computer down, so block writes the ones that matter most.
+On a Mac and on Linux that's the compact list of `+fmt.Sprint(len(data.Compact()))+` addresses: the most common data-collector addresses,
+and the addresses they really use under their domains (a hosts file blocks exact addresses only, so blocking
+taboola.com alone would leave us-cds.taboola.com open; those come from 1Hosts, MPL-2.0). Measured on a Mac,
+which loads the file into memory and makes every lookup wait while it does, again after each change: the
+compact list takes under a second; the full lists (242,000 addresses) froze lookups for 10 to 15 seconds and
+used over a gigabyte, and with the scam list about a minute. Linux reads the whole file on every lookup: 5 ms
+each with the compact list, 22 ms with the full lists. --full writes the full lists anyway. The compact list
+doesn't include the scam list; privatize check still checks links against it.
+
+Whatever isn't on the list can still get past it: privatize live shows what does, and blocks it too (add one
+yourself with: sudo privatize block add <address>). For every device at home, see privatize sync.
 
 On Windows, block uses the core list: about `+fmt.Sprint(len(data.Core()))+` of the most common data-collector addresses. Windows
 reads the hosts file slowly and lookups wait while it does, about 2 seconds for the core list each time it
@@ -53,9 +60,11 @@ Exit codes: 0 done, 3 the hosts file couldn't be read or changed, 4 the scam lis
   sudo privatize block off
   sudo privatize block on --no-scams
   sudo privatize block on --core
+  sudo privatize block on --full
   privatize block on --print > blocked.txt`).withJSON()
 	noScams := f.Bool("no-scams", false, "block data collectors only, without the scam list (CLI Pro)")
 	core := f.Bool("core", false, "only the core list of the most common data-collector addresses (always on Windows)")
+	full := f.Bool("full", false, "on a Mac or Linux: the full lists instead of the compact list (lookups slow down a lot with them)")
 	path := f.String("hosts", "", "the hosts file to change (default "+hosts.DefaultPath()+")")
 	printOnly := f.Bool("print", false, "print the lines on would add, and change nothing")
 	quiet := f.Bool("quiet", false, "print only problems (for scheduled runs)")
@@ -71,8 +80,12 @@ Exit codes: 0 done, 3 the hosts file couldn't be read or changed, 4 the scam lis
 	if len(pos) >= 1 {
 		sub = pos[0]
 	}
-	if runtime.GOOS == "windows" {
-		*core = true // the full lists would freeze Windows' lookups for many minutes
+	set := "full"
+	switch {
+	case runtime.GOOS == "windows" || *core:
+		set = "core" // the full lists would freeze Windows' lookups for many minutes
+	case !*full:
+		set = "compact" // macOS stalls for seconds to a minute on a large hosts file, Linux reads it on every lookup
 	}
 	file := *path
 	if file == "" {
@@ -80,9 +93,9 @@ Exit codes: 0 done, 3 the hosts file couldn't be read or changed, 4 the scam lis
 	}
 	switch sub {
 	case "on":
-		return a.blockOn(file, blockOpts{scams: !*noScams, core: *core, printOnly: *printOnly, quiet: *quiet})
+		return a.blockOn(file, blockOpts{scams: !*noScams, set: set, printOnly: *printOnly, quiet: *quiet})
 	case "update":
-		return a.blockOn(file, blockOpts{scams: !*noScams, core: *core, printOnly: *printOnly, quiet: *quiet, updating: true})
+		return a.blockOn(file, blockOpts{scams: !*noScams, set: set, printOnly: *printOnly, quiet: *quiet, updating: true})
 	case "off":
 		return a.blockOff(file, *quiet)
 	case "status":
@@ -93,7 +106,10 @@ Exit codes: 0 done, 3 the hosts file couldn't be read or changed, 4 the scam lis
 	return a.usageError("block", fmt.Sprintf("there's no %q: pick on, off, status or update", sub))
 }
 
-type blockOpts struct{ scams, core, printOnly, quiet, updating bool }
+type blockOpts struct {
+	scams, printOnly, quiet, updating bool
+	set                               string // full, core or mac
+}
 
 // blockList is what on writes: the data-collector lists, minus protected names, plus the scam feed with CLI Pro.
 type blockList struct {
@@ -105,7 +121,7 @@ type blockList struct {
 	note       string   // said once, when the scam list isn't included
 }
 
-func (a *App) blockList(content []byte, wantScams, core, updating bool) (blockList, int) {
+func (a *App) blockList(content []byte, wantScams bool, set string, updating bool) (blockList, int) {
 	s, _, err := data.Snapshot()
 	if err != nil {
 		return blockList{}, a.fail("block", err)
@@ -126,13 +142,18 @@ func (a *App) blockList(content []byte, wantScams, core, updating bool) (blockLi
 		bl.names = append(bl.names, h)
 		return true
 	}
-	if core {
-		for _, h := range data.Core() {
+	switch set {
+	case "core", "compact":
+		names := data.Core()
+		if set == "compact" {
+			names = data.Compact()
+		}
+		for _, h := range names {
 			if add(h) {
 				bl.collectors++
 			}
 		}
-	} else {
+	default:
 		for _, list := range []string{"data-collectors-exact", "data-collectors"} {
 			for _, h := range s.Lists[list] {
 				if add(h) {
@@ -148,14 +169,16 @@ func (a *App) blockList(content []byte, wantScams, core, updating bool) (blockLi
 			}
 		}
 	}
-	bl.info = hosts.Info{Lists: s.ListVersion, Updated: a.Now(), Core: core}
+	bl.info = hosts.Info{Lists: s.ListVersion, Updated: a.Now(), Core: set == "core", Compact: set == "compact", OneLine: runtime.GOOS == "darwin"}
 	if !wantScams {
 		return bl, -1
 	}
-	if core {
+	if set != "full" {
 		if _, source := a.client(); source != "" && !updating {
 			bl.note = "The scam list is too big for the core list, so it isn't added."
-			if runtime.GOOS == "windows" {
+			if set == "compact" {
+				bl.note = "The scam list is too big for the compact list (it would slow every lookup down), so it isn't added. `privatize check` still checks links against it, and --full adds it."
+			} else if runtime.GOOS == "windows" {
 				bl.note = "The scam list is too big for a Windows hosts file, so it isn't added. `privatize check` still checks links against it."
 			}
 		}
@@ -207,9 +230,11 @@ func (a *App) blockOn(file string, o blockOpts) int {
 			return ExitOK
 		}
 		wantScams = wantScams && old.Feed != ""
-		o.core = o.core || old.Core
+		if old.Core {
+			o.set = "core"
+		}
 	}
-	bl, code := a.blockList(content, wantScams, o.core, updating)
+	bl, code := a.blockList(content, wantScams, o.set, updating)
 	if code >= 0 {
 		return code
 	}
@@ -225,7 +250,8 @@ func (a *App) blockOn(file string, o blockOpts) int {
 		_, _ = a.Out.Write(section)
 		return ExitOK
 	}
-	if old, ok := hosts.Read(content); ok && old.Feed == bl.info.Feed && slices.Equal(hosts.Names(content), hosts.Names(section)) {
+	if old, ok := hosts.Read(content); ok && old.Feed == bl.info.Feed && old.Compact == bl.info.Compact && old.Core == bl.info.Core &&
+		hosts.HasIPv6Lines(content) == !bl.info.OneLine && slices.Equal(hosts.Names(content), hosts.Names(section)) {
 		// Nothing changed: leave the file alone (on Windows every change makes lookups wait while it's read again).
 		if !quiet {
 			fmt.Fprintf(a.Out, "Blocking is already on and current: %s.\n", n(old.Names, "address", "addresses"))
@@ -242,6 +268,9 @@ func (a *App) blockOn(file string, o blockOpts) int {
 	what := fmt.Sprintf("%s that belong to data collectors", n(bl.collectors, "address", "addresses"))
 	if bl.info.Core {
 		what = fmt.Sprintf("the %s most common data-collector addresses", report.Number(bl.collectors))
+	}
+	if bl.info.Compact {
+		what = fmt.Sprintf("the %s data-collector addresses that matter most", report.Number(bl.collectors))
 	}
 	if bl.scams > 0 {
 		what += fmt.Sprintf(", and %s of scam sites", n(bl.scams, "address", "addresses"))
@@ -369,6 +398,7 @@ func (a *App) addToBlock(file string, names []string) ([]string, error) {
 		have[h] = true
 	}
 	learned := hosts.Learned(content)
+	info.OneLine = runtime.GOOS == "darwin"
 	var added []string
 	for _, raw := range names {
 		h, ok := lookup.NormalizeHost(raw)
@@ -428,6 +458,7 @@ func (a *App) blockStatus(file string, asJSON bool) int {
 			out["updated_at"] = info.Updated.UTC().Format(time.RFC3339)
 			out["newer_lists"] = newer
 			out["core"] = info.Core
+			out["compact"] = info.Compact
 		}
 		return a.writeJSON(out)
 	}
@@ -439,6 +470,9 @@ func (a *App) blockStatus(file string, asJSON bool) int {
 	what := "data collectors"
 	if info.Core {
 		what = "the core list of data collectors"
+	}
+	if info.Compact {
+		what = "the compact list of data collectors"
 	}
 	if info.Feed != "" {
 		what = "data collectors and scam sites"

@@ -2,6 +2,19 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.5.4
+
+- Fixed: with blocking on, a Mac slowed down and sites stalled or failed to open. We measured why on a Mac: macOS
+  loads the whole hosts file into memory and every lookup on the computer waits while it does, again after each
+  change. With the 242,000 addresses of 1.5.2 that froze lookups for 10 to 15 seconds each time and used over a
+  gigabyte; with CLI Pro's scam list (488,000) about a minute and up to 2.7 GB. Block now writes the compact list
+  on a Mac and on Linux: the 40,000 data-collector addresses that matter most (still including the addresses
+  under the domains, like `us-cds.taboola.com`), one line each on a Mac, which loads in under a second and adds
+  in a fifth of a second. Live blocks what still gets through. `--full` writes the full lists anyway.
+- On a Mac and on Linux the scam list is no longer added to the hosts file (it's too big for one);
+  `privatize check` still checks links against it. `--full` adds it.
+- If blocking is on from 1.5.2 or 1.5.3, `sudo privatize block update` (or on) switches it to the compact list.
+
 ## 1.5.3
 
 - Fixed: with blocking on, `privatize live` slowed the internet. Each address it blocked rewrote the hosts file and

@@ -293,6 +293,33 @@ func Subdomains() []string {
 	return names
 }
 
+// compactGz is made by tools/compactlist: the names that matter most, as many as a hosts file holds well.
+//
+//go:embed compact.txt.gz
+var compactGz []byte
+
+// Compact lists the names `privatize block` writes on a Mac and on Linux. See tools/compactlist for why there are
+// fewer.
+func Compact() []string { return gzLines(compactGz) }
+
+func gzLines(gz []byte) []string {
+	z, err := gzip.NewReader(bytes.NewReader(gz))
+	if err != nil {
+		return nil
+	}
+	b, err := io.ReadAll(z)
+	if err != nil {
+		return nil
+	}
+	var names []string
+	for _, l := range strings.Split(string(b), "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+			names = append(names, l)
+		}
+	}
+	return names
+}
+
 func Core() []string {
 	var names []string
 	for _, l := range strings.Split(coreTxt, "\n") {

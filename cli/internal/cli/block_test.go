@@ -28,7 +28,7 @@ func TestBlock(t *testing.T) {
 
 	// Free: data collectors only, and a word about CLI Pro.
 	a, out, _ := newApp(t, "")
-	if code := a.Run([]string{"block", "on", "--hosts", file}); code != 0 {
+	if code := a.Run(append([]string{"block", "on", "--hosts", file}, fullOnMac()...)); code != 0 {
 		t.Fatal(code)
 	}
 	b, _ := os.ReadFile(file)
@@ -50,7 +50,7 @@ func TestBlock(t *testing.T) {
 	a, out, _ = newApp(t, "")
 	t.Setenv("PRIVATIZE_API_BASE", srv.URL)
 	t.Setenv("PRIVATIZE_API_KEY", "pvz_cli_whatever")
-	if code := a.Run([]string{"block", "on", "--hosts", file}); code != 0 {
+	if code := a.Run(append([]string{"block", "on", "--hosts", file}, fullOnMac()...)); code != 0 {
 		t.Fatal(code)
 	}
 	b, _ = os.ReadFile(file)
@@ -63,7 +63,7 @@ func TestBlock(t *testing.T) {
 	a, out, _ = newApp(t, "")
 	t.Setenv("PRIVATIZE_API_BASE", srv.URL)
 	t.Setenv("PRIVATIZE_API_KEY", "pvz_cli_whatever")
-	if code := a.Run([]string{"block", "update", "--hosts", file, "--quiet"}); code != 0 || out.String() != "" || feedCalls != 2 {
+	if code := a.Run(append([]string{"block", "update", "--hosts", file, "--quiet"}, fullOnMac()...)); code != 0 || out.String() != "" || feedCalls != 2 {
 		t.Fatal(code, out, feedCalls)
 	}
 	a, out, _ = newApp(t, "")
@@ -80,7 +80,7 @@ func TestBlock(t *testing.T) {
 	before, _ := os.ReadFile(file)
 	a, _, errb := newApp(t, "")
 	t.Setenv("PRIVATIZE_API_KEY", "pvz_cli_whatever")
-	if code := a.Run([]string{"block", "update", "--hosts", file}); code != ExitNetwork || !strings.Contains(errb.String(), "nothing was changed") {
+	if code := a.Run(append([]string{"block", "update", "--hosts", file}, fullOnMac()...)); code != ExitNetwork || !strings.Contains(errb.String(), "nothing was changed") {
 		t.Fatal(code, errb)
 	}
 	if after, _ := os.ReadFile(file); string(after) != string(before) {
@@ -119,8 +119,57 @@ func TestBlockNeedsAnAdministrator(t *testing.T) {
 	os.Chmod(dir, 0o555)
 	defer os.Chmod(dir, 0o755)
 	a, _, errb := newApp(t, "")
-	if code := a.Run([]string{"block", "on", "--hosts", file}); code != ExitInput || !strings.Contains(errb.String(), "needs an administrator") {
+	if code := a.Run(append([]string{"block", "on", "--hosts", file}, fullOnMac()...)); code != ExitInput || !strings.Contains(errb.String(), "needs an administrator") {
 		t.Fatal(code, errb)
+	}
+}
+
+// fullOnMac asks for the full lists on a Mac or Linux, where block otherwise writes the compact list.
+func fullOnMac() []string {
+	if runtime.GOOS != "windows" {
+		return []string{"--full"}
+	}
+	return nil
+}
+
+func TestBlockCompactList(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows always uses the core list")
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("bad.example\n")) }))
+	defer srv.Close()
+	file := filepath.Join(t.TempDir(), "hosts")
+	os.WriteFile(file, []byte("127.0.0.1 localhost\n"), 0o644)
+	// A section from 1.5.3: the full lists, two lines a name. update replaces it with the compact list.
+	a, _, _ := newApp(t, "")
+	if code := a.Run([]string{"block", "on", "--full", "--hosts", file}); code != 0 {
+		t.Fatal(code)
+	}
+	a, out, _ := newApp(t, "")
+	t.Setenv("PRIVATIZE_API_BASE", srv.URL)
+	t.Setenv("PRIVATIZE_API_KEY", "pvz_cli_whatever")
+	if code := a.Run([]string{"block", "update", "--hosts", file}); code != 0 {
+		t.Fatal(code)
+	}
+	b, _ := os.ReadFile(file)
+	s := string(b)
+	names := strings.Count(s, "\n0.0.0.0 ")
+	if !strings.Contains(s, "set=compact") || names < 20000 || names > 40000 || strings.Contains(s, "\n:: ") != (runtime.GOOS != "darwin") || strings.Contains(s, "bad.example") {
+		t.Fatalf("%d names\n%.300s", names, s)
+	}
+	for _, h := range []string{"us-cds.taboola.com", "pagead2.googlesyndication.com", "www.google-analytics.com"} {
+		if !strings.Contains(s, "\n0.0.0.0 "+h+"\n") {
+			t.Errorf("the compact list misses %s", h)
+		}
+	}
+	if !strings.Contains(out.String(), "matter most") {
+		t.Error(out)
+	}
+	a, out, _ = newApp(t, "")
+	t.Setenv("PRIVATIZE_API_BASE", srv.URL)
+	t.Setenv("PRIVATIZE_API_KEY", "pvz_cli_whatever")
+	if code := a.Run([]string{"block", "on", "--hosts", file}); code != 0 || !strings.Contains(out.String(), "already on and current") {
+		t.Fatal(code, out)
 	}
 }
 
@@ -139,11 +188,14 @@ func TestBlockCore(t *testing.T) {
 	}
 	b, _ := os.ReadFile(file)
 	s := string(b)
-	lines := strings.Count(s, "\n")
-	if !strings.Contains(s, "set=core") || lines < 3000 || lines > 9000 || strings.Contains(s, "bad.example") {
+	lines, perName, want := strings.Count(s, "\n"), 2, "0.0.0.0 doubleclick.net\r\n:: doubleclick.net\r\n"
+	if runtime.GOOS == "darwin" {
+		perName, want = 1, "0.0.0.0 doubleclick.net\r\n0.0.0.0 " // macOS answers IPv6 from the IPv4 line
+	}
+	if !strings.Contains(s, "set=core") || lines < 1500*perName || lines > 4500*perName || strings.Contains(s, "bad.example") {
 		t.Fatalf("%d lines\n%.300s", lines, s)
 	}
-	if !strings.Contains(s, "0.0.0.0 doubleclick.net\r\n:: doubleclick.net\r\n") {
+	if !strings.Contains(s, want) {
 		t.Fatal("the core list misses doubleclick.net, or the line endings aren't the file's")
 	}
 	if !strings.Contains(out.String(), "most common") || !strings.Contains(out.String(), "too big") {
