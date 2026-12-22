@@ -10,4 +10,8 @@ import (
 	"github.com/theokayco/privatize/cli/internal/cli"
 )
 
-func main() { os.Exit(cli.Main(os.Args[1:])) }
+func main() {
+	code := cli.Main(os.Args[1:])
+	waitIfOwnWindow(os.Args[1:])
+	os.Exit(code)
+}

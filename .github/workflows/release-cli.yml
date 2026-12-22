@@ -38,3 +38,35 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The Microsoft Store package (cli/packaging/windows-store), built from this release's Windows zips and added to
+  # the draft. It's unsigned on purpose: upload it to Partner Center and the Store signs it, which is what lets it
+  # run on PCs with Smart App Control on. Identity and Publisher come from Partner Center → Product identity, kept in
+  # the repository variables STORE_IDENTITY and STORE_PUBLISHER; until they're set the job builds with placeholders.
+  store-package:
+    needs: release
+    if: vars.STORE_IDENTITY != ''  # until the Store name is reserved: no unsigned test package on the release
+    runs-on: windows-latest
+    permissions:
+      contents: write   # download from and upload to the draft release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+          sparse-checkout: cli/packaging/windows-store
+      - name: Build the Store bundle
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          STORE_IDENTITY: ${{ vars.STORE_IDENTITY }}
+          STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+        run: |
+          $version = $env:TAG.TrimStart("v")
+          gh release download $env:TAG -R $env:GITHUB_REPOSITORY -p "*_windows_*.zip" -D dist
+          $extra = @{}
+          if ($env:STORE_IDENTITY) { $extra.Identity = $env:STORE_IDENTITY }
+          if ($env:STORE_PUBLISHER) { $extra.Publisher = $env:STORE_PUBLISHER }
+          ./cli/packaging/windows-store/build.ps1 -Version $version -Dist dist -Out out @extra
+          gh release upload $env:TAG -R $env:GITHUB_REPOSITORY "out/privatize_$version.msixbundle" --clobber

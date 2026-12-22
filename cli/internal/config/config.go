@@ -6,7 +6,9 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"os/user"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -50,11 +52,15 @@ func Path() (string, error) {
 
 // Load reads config.json; a missing file is an empty config.
 func Load() (Config, error) {
-	var c Config
 	p, err := Path()
 	if err != nil {
-		return c, err
+		return Config{}, err
 	}
+	return loadFrom(p)
+}
+
+func loadFrom(p string) (Config, error) {
+	var c Config
 	b, err := os.ReadFile(p)
 	if errors.Is(err, fs.ErrNotExist) {
 		return c, nil
@@ -116,6 +122,9 @@ func Key() (key, source string) {
 		return k, "PRIVATIZE_API_KEY"
 	}
 	c, err := Load()
+	if (err != nil || c.LicenseKey == "") && sudoDir() != "" {
+		c, err = loadFrom(filepath.Join(sudoDir(), "config.json"))
+	}
 	if err == nil && c.LicenseKey != "" {
 		if c.SignedIn {
 			return c.LicenseKey, "login"
@@ -123,4 +132,47 @@ func Key() (key, source string) {
 		return c.LicenseKey, "licence"
 	}
 	return "", ""
+}
+
+// KeyDir is the settings folder the saved licence was read from ("" when it comes from PRIVATIZE_API_KEY or there's
+// none), so a scheduled job can be pointed at it.
+func KeyDir() string {
+	if strings.TrimSpace(os.Getenv("PRIVATIZE_API_KEY")) != "" {
+		return ""
+	}
+	if c, err := Load(); err == nil && c.LicenseKey != "" {
+		d, _ := Dir()
+		return d
+	}
+	if d := sudoDir(); d != "" {
+		if c, err := loadFrom(filepath.Join(d, "config.json")); err == nil && c.LicenseKey != "" {
+			return d
+		}
+	}
+	return ""
+}
+
+// sudoDir is the settings folder of the person who ran sudo, so `sudo privatize block on` finds their CLI Pro
+// licence even where sudo gives root its own home folder (Linux). It's only read, never written.
+func sudoDir() string {
+	if runtime.GOOS == "windows" || os.Getenv("PRIVATIZE_CONFIG_DIR") != "" || os.Geteuid() != 0 {
+		return ""
+	}
+	name := os.Getenv("SUDO_USER")
+	if name == "" || name == "root" {
+		return ""
+	}
+	home := ""
+	if u, err := user.Lookup(name); err == nil {
+		home = u.HomeDir
+	} else if runtime.GOOS == "darwin" && !strings.ContainsAny(name, "/.") {
+		home = "/Users/" + name // without cgo, Go can't ask macOS's directory service
+	}
+	if home == "" {
+		return ""
+	}
+	if runtime.GOOS == "darwin" {
+		return filepath.Join(home, "Library", "Application Support", "privatize")
+	}
+	return filepath.Join(home, ".config", "privatize")
 }

@@ -1,4 +1,4 @@
-// Package cli is the privatize command: who, scan, live, report, audit, company, version, update-data (free, offline),
+// Package cli is the privatize command: who, scan, live, report, audit, company, version, update-data, block (free),
 // and check, sync, watch, upgrade, login, logout, status (CLI Pro).
 package cli
 
@@ -70,6 +70,7 @@ func init() {
 		{"company", "What a company does and what such services typically collect", (*App).company},
 		{"version", "Show the version and the data version", (*App).version},
 		{"update-data", "Download the newest company map and lists", (*App).updateData},
+		{"block", "Block data collectors on this whole computer (adds scam sites with CLI Pro)", (*App).block},
 		{"check", "Check links against scam lists, privately (CLI Pro)", (*App).check},
 		{"sync", "Keep a scam list for Pi-hole or AdGuard Home current (CLI Pro)", (*App).sync},
 		{"watch", "Follow a DNS log and say when a new data collector appears", (*App).watch},
@@ -172,13 +173,13 @@ func (a *App) usage(w io.Writer) {
 
 Usage: privatize <command> [options]
 
-Free, offline, no account:
+Free, no account:
 `, a.bold("privatize · Find data collectors in your network, apps and links."))
-	for _, c := range commands[:8] {
+	for _, c := range commands[:9] {
 		fmt.Fprintf(w, "  %-13s %s\n", c.name, c.summary)
 	}
 	fmt.Fprintf(w, "\nCLI Pro, %s a month or %s a year (included with Pro in the Privatize app):\n", config.CLIProMonthly, config.CLIProYearly)
-	for _, c := range commands[8:] {
+	for _, c := range commands[9:] {
 		fmt.Fprintf(w, "  %-13s %s\n", c.name, c.summary)
 	}
 	fmt.Fprintf(w, `

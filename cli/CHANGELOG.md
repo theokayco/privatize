@@ -2,6 +2,22 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.4.0
+
+- New: `privatize block` blocks data collectors on the whole computer, for every app and browser.
+  `sudo privatize block on` adds their addresses (about 167,000) to the hosts file, IPv4 and IPv6, in one marked
+  section; `sudo privatize block off` removes exactly that section. Free. With CLI Pro it also blocks the hourly
+  scam list, and `block update` keeps it current.
+  - Your own lines and names you've mapped yourself are never changed. Sign-in pages and other protected addresses
+    are never blocked. The first run keeps a copy of your hosts file (`hosts.privatize-backup`).
+  - Nothing runs in the background, and nothing about what you visit is sent anywhere.
+  - On Windows (in Terminal opened as administrator) it blocks the core list: the 2,321 most common data-collector
+    addresses. Windows reads the hosts file slowly, and lookups wait while it does: about 2 seconds for the core list,
+    many minutes for the full lists. `--core` uses the core list on a Mac or Linux too.
+- `sudo` commands find the CLI Pro licence of the person who ran sudo, also on Linux, where sudo gives root its own
+  home folder.
+- The Microsoft Store edition opens from the Start menu with a window that stays until you press Enter.
+
 ## 1.3.0
 
 - New: Pro in the Privatize iPhone app includes CLI Pro. `privatize login` shows a QR code: scan it with your phone's

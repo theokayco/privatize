@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -25,7 +26,7 @@ func testView(t *testing.T, color bool) *liveView {
 
 func TestParseTcpdump(t *testing.T) {
 	for line, want := range map[string]string{
-		"12:00:00.000001 IP 10.0.0.2.51234 > 10.0.0.1.53: 4321+ A? graph.facebook.com. (36)":                                "graph.facebook.com A",
+		"12:00:00.000001 IP 10.0.0.2.51234 > 10.0.0.1.53: 4321+ A? graph.facebook.com. (36)":                                    "graph.facebook.com A",
 		"12:00:00.000001 IP6 fe80::1.51234 > fe80::2.53: 4321+ [1au] Type65? Ad.DoubleClick.net. (47)":                          "ad.doubleclick.net Type65",
 		"12:00:00.1 IP 10.0.0.2.5 > 1.1.1.1.53: Flags [P.], seq 1:40, ack 1, win 9, length 39 7+ AAAA? app.appsflyer.com. (37)": "app.appsflyer.com AAAA",
 		"12:00:00.1 en0  Out IP 10.0.0.2.5 > 1.1.1.1.53: 7+ PTR? 1.0.0.127.in-addr.arpa. (37)":                                  "",
@@ -172,6 +173,9 @@ func TestLiveFollowsLog(t *testing.T) {
 }
 
 func TestLiveNeedsTerminal(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("live turns Windows away before it looks for a terminal")
+	}
 	a, _, errb := newApp(t, "")
 	if code := a.Run([]string{"live", "--demo"}); code != ExitUsage || !strings.Contains(errb.String(), "needs a terminal") {
 		t.Error(code, errb.String())

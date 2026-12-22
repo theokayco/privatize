@@ -145,6 +145,7 @@ file names.
 | `privatize watch <log>` | Follows a log like `tail -F` and says the first time a new data collector appears; `--notify` for a desktop notification. Flags addresses on the built-in scam list. |
 | `privatize version` | The CLI's version and the data's `list_version` and `updated_at`. |
 | `privatize update-data` | Downloads the newest snapshot (one plain download, no key). Later runs use whichever is newer: built in or downloaded. |
+| `sudo privatize block on\|off\|update` | Blocks data collectors on the whole computer, for every app and browser, by adding their addresses to the hosts file in one marked section, IPv4 and IPv6. `off` removes exactly that section. Your own lines and names you've mapped stay as they are, protected addresses are never blocked, and the first run keeps `hosts.privatize-backup`. With CLI Pro it adds the hourly scam list; `update` every hour keeps it current. `privatize block` shows what's blocked. On Windows (in Terminal opened as administrator) it uses the core list of the 2,321 most common data-collector addresses: Windows reads the hosts file slowly and lookups wait while it does. `--core` uses that list anywhere. |
 
 Logs `scan`, `live`, `report` and `watch` read: Pi-hole (`pihole.log`), dnsmasq and router syslog (also OpenWrt
 `logread`), AdGuard Home (`querylog.json`), BIND query logs, Unbound (`log-queries: yes`), Pi-hole CSV exports

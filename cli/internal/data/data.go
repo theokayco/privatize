@@ -12,6 +12,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/theokayco/privatize/cli/internal/config"
@@ -26,6 +27,9 @@ var sdksJSON []byte
 
 //go:embed snapshot-meta.json
 var metaJSON []byte
+
+//go:embed core.txt
+var coreTxt string
 
 // Meta describes a snapshot without loading it.
 type Meta struct {
@@ -242,4 +246,34 @@ func cutSuffix(s, suffix string) (string, bool) {
 		return s[:len(s)-len(suffix)], true
 	}
 	return s, false
+}
+
+// Snapshot loads the current snapshot's lists in full (for `privatize block`), the newer of the built-in and the
+// downloaded one, falling back to the built-in one if the downloaded file doesn't load.
+func Snapshot() (*lookup.Snapshot, Meta, error) {
+	m := Current()
+	if m.Origin == "downloaded" {
+		if b, err := os.ReadFile(m.Path); err == nil {
+			if s, err := ParseGzip(b); err == nil {
+				return s, m, nil
+			}
+		}
+		m = Embedded()
+	}
+	s, err := ParseGzip(snapshotGz)
+	if err != nil {
+		return nil, m, fmt.Errorf("the built-in snapshot doesn't load: %w", err)
+	}
+	return s, m, nil
+}
+
+// Core is the short list for `privatize block --core` and Windows (written by tools/wincore).
+func Core() []string {
+	var names []string
+	for _, l := range strings.Split(coreTxt, "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+			names = append(names, l)
+		}
+	}
+	return names
 }

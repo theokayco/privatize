@@ -1,0 +1,360 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"runtime"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/theokayco/privatize/cli/internal/api"
+	"github.com/theokayco/privatize/cli/internal/config"
+	"github.com/theokayco/privatize/cli/internal/data"
+	"github.com/theokayco/privatize/cli/internal/hosts"
+	"github.com/theokayco/privatize/cli/internal/lookup"
+	"github.com/theokayco/privatize/cli/internal/report"
+)
+
+func (a *App) block(args []string) int {
+	f := a.newFlags("block", "block [on | off | status | update] [--core] [--no-scams] [--hosts file] [--print] [--json]",
+		`Blocks data collectors on this whole computer, for every app and browser, by adding their addresses to the
+system's hosts file (`+hosts.DefaultPath()+`). Nothing keeps running in the background, and what you visit is
+never sent anywhere.
+
+  on       start blocking (free: the data-collector lists; CLI Pro adds the hourly scam list)
+  off      stop: removes exactly what on added, and nothing else
+  status   what's blocked now (the default)
+  update   the same as on, with the newest lists; run it every hour to keep the scam list current
+
+Changing the hosts file needs an administrator: on a Mac or Linux run on, off and update with sudo; on Windows,
+in Terminal opened as administrator. The first time, privatize
+keeps a copy of your hosts file next to it (hosts.privatize-backup). Your own lines are never changed, and names
+you've mapped yourself are left alone. Sign-in pages and other addresses on the protected list are never
+blocked. Each address gets an IPv4 and an IPv6 line.
+
+It blocks exact addresses, the way a hosts file works: a data collector that uses a brand-new address, or an app
+that looks addresses up its own way, can get past it. On Linux every lookup reads the file, which adds a few
+milliseconds to each. For every device at home, see privatize sync.
+
+On Windows, block uses the core list: about `+fmt.Sprint(len(data.Core()))+` of the most common data-collector addresses. Windows
+reads the hosts file slowly and lookups wait while it does, about 2 seconds for the core list each time it
+changes; the full lists would freeze them for many minutes. --core uses the same short list anywhere. The core
+list doesn't include the scam list.
+
+Exit codes: 0 done, 3 the hosts file couldn't be read or changed, 4 the scam list couldn't be downloaded.`,
+		`  sudo privatize block on
+  privatize block
+  sudo privatize block off
+  sudo privatize block on --no-scams
+  sudo privatize block on --core
+  privatize block on --print > blocked.txt`).withJSON()
+	noScams := f.Bool("no-scams", false, "block data collectors only, without the scam list (CLI Pro)")
+	core := f.Bool("core", false, "only the core list of the most common data-collector addresses (always on Windows)")
+	path := f.String("hosts", "", "the hosts file to change (default "+hosts.DefaultPath()+")")
+	printOnly := f.Bool("print", false, "print the lines on would add, and change nothing")
+	quiet := f.Bool("quiet", false, "print only problems (for scheduled runs)")
+	pos, code := a.parse(f, args)
+	if code >= 0 {
+		return code
+	}
+	if len(pos) > 1 {
+		return a.usageError("block", "pick one of on, off, status or update")
+	}
+	sub := "status"
+	if len(pos) == 1 {
+		sub = pos[0]
+	}
+	if runtime.GOOS == "windows" {
+		*core = true // the full lists would freeze Windows' lookups for many minutes
+	}
+	file := *path
+	if file == "" {
+		file = hosts.DefaultPath()
+	}
+	switch sub {
+	case "on":
+		return a.blockOn(file, blockOpts{scams: !*noScams, core: *core, printOnly: *printOnly, quiet: *quiet})
+	case "update":
+		return a.blockOn(file, blockOpts{scams: !*noScams, core: *core, printOnly: *printOnly, quiet: *quiet, updating: true})
+	case "off":
+		return a.blockOff(file, *quiet)
+	case "status":
+		return a.blockStatus(file, *f.json)
+	}
+	return a.usageError("block", fmt.Sprintf("there's no %q: pick on, off, status or update", sub))
+}
+
+type blockOpts struct{ scams, core, printOnly, quiet, updating bool }
+
+// blockList is what on writes: the data-collector lists, minus protected names, plus the scam feed with CLI Pro.
+type blockList struct {
+	names      []string
+	info       hosts.Info
+	collectors int
+	scams      int
+	note       string // said once, when the scam list isn't included
+}
+
+func (a *App) blockList(content []byte, wantScams, core, updating bool) (blockList, int) {
+	s, _, err := data.Snapshot()
+	if err != nil {
+		return blockList{}, a.fail("block", err)
+	}
+	taken := hosts.Taken(content)
+	protected := map[string]bool{}
+	for _, p := range s.Protected {
+		protected[p] = true
+	}
+	seen := map[string]bool{}
+	var bl blockList
+	add := func(raw string) bool {
+		h, ok := lookup.NormalizeHost(raw)
+		if !ok || seen[h] || protected[h] || taken[h] || lookup.IsIP(h) || !strings.Contains(h, ".") {
+			return false
+		}
+		seen[h] = true
+		bl.names = append(bl.names, h)
+		return true
+	}
+	if core {
+		for _, h := range data.Core() {
+			if add(h) {
+				bl.collectors++
+			}
+		}
+	} else {
+		for _, list := range []string{"data-collectors-exact", "data-collectors"} {
+			for _, h := range s.Lists[list] {
+				if add(h) {
+					bl.collectors++
+				}
+			}
+		}
+	}
+	bl.info = hosts.Info{Lists: s.ListVersion, Updated: a.Now(), Core: core}
+	if !wantScams {
+		return bl, -1
+	}
+	if core {
+		if _, source := a.client(); source != "" && !updating {
+			bl.note = "The scam list is too big for the core list, so it isn't added."
+			if runtime.GOOS == "windows" {
+				bl.note = "The scam list is too big for a Windows hosts file, so it isn't added. `privatize check` still checks links against it."
+			}
+		}
+		return bl, -1
+	}
+	c, source := a.client()
+	if source == "" {
+		if !updating {
+			bl.note = "With CLI Pro, block also adds the hourly scam list (`privatize upgrade`, or `privatize login` if you have Pro in the Privatize app)."
+		}
+		return bl, -1
+	}
+	domains, version, err := c.Feed(a.ctx)
+	if err != nil {
+		var p *api.Problem
+		if errors.As(err, &p) && (p.Code == "cli_pro_only" || p.Status == 401 || p.Status == 402 || p.Status == 403) {
+			bl.note = "The scam list comes with CLI Pro, and this computer's key doesn't have it, so only data collectors are blocked."
+			return bl, -1
+		}
+		fmt.Fprintln(a.Err, "The scam list couldn't be downloaded, so nothing was changed.")
+		code := a.fail("block", err)
+		fmt.Fprintln(a.Err, "Try again, or block data collectors only with --no-scams.")
+		return bl, code
+	}
+	for _, h := range domains {
+		if add(h) {
+			bl.scams++
+		}
+	}
+	bl.info.Feed = version
+	if bl.info.Feed == "" {
+		bl.info.Feed = "current"
+	}
+	return bl, -1
+}
+
+func (a *App) blockOn(file string, o blockOpts) int {
+	wantScams, printOnly, quiet, updating := o.scams, o.printOnly, o.quiet, o.updating
+	content, err := os.ReadFile(file)
+	if err != nil && !errors.Is(err, os.ErrNotExist) { // a system with no hosts file gets one
+		return a.hostsProblem(file, err, "on")
+	}
+	if updating {
+		old, ok := hosts.Read(content)
+		if !ok {
+			if !quiet {
+				fmt.Fprintln(a.Out, "Blocking is off, so there's nothing to update. Start it with: "+a.adminCommand("block on"))
+			}
+			return ExitOK
+		}
+		wantScams = wantScams && old.Feed != ""
+		o.core = o.core || old.Core
+	}
+	bl, code := a.blockList(content, wantScams, o.core, updating)
+	if code >= 0 {
+		return code
+	}
+	section := hosts.Section(bl.names, bl.info, hosts.UsesCRLF(content))
+	if printOnly {
+		_, _ = a.Out.Write(section)
+		return ExitOK
+	}
+	if old, ok := hosts.Read(content); ok && old.Feed == bl.info.Feed && slices.Equal(hosts.Names(content), hosts.Names(section)) {
+		// Nothing changed: leave the file alone (on Windows every change makes lookups wait while it's read again).
+		if !quiet {
+			fmt.Fprintf(a.Out, "Blocking is already on and current: %s.\n", n(old.Names, "address", "addresses"))
+		}
+		return ExitOK
+	}
+	if err := hosts.Write(file, hosts.Replace(content, section)); err != nil {
+		return a.hostsProblem(file, err, "on")
+	}
+	hosts.FlushDNS()
+	if quiet {
+		return ExitOK
+	}
+	what := fmt.Sprintf("%s that belong to data collectors", n(bl.collectors, "address", "addresses"))
+	if bl.info.Core {
+		what = fmt.Sprintf("the %s most common data-collector addresses", report.Number(bl.collectors))
+	}
+	if bl.scams > 0 {
+		what += fmt.Sprintf(", and %s of scam sites", n(bl.scams, "address", "addresses"))
+	}
+	verb := "Now blocking"
+	if updating {
+		verb = "Updated: blocking"
+	}
+	fmt.Fprintf(a.Out, "%s %s, on this whole computer.\n", verb, what)
+	fmt.Fprintln(a.Out, a.dim(fmt.Sprintf("Lists %s, in %s. Undo any time with: %s", bl.info.Lists, file, a.adminCommand("block off"))))
+	if bl.note != "" {
+		fmt.Fprintln(a.Out, bl.note)
+	}
+	if bl.scams > 0 && !updating {
+		a.blockScheduleHelp()
+	}
+	return ExitOK
+}
+
+func (a *App) blockOff(file string, quiet bool) int {
+	content, err := os.ReadFile(file)
+	if err != nil && !errors.Is(err, os.ErrNotExist) { // no hosts file: nothing is blocked
+		return a.hostsProblem(file, err, "off")
+	}
+	info, ok := hosts.Read(content)
+	if !ok {
+		if !quiet {
+			fmt.Fprintln(a.Out, "Blocking is already off.")
+		}
+		return ExitOK
+	}
+	if err := hosts.Write(file, hosts.Replace(content, nil)); err != nil {
+		return a.hostsProblem(file, err, "off")
+	}
+	hosts.FlushDNS()
+	if !quiet {
+		fmt.Fprintf(a.Out, "Blocking is off. Removed %s from %s; nothing else in it changed.\n", n(info.Names, "address", "addresses"), file)
+	}
+	return ExitOK
+}
+
+func (a *App) blockStatus(file string, asJSON bool) int {
+	content, err := os.ReadFile(file)
+	if err != nil && !errors.Is(err, os.ErrNotExist) { // no hosts file: nothing is blocked
+		return a.hostsProblem(file, err, "status")
+	}
+	info, on := hosts.Read(content)
+	newer := on && data.Current().ListVersion > info.Lists
+	if asJSON {
+		out := map[string]any{"on": on, "hosts": file}
+		if on {
+			out["names"] = info.Names
+			out["list_version"] = info.Lists
+			out["scam_feed"] = nilIfEmpty(info.Feed)
+			out["updated_at"] = info.Updated.UTC().Format(time.RFC3339)
+			out["newer_lists"] = newer
+			out["core"] = info.Core
+		}
+		return a.writeJSON(out)
+	}
+	if !on {
+		fmt.Fprintln(a.Out, "Blocking is off.")
+		fmt.Fprintln(a.Out, "Block data collectors on this whole computer with: "+a.adminCommand("block on"))
+		return ExitOK
+	}
+	what := "data collectors"
+	if info.Core {
+		what = "the core list of data collectors"
+	}
+	if info.Feed != "" {
+		what = "data collectors and scam sites"
+	}
+	fmt.Fprintf(a.Out, "Blocking is on: %s (%s), in %s.\n", n(info.Names, "address", "addresses"), what, file)
+	fmt.Fprintln(a.Out, a.dim(fmt.Sprintf("Lists %s, updated %s.", info.Lists, info.Updated.Local().Format("2 Jan 2006 15:04"))))
+	if newer {
+		fmt.Fprintln(a.Out, "Newer lists are here: run "+a.adminCommand("block update")+".")
+	} else if info.Feed != "" && a.Now().Sub(info.Updated) > 3*time.Hour {
+		fmt.Fprintln(a.Out, "The scam list changes every hour; this one is older. Run "+a.adminCommand("block update")+", or schedule it:")
+		a.blockScheduleHelp()
+	}
+	return ExitOK
+}
+
+func nilIfEmpty(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+// adminCommand is how to run a privatize command as an administrator on this system.
+func (a *App) adminCommand(cmd string) string {
+	if runtime.GOOS == "windows" {
+		return "`privatize " + cmd + "` (in Terminal opened as administrator)"
+	}
+	return "`sudo privatize " + cmd + "`"
+}
+
+func (a *App) hostsProblem(file string, err error, sub string) int {
+	if errors.Is(err, hosts.ErrPermission) || errors.Is(err, os.ErrPermission) {
+		if runtime.GOOS == "windows" {
+			fmt.Fprintln(a.Err, "Changing the hosts file needs an administrator.")
+			fmt.Fprintf(a.Err, "Open Terminal as administrator (right-click it, then Run as administrator) and run `privatize block %s` again.\n", sub)
+		} else {
+			fmt.Fprintf(a.Err, "Changing the hosts file needs an administrator. Run: sudo privatize block %s\n", sub)
+		}
+		return ExitInput
+	}
+	if errors.Is(err, os.ErrNotExist) {
+		fmt.Fprintf(a.Err, "privatize block: there's no hosts file at %s.\n", file)
+		return ExitInput
+	}
+	return a.fail("block", err)
+}
+
+// blockScheduleHelp says how to run block update every hour, as an administrator, with the CLI Pro licence.
+func (a *App) blockScheduleHelp() {
+	exe, err := os.Executable()
+	if err != nil {
+		exe = "privatize"
+	}
+	w := a.Out
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, a.bold("Keep the scam list current, every hour"))
+	switch runtime.GOOS {
+	case "windows":
+		fmt.Fprintln(w, "  In Terminal opened as administrator:")
+		fmt.Fprintf(w, "  schtasks /Create /SC HOURLY /RL HIGHEST /TN \"Privatize block\" /TR \"\\\"%s\\\" block update --quiet\"\n", exe)
+	default:
+		env := ""
+		if d := config.KeyDir(); d != "" {
+			env = "PRIVATIZE_CONFIG_DIR=" + quoteArg(d) + " "
+		}
+		fmt.Fprintln(w, "  In root's crontab (sudo crontab -e):")
+		fmt.Fprintf(w, "  17 * * * * %s%s block update --quiet\n", env, quoteArg(exe))
+		fmt.Fprintln(w, a.dim("  PRIVATIZE_CONFIG_DIR points the job at your CLI Pro licence, saved by `privatize login`."))
+	}
+}
