@@ -2,6 +2,15 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.7.1
+
+A new look for the menu.
+
+- The menu is one card, like an app window: the Privatize swirl and wordmark, whether blocking is on, your plan
+  and version, then the menu with a lit bar on the row you're on. The welcome screen uses the same card.
+- The wordmark is drawn in thin lines that run from blue to cyan, wherever it appears. In a window narrower than
+  58 columns, or without colour, the menu is the box as before.
+
 ## 1.7.0
 
 Unblock a site you need, for an hour or for good, and an opt-in page that says why a site didn't open.

@@ -62,6 +62,7 @@ type App struct {
 	keys      *bufio.Reader
 	blockSeen *blockSeen
 	logoShown bool          // the wordmark was shown this run
+	card      int           // the menu sits in a card this wide inside (card.go)
 	appRules  *filter.Rules // what the Privatize app's lists cover, for live while the app blocks
 	blocker   *liveBlocker
 	// OpenLive opens live from the menu; tests swap it, since live needs an administrator.

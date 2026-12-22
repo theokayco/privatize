@@ -71,12 +71,18 @@ func (a *App) openLive() int {
 
 // welcome is the first screen on a computer that isn't signed in. Signing in is offered, never required.
 func (a *App) welcome() (quit bool) {
-	a.showLogo()
-	choice := a.menu(a.box([]string{
-		a.accent("◉") + " " + a.bold("Welcome to Privatize"),
-		"",
-		a.dim("  See and block the data collectors on this computer."),
-	}), []homeItem{
+	var header []string
+	if a.cardFits() {
+		header = a.cardHeader([][2]string{{a.bold("Welcome") + a.dim(" · See and block the data collectors on this computer"), ""}})
+	} else {
+		a.showLogo()
+		header = a.box([]string{
+			a.accent("◉") + " " + a.bold("Welcome to Privatize"),
+			"",
+			a.dim("  See and block the data collectors on this computer."),
+		})
+	}
+	choice := a.menu(header, []homeItem{
 		{"app", "Use Pro from the app", "Link this computer with your phone; no account needed"},
 		{"email", "Sign in with email", "In your browser"},
 		{"skip", "Skip for now", "Everything free works without signing in"},
@@ -150,6 +156,12 @@ func (a *App) homeHeader(st homeState) []string {
 		if st.app {
 			blocking = a.green("●") + " Blocking is on" + a.dim(" · by the Privatize app")
 		}
+	}
+	if a.cardFits() {
+		if !st.blocking {
+			blocking = a.dim("○") + " Blocking is off"
+		}
+		return a.cardHeader([][2]string{{blocking, a.planVersion(st)}})
 	}
 	plan := a.dim(st.plan + " plan")
 	if st.plan == "Disconnected" {
@@ -354,7 +366,11 @@ func (a *App) menu(header []string, items []homeItem) string {
 	for _, h := range header {
 		fmt.Fprintln(a.Out, h)
 	}
-	fmt.Fprintln(a.Out)
+	if a.card > 0 {
+		fmt.Fprintln(a.Out, a.cardRow(""))
+	} else {
+		fmt.Fprintln(a.Out)
+	}
 	restore, err := a.raw()
 	if err != nil {
 		return a.menuByNumber(items)
@@ -368,6 +384,12 @@ func (a *App) menu(header []string, items []homeItem) string {
 	if a.Width > 0 {
 		width = a.Width
 	}
+	card := a.card
+	defer func() { a.card = 0 }()
+	extra := 2
+	if card > 0 {
+		extra = 3
+	}
 	sel := 0
 	// A line wider than the window wraps, and the redraw (which moves up one row a line) would creep: cut it.
 	fit := func(l string) string {
@@ -378,13 +400,20 @@ func (a *App) menu(header []string, items []homeItem) string {
 	}
 	draw := func(again bool) {
 		if again && a.Color {
-			fmt.Fprintf(a.Out, "\x1b[%dA", len(items)+2)
+			fmt.Fprintf(a.Out, "\x1b[%dA", len(items)+extra)
 		}
 		for i, it := range items {
 			if a.Color {
 				fmt.Fprint(a.Out, "\r\x1b[K")
 			}
+			if card > 0 {
+				fmt.Fprintln(a.Out, a.cardRow(a.barLine(i, it, i == sel, card+2)))
+				continue
+			}
 			fmt.Fprintln(a.Out, fit(a.menuLine(i, it, i == sel, width)))
+		}
+		if card > 0 {
+			fmt.Fprintln(a.Out, "\r\x1b[K"+a.cardBottom())
 		}
 		fmt.Fprintln(a.Out)
 		fmt.Fprintln(a.Out, fit(a.dim("  ↑ ↓ to move, Enter to choose, q to quit")))
