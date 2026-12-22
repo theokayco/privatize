@@ -231,3 +231,27 @@ func TestUpgradeWhileSignedIn(t *testing.T) {
 		t.Fatal(code, asked, out)
 	}
 }
+
+func TestLoginShowsQRForThePhone(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/cli/login" {
+			w.Write([]byte(`{"device_code":"dvc_x","user_code":"BCDF-GHJK","verification_uri_complete":"https://developer.privatize.net/dashboard/?connect#BCDF-GHJK","app_uri":"https://privatize.net/c#BCDF-GHJK","expires_in":900,"interval":2}`))
+			return
+		}
+		w.Write([]byte(`{"status":"connected","key":"pvz_cli_nhj4eLUyzPeynAJboUIRVPQj3VXIiP2YoN0Z","name":"Mac","email":null,"from_app":true,"cli_pro_until":4102444800}`))
+	}))
+	defer srv.Close()
+	a, out, errb := newApp(t, "")
+	a.OutIsTTY, a.Color = true, true
+	t.Setenv("PRIVATIZE_API_BASE", srv.URL)
+	a.OpenURL = func(u string) error { t.Fatal("opened the browser while a QR code was showing"); return nil }
+	if code := a.Run([]string{"login"}); code != ExitOK {
+		t.Fatal(code, errb)
+	}
+	s := out.String()
+	for _, want := range []string{"Scan this with your phone", "▀", "Connected with Pro from the Privatize app.", "Settings → Your computers"} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("missing %q in:\n%s", want, s)
+		}
+	}
+}

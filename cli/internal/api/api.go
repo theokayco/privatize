@@ -303,6 +303,7 @@ type Login struct {
 	DeviceCode string `json:"device_code"` // secret: whoever holds it collects the key
 	UserCode   string `json:"user_code"`   // shown in the terminal and the browser, so they can be compared
 	URL        string `json:"verification_uri_complete"`
+	AppURL     string `json:"app_uri"` // for the phone: opens the Privatize app, whose Pro includes CLI Pro
 	ExpiresIn  int    `json:"expires_in"`
 }
 
@@ -326,7 +327,8 @@ func (c *Client) StartLogin(ctx context.Context) (*Login, error) {
 type Connected struct {
 	Key         string `json:"key"`
 	Name        string `json:"name"`
-	Email       string `json:"email"`
+	Email       string `json:"email"`    // empty when Pro in the app approved it: there's no email
+	FromApp     bool   `json:"from_app"` // approved on a phone with Pro in the Privatize app
 	CLIProUntil int64  `json:"cli_pro_until"`
 }
 

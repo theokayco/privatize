@@ -62,6 +62,8 @@ if command -v cosign >/dev/null 2>&1 &&
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
     "$tmp/checksums.txt" >/dev/null 2>&1 || fail "the signature on checksums.txt doesn't verify. Nothing was installed."
   say "Signature on checksums.txt verified."
+else
+  say "Signature not checked (install cosign to check it too). The checksum is still checked."
 fi
 
 expected=$(awk -v f="$archive" '$2 == f || $2 == "*"f { print $1 }' "$tmp/checksums.txt")

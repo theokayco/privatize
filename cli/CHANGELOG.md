@@ -2,6 +2,19 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.3.0
+
+- New: Pro in the Privatize iPhone app includes CLI Pro. `privatize login` shows a QR code: scan it with your phone's
+  camera, check the code and tap Connect in the app. No account or email needed. You can also type the code in the app,
+  under Pro → Use Pro on your computer.
+  - The app sends Apple's proof of your plan, nothing about you. The computer gets CLI Pro until your plan ends, and
+    renewals carry on by themselves. Disconnect a computer in the app at any time.
+  - With the QR code showing, the browser no longer opens by itself. The link for signing in with your email is
+    printed below it, as before.
+- CLI Pro bought here costs the same as Pro in the app: $4.99 a month or $45.99 a year.
+- The install script says when it skipped the signature check because cosign isn't installed. It still checks the
+  download's checksum.
+
 ## 1.2.0
 
 - New: `privatize login` signs you in with your browser. Check that the page shows the same code as your terminal and

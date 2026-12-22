@@ -15,6 +15,7 @@ import (
 	"github.com/theokayco/privatize/cli/internal/api"
 	"github.com/theokayco/privatize/cli/internal/config"
 	"github.com/theokayco/privatize/cli/internal/data"
+	"github.com/theokayco/privatize/cli/internal/qr"
 	"github.com/theokayco/privatize/cli/internal/report"
 )
 
@@ -25,7 +26,8 @@ func (a *App) upgrade(args []string) int {
 	f := a.newFlags("upgrade", "upgrade [--yearly] [--email you@example.com]",
 		fmt.Sprintf(`Gets CLI Pro: %s a month, or %s a year with --yearly. CLI Pro adds private link checks (check),
 an hourly scam list for Pi-hole and AdGuard Home (sync), scam alerts in watch, and live company profiles.
-It's separate from Pro in the Privatize phone app. The free commands stay free and need no account.
+Have Pro in the Privatize app? It includes CLI Pro: run privatize login and approve it on your phone.
+The free commands stay free and need no account.
 
 Opens checkout in your browser (and prints the link). After you pay, we email a link to confirm the
 purchase: that's how we know the email is yours, so nobody can buy CLI Pro in someone else's name. Open it
@@ -107,7 +109,7 @@ purchases are refunded. Give --email to choose where the link, the receipt and k
 	fmt.Fprintln(a.Out, "  privatize check https://example.com")
 	fmt.Fprintln(a.Out, "  privatize sync --pihole")
 	fmt.Fprintln(a.Out, "  privatize watch /var/log/pihole/pihole.log --notify")
-	fmt.Fprintln(a.Out, a.dim("\nCLI Pro is separate from Pro in the Privatize phone app."))
+	fmt.Fprintln(a.Out, a.dim("\nCLI Pro doesn't include Pro in the Privatize phone app; Apple sells that one."))
 	return ExitOK
 }
 
@@ -143,11 +145,14 @@ func (a *App) openBrowser(link string) error {
 
 func (a *App) login(args []string) int {
 	f := a.newFlags("login", "login [--no-browser]  |  login <licence-key>  |  login -  |  login --email you@example.com",
-		fmt.Sprintf(`Connects this computer to your Privatize account, for CLI Pro and API customers. The free commands need no
+		fmt.Sprintf(`Connects this computer to Privatize, for CLI Pro, Pro in the app and API customers. The free commands need no
 account.
 
-Your browser opens. Sign in with your email, check that the page shows the same code as your terminal, and
-choose Approve. There's nothing to copy or paste. On a server with no browser, open the link on your phone.
+Have Pro in the Privatize app? It includes CLI Pro: scan the QR code with your phone's camera and tap
+Connect in the app. No account or email needed.
+
+Otherwise, sign in with your email in the browser, check that the page shows the same code as your
+terminal, and choose Approve. There's nothing to copy or paste. On a server, open the link on your phone.
 
 This computer gets a key of its own, saved readable only by you. Your dashboard lists your computers and can
 disconnect one without touching the others. We're told it's a %s, never its name.
@@ -241,13 +246,26 @@ func (a *App) browserLogin(noBrowser bool) int {
 	if err != nil {
 		return a.fail("login", err)
 	}
-	fmt.Fprintf(a.Out, "Connect this computer to your Privatize account.\n\n  Your code: %s\n\n", a.bold(l.UserCode))
-	opened := !noBrowser && a.hasBrowser() && a.openBrowser(l.URL) == nil
+	fmt.Fprintf(a.Out, "Connect this computer to Privatize.\n\n  Your code: %s\n\n", a.bold(l.UserCode))
+	// Pro in the Privatize app includes CLI Pro: scan this with the phone's camera and tap Connect in the app.
+	if l.AppURL != "" && a.OutIsTTY && a.Color {
+		if code, err := qr.Encode(l.AppURL); err == nil {
+			fmt.Fprintln(a.Out, "Have Pro in the Privatize app? Scan this with your phone's camera:")
+			fmt.Fprintln(a.Out)
+			for _, line := range code.Lines(2) {
+				fmt.Fprintf(a.Out, "  \x1b[30;107m%s\x1b[0m\n", line) // dark on light, whatever the terminal's theme
+			}
+			fmt.Fprintln(a.Out)
+		}
+	}
+	// With a QR code on screen, the browser waits to be asked: the phone may be the one approving.
+	opened := !noBrowser && a.hasBrowser() && (l.AppURL == "" || !a.OutIsTTY || !a.Color) && a.openBrowser(l.URL) == nil
 	if opened {
 		fmt.Fprintln(a.Out, "Your browser is opening. Check that it shows the same code, then choose Approve.")
 		fmt.Fprintf(a.Out, "If it doesn't open, use this link:\n\n  %s\n\n", a.blue(l.URL))
 	} else {
-		fmt.Fprintln(a.Out, "Open this link on any device, your phone included. Check that it shows the same code, then choose Approve.")
+		fmt.Fprintln(a.Out, "Or open this link on any device, your phone included, and sign in with your email. Check that it")
+		fmt.Fprintln(a.Out, "shows the same code, then choose Approve.")
 		fmt.Fprintf(a.Out, "\n  %s\n\n", a.blue(l.URL))
 	}
 	wait := min(time.Duration(l.ExpiresIn)*time.Second, a.PollTimeout)
@@ -267,7 +285,11 @@ func (a *App) browserLogin(noBrowser bool) int {
 		return a.fail("login", err)
 	}
 	a.disconnect(old)
-	fmt.Fprintf(a.Out, "\n%s This computer is “%s” on your dashboard.\n", a.bold("Signed in as "+got.Email+"."), got.Name)
+	if got.FromApp || got.Email == "" {
+		fmt.Fprintf(a.Out, "\n%s This computer is “%s” in the app, under Settings → Your computers.\n", a.bold("Connected with Pro from the Privatize app."), got.Name)
+	} else {
+		fmt.Fprintf(a.Out, "\n%s This computer is “%s” on your dashboard.\n", a.bold("Signed in as "+got.Email+"."), got.Name)
+	}
 	if got.CLIProUntil > 0 {
 		fmt.Fprintf(a.Out, "CLI Pro is active until %s.\n", time.Unix(got.CLIProUntil, 0).Format("2 January 2006"))
 	} else {

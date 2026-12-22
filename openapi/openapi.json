@@ -57,7 +57,7 @@
     },
     {
       "name": "CLI Pro",
-      "description": "Upgrade and licence keys for the Privatize CLI. Separate from Pro in the phone app."
+      "description": "Upgrade and licence keys for the Privatize CLI. Pro in the phone app includes CLI Pro (approve `privatize login` on the phone)."
     },
     {
       "name": "MCP",

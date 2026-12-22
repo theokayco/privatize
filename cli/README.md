@@ -159,7 +159,7 @@ Dependency files `audit` reads: `package.json`, `package-lock.json`, `yarn.lock`
 
 ### CLI Pro
 
-$2.99 a month or $29.99 a year. Separate from Pro in the Privatize phone app. The free commands stay free.
+$4.99 a month or $45.99 a year, the same as Pro in the Privatize app. From the next app update, Pro in the app includes CLI Pro: run `privatize login` and approve it on your phone. The free commands stay free.
 
 | Command | What it does |
 |---|---|

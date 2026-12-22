@@ -177,7 +177,7 @@ Free, offline, no account:
 	for _, c := range commands[:8] {
 		fmt.Fprintf(w, "  %-13s %s\n", c.name, c.summary)
 	}
-	fmt.Fprintf(w, "\nCLI Pro, %s a month or %s a year (separate from Pro in the Privatize phone app):\n", config.CLIProMonthly, config.CLIProYearly)
+	fmt.Fprintf(w, "\nCLI Pro, %s a month or %s a year (included with Pro in the Privatize app):\n", config.CLIProMonthly, config.CLIProYearly)
 	for _, c := range commands[8:] {
 		fmt.Fprintf(w, "  %-13s %s\n", c.name, c.summary)
 	}

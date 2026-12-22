@@ -46,7 +46,7 @@ const spec = {
     { name: "Companies", description: "The Privatize company map." },
     { name: "Data", description: "Free reference data: versions, the offline snapshot, the SDK map, badges." },
     { name: "Account", description: `For the dashboard at ${DASH} (signed-in sessions, not API keys).` },
-    { name: "CLI Pro", description: "Upgrade and licence keys for the Privatize CLI. Separate from Pro in the phone app." },
+    { name: "CLI Pro", description: "Upgrade and licence keys for the Privatize CLI. Pro in the phone app includes CLI Pro (approve `privatize login` on the phone)." },
     { name: "MCP", description: "Model Context Protocol server for AI agents." },
   ],
   paths: {

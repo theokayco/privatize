@@ -25,7 +25,7 @@ const (
 	// SecurityEmail takes security reports.
 	SecurityEmail = "security@privatize.app"
 	// CLIProMonthly is the monthly price of CLI Pro in US dollars.
-	CLIProMonthly = "$2.99"
+	CLIProMonthly = "$4.99"
 	// CLIProYearly is the yearly price of CLI Pro in US dollars.
-	CLIProYearly = "$29.99"
+	CLIProYearly = "$45.99"
 )

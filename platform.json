@@ -5,6 +5,7 @@
     "developer": "https://developer.privatize.net",
     "mcp": "https://api.privatize.net/mcp",
     "connect": "https://privatize.net/connect",
+    "phone_connect": "https://privatize.net/c",
     "app_site": "https://privatize.app",
     "status": "https://status.privatize.app"
   },
@@ -46,8 +47,8 @@
       "unused_refundable": true
     },
     "cli_pro": {
-      "monthly_usd": 2.99,
-      "yearly_usd": 29.99
+      "monthly_usd": 4.99,
+      "yearly_usd": 45.99
     }
   },
   "programs": {
