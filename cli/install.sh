@@ -22,9 +22,9 @@ BIN_DIR="${PRIVATIZE_BIN_DIR:-$HOME/.local/bin}"
 
 # Colour only on a terminal, and never when NO_COLOR is set.
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
-  green=$(printf '\033[32m'); red=$(printf '\033[31m'); dim=$(printf '\033[2m'); bold=$(printf '\033[1m'); off=$(printf '\033[0m')
+  green=$(printf '\033[32m'); red=$(printf '\033[31m'); yellow=$(printf '\033[33m'); dim=$(printf '\033[2m'); bold=$(printf '\033[1m'); off=$(printf '\033[0m')
 else
-  green=""; red=""; dim=""; bold=""; off=""
+  green=""; red=""; yellow=""; dim=""; bold=""; off=""
 fi
 say() { printf '%s\n' "$*"; }
 ok() { printf '  %s✓%s %s\n' "$green" "$off" "$*"; }
@@ -158,21 +158,7 @@ esac
 say ""
 say "${green}${bold}Privatize CLI $version is installed.${off}"
 say ""
-if [ "$on_path" = no ]; then
-  if [ "$path_added" = yes ]; then
-    say "  Open a new terminal window to start, or run this in this one:"
-    say ""
-    say "    source $(shown "$profile")"
-  else
-    say "  $(shown "$BIN_DIR") isn't on your PATH. To use privatize, add it, for example:"
-    say ""
-    say "    export PATH=\"$BIN_DIR:\$PATH\""
-  fi
-  say ""
-  say "  Then try:"
-else
-  say "  Try:"
-fi
+say "  Try:"
 say ""
 cmd "privatize who graph.facebook.com" "Who's behind an address"
 cmd "privatize live" "Watch the data collectors your computer connects to"
@@ -180,3 +166,20 @@ cmd "$sudo_cmd" "Block them on this whole computer"
 say ""
 say "  Help: privatize help    ·    https://privatize.net"
 say ""
+# Last, so it's what people read: an installer can't change the PATH of the window it was started from.
+if [ "$on_path" = no ]; then
+  if [ "$path_added" = yes ]; then
+    say "  ${yellow}${bold}! One more step:${off} this window doesn't know about privatize yet. Run:"
+    say ""
+    say "      ${bold}source $(shown "$profile")${off}"
+    say ""
+    say "    or open a new terminal window. New windows find privatize on their own."
+  else
+    say "  ${yellow}${bold}! One more step:${off} $(shown "$BIN_DIR") isn't on your PATH. To use privatize, run:"
+    say ""
+    say "      ${bold}export PATH=\"$BIN_DIR:\$PATH\"${off}"
+    say ""
+    say "    and add that line to your shell's startup file so new windows find it too."
+  fi
+  say ""
+fi
