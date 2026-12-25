@@ -388,8 +388,8 @@ func (a *App) dim(s string) string   { return a.style("2", s) }
 func (a *App) blue(s string) string  { return a.style("34", s) }
 func (a *App) green(s string) string { return a.style("32", s) }
 
-// accent is the blue of the live screen and the menu's box: brighter than the terminal's own blue on dark themes.
-func (a *App) accent(s string) string { return a.style("38;5;33", s) }
+// accent is the green of the wordmark, for the menu's marks.
+func (a *App) accent(s string) string { return a.style(fmt.Sprintf("38;5;%d", logoGreen), s) }
 
 func visibleLen(s string) int {
 	n, esc := 0, false

@@ -15,7 +15,7 @@ func (a *App) cardFits() bool {
 	return a.Color && (w == 0 || w >= cardMin)
 }
 
-const cardEdge = "\x1b[38;5;25m"
+var cardEdge = fmt.Sprintf("\x1b[38;5;%dm", lineGreen)
 
 // cardHeader is the top of the card down to the line the menu sits under. Each row is a left part and a right
 // part pushed to the far side. It sets a.card, which the menu uses to draw its rows inside.
@@ -77,9 +77,9 @@ func (a *App) barLine(i int, it homeItem, selected bool, width int) string {
 		about = string([]rune(about)[:room-1]) + "…"
 	}
 	if selected {
-		body := fmt.Sprintf(" %d  %s  %s", i+1, "\x1b[1;97m"+label+"\x1b[22;38;5;153m", about)
+		body := fmt.Sprintf(" %d  %s  %s", i+1, "\x1b[1;97m"+label+"\x1b[22;38;5;151m", about)
 		pad := max(0, width-2-visibleLen(body))
-		return "\x1b[38;5;45m▌\x1b[0m\x1b[48;5;236m" + body + strings.Repeat(" ", pad) + "\x1b[0m"
+		return a.accent("▌") + "\x1b[48;5;236m" + body + strings.Repeat(" ", pad) + "\x1b[0m"
 	}
 	return " " + a.dim(fmt.Sprintf(" %d", i+1)) + "  " + label + "  " + a.dim(about)
 }

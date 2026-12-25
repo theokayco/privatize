@@ -37,7 +37,7 @@ func TestLogo(t *testing.T) {
 	a.Color, a.OutIsTTY, a.Width = true, true, 100
 	h := strings.Join(a.homeHeader(homeState{plan: "Free"}), "\n")
 	top := ansi.ReplaceAllString(out.String(), "")
-	if strings.Contains(out.String(), "\x1b[4A") || strings.Contains(out.String(), "38;5;75m") {
+	if strings.Contains(out.String(), "\x1b[4A") || strings.Contains(out.String(), "38;5;157m") {
 		t.Errorf("still logo moves or has the light on it: %q", out.String())
 	}
 	if !strings.Contains(top, "╭") || !regexp.MustCompile("[\u2801-\u28ff]").MatchString(top) || !strings.Contains(top, "▐█▙▄▄▟█▘") {

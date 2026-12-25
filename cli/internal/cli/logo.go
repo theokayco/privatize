@@ -11,8 +11,15 @@ import (
 // swirl without the lock, its four arms).
 var logoSwirl = [3]string{"⣠⠶⠶⣯⢳⡄", "⢣⡟⡁⢈⡼⢧", "⠘⢧⣻⠶⠶⠋"}
 
-// The swirl comes up out of the dark into the Privatize blue (xterm 256 colours).
-var logoFade = []int{17, 18, 19, 25, 26, 27, 33}
+// The green of the screens on privatize.net, a little stronger so it reads on a white terminal too, and a darker one for
+// lines (xterm 256 colours).
+const (
+	logoGreen = 114
+	lineGreen = 65
+)
+
+// The swirl comes up out of the dark into that green.
+var logoFade = []int{22, 22, 28, 65, 65, 71, logoGreen}
 
 // The wordmark: heavy slanted letters with a cut through the middle, as painted on the panel on privatize.net. Drawn by
 // hand in four rows. Every upright is two columns wide and every row leans half a column further than the one below it:
@@ -88,8 +95,7 @@ func (a *App) termWidth() int {
 	return w
 }
 
-// lit is one cell of the word, in the terminal's own text colour so it reads on dark and light alike, with the light at
-// column glint: blue, then settling.
+// lit is one cell of the word, with the light at column glint.
 func lit(c rune, x, glint int) string {
 	g := string(c)
 	switch c {
@@ -102,11 +108,11 @@ func lit(c rune, x, glint int) string {
 	}
 	switch d := glint - x; {
 	case d >= 0 && d < 3:
-		return "\x1b[38;5;33m" + g + "\x1b[0m"
+		return "\x1b[38;5;194m" + g + "\x1b[0m" // the light itself
 	case d >= 3 && d < 6:
-		return "\x1b[38;5;75m" + g + "\x1b[0m"
+		return "\x1b[38;5;157m" + g + "\x1b[0m" // just behind it
 	}
-	return g
+	return fmt.Sprintf("\x1b[38;5;%dm%s\x1b[0m", logoGreen, g)
 }
 
 // swirlRows is the swirl moved down half a character, so its three rows sit in the middle of the word's four.
@@ -165,7 +171,7 @@ func (a *App) animateLogo(swirl bool, wrap func(string) string) {
 		}
 	}
 	if !a.logoMotion() {
-		draw(33, width, noLight, false)
+		draw(logoGreen, width, noLight, false)
 		return
 	}
 	fmt.Fprint(a.Out, "\x1b[?25l")
@@ -177,8 +183,8 @@ func (a *App) animateLogo(swirl bool, wrap func(string) string) {
 		draw(c, 0, noLight, true)
 	}
 	for x := 0; x <= width+6; x += 2 {
-		draw(33, min(x+1, width), x, true)
+		draw(logoGreen, min(x+1, width), x, true)
 		time.Sleep(frame)
 	}
-	draw(33, width, noLight, true)
+	draw(logoGreen, width, noLight, true)
 }

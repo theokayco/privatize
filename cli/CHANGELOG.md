@@ -2,13 +2,12 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
-## 1.8.1
+## 1.8.2
 
 A new wordmark.
 
 - The menu opens with PRIVATIZE in heavy slanted letters with a cut through the middle, the lettering on
-  privatize.net. It's drawn in your terminal's own text colour, so it reads on dark and light, and a light runs along it
-  once (not with `PRIVATIZE_NO_MOTION=1`).
+  privatize.net, in the same green, and a light runs along it once (not with `PRIVATIZE_NO_MOTION=1`).
 - In a window narrower than 76 columns the swirl makes room for the word; under 68 the menu says Privatize in plain text.
 
 ## 1.8.0
