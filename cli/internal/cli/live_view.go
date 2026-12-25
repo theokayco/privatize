@@ -599,7 +599,7 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 		out = append(out, "")
 	}
 	out = out[:h-1]
-	keys, note := "q quit   p pause   ↑↓ look closer", "Watching only. To block them: sudo privatize block on"
+	keys, note := "q quit   p pause   ↑↓ look closer", "Watching only. To block them: privatize block on"
 	if v.blockingHere() {
 		note = "New ones are blocked as they show up"
 		if v.addNote != "" {
@@ -833,7 +833,7 @@ func (v *liveView) goodbye(now time.Time) string {
 		s = fmt.Sprintf("Watched for %s with blocking on: %s blocked, from %s, and %d got through.", v.clock(now),
 			n(v.stopped, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"), v.tracking)
 		if v.caught > 0 {
-			s += fmt.Sprintf("\nLive blocked %s that got through. Undo with: sudo privatize block off", n(v.caught, "address", "addresses"))
+			s += fmt.Sprintf("\nLive blocked %s that got through. Undo with: privatize block off", n(v.caught, "address", "addresses"))
 		}
 	}
 	var names []string

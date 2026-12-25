@@ -149,12 +149,6 @@ if [ "$on_path" = no ] && [ "${PRIVATIZE_NO_MODIFY_PATH:-}" != 1 ] && [ "$(id -u
   fi
 fi
 
-# sudo doesn't use your PATH, so blocking needs the full path when privatize is in your home folder.
-case "$BIN_DIR" in
-  "$HOME"/*) sudo_cmd="sudo $(shown "$BIN_DIR")/privatize block on" ;;
-  *) sudo_cmd="sudo privatize block on" ;;
-esac
-
 say ""
 say "${green}${bold}Privatize CLI $version is installed.${off}"
 say ""
@@ -162,7 +156,7 @@ say "  Type privatize to start: a menu shows what it can do. Or try:"
 say ""
 cmd "privatize who graph.facebook.com" "Who's behind an address"
 cmd "privatize live" "Watch the data collectors your computer connects to"
-cmd "$sudo_cmd" "Block them on this whole computer"
+cmd "privatize block on" "Block them on this whole computer"
 say ""
 say "  Help: privatize help    ·    https://privatize.net"
 say ""

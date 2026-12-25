@@ -9,6 +9,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/theokayco/privatize/cli/internal/data"
 )
 
 func TestBlock(t *testing.T) {
@@ -154,7 +156,7 @@ func TestBlockCompactList(t *testing.T) {
 	b, _ := os.ReadFile(file)
 	s := string(b)
 	names := strings.Count(s, "\n0.0.0.0 ")
-	if !strings.Contains(s, "set=compact") || names < 20000 || names > 40000 || strings.Contains(s, "\n:: ") != (runtime.GOOS != "darwin") || strings.Contains(s, "bad.example") {
+	if !strings.Contains(s, "set=compact") || names < 20000 || names > 40000+len(data.KnownHosts()) || strings.Contains(s, "\n:: ") != (runtime.GOOS != "darwin") || strings.Contains(s, "bad.example") {
 		t.Fatalf("%d names\n%.300s", names, s)
 	}
 	for _, h := range []string{"us-cds.taboola.com", "pagead2.googlesyndication.com", "www.google-analytics.com"} {

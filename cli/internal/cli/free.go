@@ -99,6 +99,10 @@ line). Works offline from the built-in company map and lists.`,
 		return a.writeJSON(map[string]any{"object": "list", "count": len(results), "data": results,
 			"list_version": ix.ListVersion, "updated_at": ix.UpdatedAt, "sources": ix.Sources})
 	}
+	if len(results) == 1 && a.OutIsTTY && results[0].Error == "" { // one address, asked by a person: say more
+		a.whoCard(ix, results[0], m)
+		return ExitOK
+	}
 	var rows [][]string
 	for _, r := range results {
 		if r.Error != "" {
@@ -582,6 +586,9 @@ func (a *App) version(args []string) int {
 	fmt.Fprintf(a.Out, "Data: list %s, updated %s (%s)\n", m.ListVersion, updated, m.Origin)
 	fmt.Fprintf(a.Out, "      %d companies, %d SDKs, %s names on lists\n", m.Companies, m.SDKs, report.Number(names))
 	fmt.Fprintf(a.Out, "API:  %s\n", config.APIBase())
+	if a.OutIsTTY {
+		fmt.Fprintln(a.Out, a.dim("Get the newest version with: privatize update"))
+	}
 	return ExitOK
 }
 
@@ -641,13 +648,14 @@ The API address comes from PRIVATIZE_API_BASE when set.`, `  privatize update-da
 // company
 
 func (a *App) company(args []string) int {
-	f := a.newFlags("company", "company <id|name> [--offline] [--json]",
+	f := a.newFlags("company", "company [id|name] [--offline] [--json]",
 		`Shows what a company does, whether it collects data about people, what such services typically collect,
-its addresses and its SDKs.
+its addresses and its SDKs. With no name, it lists every company in the map.
 
 With CLI Pro or PRIVATIZE_API_KEY it asks the API for the latest profile; otherwise (or with --offline) it
 answers from the built-in company map.`,
-		`  privatize company meta
+		`  privatize company
+  privatize company meta
   privatize company "Google Ads" --offline
   privatize company appsflyer --json`).withJSON()
 	offline := f.Bool("offline", false, "answer from the built-in company map only")
@@ -655,15 +663,24 @@ answers from the built-in company map.`,
 	if code >= 0 {
 		return code
 	}
-	if len(pos) == 0 {
-		return a.usageError("company", "give a company id or name, like meta or appsflyer")
-	}
 	query := strings.Join(pos, " ")
 	ix, m, code := a.index("company")
 	if code >= 0 {
 		return code
 	}
+	if len(pos) == 0 {
+		return a.companyList(ix, m, ix.Companies(), *f.json)
+	}
 	c := findCompany(ix, query)
+	if c == nil {
+		// Not its exact name: the one company it can only mean, or the few it could.
+		if like := similarCompanies(ix, query); len(like) == 1 {
+			c = like[0]
+		} else if len(like) > 1 && !*f.json {
+			fmt.Fprintf(a.Out, "%q could be:\n\n", query)
+			return a.companyList(ix, m, like, false)
+		}
+	}
 	id := query
 	if c != nil {
 		id = c.ID
@@ -692,7 +709,10 @@ answers from the built-in company map.`,
 	}
 	if c == nil {
 		fmt.Fprintf(a.Err, "No company called %q in the company map (list %s).\n", query, m.ListVersion)
-		fmt.Fprintln(a.Err, "Try an id like meta, google-ads or appsflyer, or `privatize who <address>` to find one.")
+		if g := closestCompany(ix, query); g != nil {
+			fmt.Fprintf(a.Err, "Did you mean %s? Run: privatize company %s\n", g.Name, g.ID)
+		}
+		fmt.Fprintln(a.Err, "See them all with `privatize company`, or find one by its address with `privatize who <address>`.")
 		return ExitInput
 	}
 	p := ix.Profile(c)

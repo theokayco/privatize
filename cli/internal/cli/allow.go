@@ -28,7 +28,7 @@ It covers every address under it (example.com unblocks www.example.com). It take
   privatize allow example.com --remove   block it again
 
 On a Mac, people who can use sudo don't need their password for this while the Privatize filter is on;
-otherwise run it with sudo. With the hosts file, a site unblocked for a while is blocked again the next time
+otherwise it asks for it (in a script, run it with sudo). With the hosts file, a site unblocked for a while is blocked again the next time
 block update runs. While the Privatize app blocks, unblock sites in the app. Scam sites can be unblocked here
 too, but think twice.`,
 		`  privatize allow
@@ -84,6 +84,9 @@ too, but think twice.`,
 	if err != nil {
 		var root rootNeeded
 		if errors.As(err, &root) {
+			if code, ran := a.asAdmin(a.args); ran {
+				return code
+			}
 			fmt.Fprintf(a.Err, "Unblocking changes what this computer blocks, so it needs an administrator. Run: %s\n", a.adminCommand(strings.Join(append([]string{"allow"}, args...), " ")))
 			return ExitInput
 		}
@@ -332,6 +335,9 @@ func (a *App) blockPage(sub string, quiet bool) int {
 			return ExitInput
 		}
 		if os.Geteuid() != 0 {
+			if code, ran := a.asAdmin(a.args); ran {
+				return code
+			}
 			fmt.Fprintln(a.Err, "Turning the block page on needs an administrator. Run: "+a.adminCommand("block page on"))
 			return ExitInput
 		}
@@ -356,6 +362,9 @@ func (a *App) blockPage(sub string, quiet bool) int {
 		return ExitOK
 	case "off":
 		if os.Geteuid() != 0 {
+			if code, ran := a.asAdmin(a.args); ran {
+				return code
+			}
 			fmt.Fprintln(a.Err, "Turning the block page off needs an administrator. Run: "+a.adminCommand("block page off"))
 			return ExitInput
 		}

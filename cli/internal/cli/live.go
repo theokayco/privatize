@@ -32,14 +32,14 @@ type liveSource struct {
 func (a *App) live(args []string) int {
 	f := a.newFlags("live", "live [log-file] [--demo]",
 		`Shows the companies this computer tries to reach, as it happens: how many tracking requests, to whom, and which
-addresses. Nothing is sent anywhere. To block them, run: sudo privatize block on
+addresses. Nothing is sent anywhere. To block them, run: privatize block on
 
 With blocking on, live shows what's blocked and what still gets through, and blocks what gets through right
 away by adding it to the block. It also finds data collectors hiding under a site's own address (a site's
 metrics.example.com that leads to Adobe, say) and blocks them too. Addresses that only look like tracking are
-marked, and b blocks them. Undo it all with: sudo privatize block off
+marked, and b blocks them. Undo it all with: privatize block off
 
-With the Privatize filter on (sudo privatize block on, on a Mac or Linux), live reads every lookup from the
+With the Privatize filter on (privatize block on, on a Mac or Linux), live reads every lookup from the
 filter: no password, and it sees exactly what's blocked. Otherwise it runs tcpdump as administrator to see
 lookups, so it asks for your password; tcpdump is told to watch address lookups (DNS, port 53) and nothing
 else, and the rest of privatize runs as you.
@@ -175,7 +175,7 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 				var root rootNeeded
 				switch {
 				case errors.As(err, &root):
-					v.flash = "To unblock it: sudo privatize allow " + h
+					v.flash = "To unblock it: privatize allow " + h
 				case err != nil:
 					v.flash = "Couldn't unblock " + h
 				default:

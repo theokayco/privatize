@@ -1,5 +1,4 @@
-// Package cli is the privatize command: who, scan, live, report, audit, company, version, update-data, block (free),
-// and check, sync, watch, upgrade, login, logout, status (CLI Pro).
+// Package cli is the privatize command. The list of commands is in init, below.
 package cli
 
 import (
@@ -67,34 +66,51 @@ type App struct {
 	blocker   *liveBlocker
 	// OpenLive opens live from the menu; tests swap it, since live needs an administrator.
 	OpenLive func() int
+
+	args     []string // this command line, to run again as an administrator
+	asked    bool     // the password was asked for already
+	Releases string   // where update looks for releases (default: GitHub)
+	Exe      string   // the file update replaces (default: this one)
 }
 
 type command struct {
 	name, summary string
 	run           func(a *App, args []string) int
+	group         string
 }
+
+// The groups help shows, in order.
+const (
+	groupEvery = "This computer"
+	groupLook  = "Who's behind it"
+	groupLogs  = "Your home network and your code"
+	groupPro   = "CLI Pro"
+	groupSelf  = "privatize itself"
+)
 
 var commands []command
 
 func init() {
 	commands = []command{
-		{"who", "Name the company behind each address", (*App).who},
-		{"scan", "Read DNS logs and rank the data collectors your devices reach", (*App).scan},
-		{"live", "Watch the companies this computer tries to reach, as it happens", (*App).live},
-		{"report", "Write a scan as a self-contained HTML page or CSV", (*App).report},
-		{"audit", "Find tracking SDKs and data-collector addresses in a project", (*App).audit},
-		{"company", "What a company does and what such services typically collect", (*App).company},
-		{"version", "Show the version and the data version", (*App).version},
-		{"update-data", "Download the newest company map and lists", (*App).updateData},
-		{"block", "Block data collectors on this whole computer", (*App).block},
-		{"allow", "Unblock a site, for an hour or for good", (*App).allow},
-		{"check", "Check links against scam lists, privately (CLI Pro)", (*App).check},
-		{"sync", "Keep a scam list for Pi-hole or AdGuard Home current (CLI Pro)", (*App).sync},
-		{"watch", "Follow a DNS log and say when a new data collector appears", (*App).watch},
-		{"upgrade", "Get CLI Pro", (*App).upgrade},
-		{"login", "Connect this computer to your account, in your browser", (*App).login},
-		{"logout", "Disconnect this computer", (*App).logout},
-		{"status", "Show your licence and data", (*App).status},
+		{"live", "Watch the companies this computer tries to reach, as it happens", (*App).live, groupEvery},
+		{"block", "Block data collectors for every app and browser: on, off, status", (*App).block, groupEvery},
+		{"allow", "Unblock a site, for an hour or for good", (*App).allow, groupEvery},
+		{"who", "Name the company behind an address or link", (*App).who, groupLook},
+		{"company", "What a company does and what it typically collects; no name lists them all", (*App).company, groupLook},
+		{"scan", "Read a Pi-hole, AdGuard Home or router log and rank who your devices reach", (*App).scan, groupLogs},
+		{"report", "Write a scan as a web page or CSV", (*App).report, groupLogs},
+		{"watch", "Follow a log and say when a new data collector appears", (*App).watch, groupLogs},
+		{"audit", "Find tracking SDKs and data-collector addresses in a project", (*App).audit, groupLogs},
+		{"check", "Check links against scam lists, privately", (*App).check, groupPro},
+		{"sync", "Keep a scam list for Pi-hole or AdGuard Home current", (*App).sync, groupPro},
+		{"upgrade", "Get CLI Pro", (*App).upgrade, groupPro},
+		{"login", "Connect this computer to your account, or to the Privatize app", (*App).login, groupSelf},
+		{"logout", "Disconnect this computer", (*App).logout, groupSelf},
+		{"status", "Show your plan and data", (*App).status, groupSelf},
+		{"update", "Get the newest version", (*App).update, groupSelf},
+		{"update-data", "Download the newest company map and lists", (*App).updateData, groupSelf},
+		{"completion", "Finish commands with Tab in your shell", (*App).completion, groupSelf},
+		{"version", "Show the version and the data version", (*App).version, groupSelf},
 	}
 }
 
@@ -127,6 +143,7 @@ func (a *App) Run(args []string) int {
 		rest = append(rest, x)
 	}
 	args = rest
+	a.args = args
 	if len(args) == 0 {
 		if a.InIsTTY && a.OutIsTTY {
 			return a.home()
@@ -135,6 +152,8 @@ func (a *App) Run(args []string) int {
 		return ExitOK
 	}
 	switch args[0] {
+	case completeCommand: // what the Tab key asks; not listed
+		return a.complete(args[1:])
 	case "filter": // the lookup filter as the system runs it; not listed
 		return a.filterCmd(args[1:])
 	case "-h", "--help", "help":
@@ -151,6 +170,9 @@ func (a *App) Run(args []string) int {
 			return c.run(a, args[1:])
 		}
 	}
+	if code, ok := a.natural(args); ok {
+		return code
+	}
 	fmt.Fprintf(a.Err, "privatize: there's no command %q.\n", args[0])
 	if s := suggest(args[0]); s != "" {
 		fmt.Fprintf(a.Err, "Did you mean `privatize %s`?\n", s)
@@ -160,6 +182,16 @@ func (a *App) Run(args []string) int {
 }
 
 func suggest(s string) string {
+	switch strings.ToLower(s) { // what people type for something that has another name
+	case "on", "off":
+		return "block " + strings.ToLower(s)
+	case "unblock":
+		return "allow"
+	case "whois", "lookup":
+		return "who"
+	case "monitor", "start":
+		return "live"
+	}
 	best, bestD := "", 3
 	for _, c := range commands {
 		if d := distance(s, c.name); d < bestD {
@@ -194,28 +226,28 @@ func (a *App) usage(w io.Writer) {
 	fmt.Fprintf(w, `%s
 
 Usage: privatize <command> [options]
-Type privatize on its own for a menu.
+       privatize <address or company>    who that is
+       privatize                         on its own, a menu
 
-Free, no account:
-`, a.bold("privatize · Find data collectors in your network, apps and links."))
-	for _, c := range commands[:9] {
-		fmt.Fprintf(w, "  %-13s %s\n", c.name, c.summary)
+`, a.bold("privatize · See and block the data collectors on this computer."))
+	for _, g := range []string{groupEvery, groupLook, groupLogs, groupPro, groupSelf} {
+		title := g
+		if g == groupPro {
+			title += fmt.Sprintf(", %s a month or %s a year (included with Pro in the Privatize app)", config.CLIProMonthly, config.CLIProYearly)
+		}
+		fmt.Fprintln(w, a.bold(title))
+		for _, c := range commands {
+			if c.group == g {
+				fmt.Fprintf(w, "  %-12s %s\n", c.name, c.summary)
+			}
+		}
+		fmt.Fprintln(w)
 	}
-	fmt.Fprintf(w, "\nCLI Pro, %s a month or %s a year (included with Pro in the Privatize app):\n", config.CLIProMonthly, config.CLIProYearly)
-	for _, c := range commands[9:] {
-		fmt.Fprintf(w, "  %-13s %s\n", c.name, c.summary)
-	}
-	fmt.Fprintf(w, `
-Every command takes --help. Most take --json for output a program can read.
-who, scan, live, report and audit work fully offline: they never send anything over the network.
+	fmt.Fprintf(w, `Everything outside CLI Pro is free, with no account. who, scan, live, report and audit work fully offline: they
+never send anything over the network. Every command takes --help; most take --json for output a program can read.
 
-Exit codes:
-  0  done
-  1  found something you asked to fail on (check: a listed link; audit --fail-on)
-  2  wrong usage
-  3  a file couldn't be read
-  4  network or server problem
-  5  needs CLI Pro or an API key
+Exit codes: 0 done · 1 found something you asked to fail on · 2 wrong usage · 3 a file couldn't be read or changed
+            4 network or server problem · 5 needs CLI Pro or an API key
 
 Docs: %s
 `, config.DocsURL)

@@ -58,17 +58,17 @@ uses it anywhere). With the hosts file, the scam list isn't added (it's too big)
 links against it. The first time, privatize keeps a copy of your hosts file next to it (hosts.privatize-backup).
 Your own lines are never changed. Sign-in pages and other addresses on the protected list are never blocked.
 
-Changing how the computer looks addresses up needs an administrator: on a Mac or Linux run on, off and update
-with sudo; on Windows, in Terminal opened as administrator. privatize live shows what's blocked and what gets
-through, and blocks what gets through (add one yourself with: sudo privatize block add <address>). For every
-device at home, see privatize sync.
+Changing how the computer looks addresses up needs an administrator: on a Mac or Linux, on, off and update ask
+for your password (in a script, run them with sudo); on Windows, run them in Terminal opened as administrator.
+privatize live shows what's blocked and what gets through, and blocks what gets through (add one yourself with:
+privatize block add <address>). For every device at home, see privatize sync.
 
 Exit codes: 0 done, 3 the system couldn't be changed, 4 the scam list couldn't be downloaded.`,
-		`  sudo privatize block on
+		`  privatize block on
   privatize block
-  sudo privatize block off
-  sudo privatize block on --no-scams
-  sudo privatize block on --no-filter
+  privatize block off
+  privatize block on --no-scams
+  privatize block on --no-filter
   privatize block on --print > blocked.txt`).withJSON()
 	noScams := f.Bool("no-scams", false, "block data collectors only, without the scam list (CLI Pro)")
 	core := f.Bool("core", false, "only the core list of the most common data-collector addresses (always on Windows)")
@@ -219,6 +219,11 @@ func (a *App) blockList(content []byte, wantScams bool, set string, updating boo
 		seen[h] = true
 		bl.names = append(bl.names, h)
 		return true
+	}
+	for _, h := range data.KnownHosts() {
+		if add(h) {
+			bl.collectors++
+		}
 	}
 	switch set {
 	case "core", "compact":
@@ -583,16 +588,11 @@ func nilIfEmpty(s string) any {
 	return s
 }
 
-// adminCommand is how to run a privatize command as an administrator on this system.
-func (a *App) adminCommand(cmd string) string {
-	if runtime.GOOS == "windows" {
-		return "`privatize " + cmd + "` (in Terminal opened as administrator)"
-	}
-	return "`sudo privatize " + cmd + "`"
-}
-
 func (a *App) hostsProblem(file string, err error, sub string) int {
 	if errors.Is(err, hosts.ErrPermission) || errors.Is(err, os.ErrPermission) {
+		if code, ran := a.asAdmin(a.args); ran {
+			return code
+		}
 		if runtime.GOOS == "windows" {
 			fmt.Fprintln(a.Err, "Changing the hosts file needs an administrator.")
 			fmt.Fprintf(a.Err, "Open Terminal as administrator (right-click it, then Run as administrator) and run `privatize block %s` again.\n", sub)

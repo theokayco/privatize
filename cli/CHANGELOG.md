@@ -2,6 +2,28 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.8.0
+
+Simpler to use, and blocks more of the best-known data collectors.
+
+- Fixed: `block` missed 15 data collectors that our own company map names, among them the Meta Pixel
+  (`connect.facebook.net`), Meta's ad network, Snapchat's, Pinterest's and Bing's pixels, Firebase's logs and five
+  location-data brokers. They're blocked now, with the filter and with a hosts file. The Privatize app blocked them
+  already. If blocking is on, `privatize block update` (or `privatize update`) brings them in.
+- Fixed: the short list for Windows and `--core` had `google-analytics.com` but not `www.google-analytics.com`, and
+  the same for other companies, which a hosts file needs spelled out. It gained 788 everyday addresses, 3,127 in all.
+- New: at a terminal, `block on`, `block off`, `block update`, `block page` and `allow` ask for your password
+  themselves, so there's no `sudo` to type. In a script they say what to run, as before. Windows still needs Terminal
+  opened as administrator.
+- New: `privatize facebook.com` says whose address that is, and `privatize meta` shows the company. For one address
+  at a terminal the answer is a few plain lines: whose it is, what they do, and whether it's blocked on this computer.
+- New: `privatize update` gets the newest version. It checks the download against the release's checksum (and its
+  signature, when cosign is installed) and tries it before replacing anything. `--check` only looks. privatize still
+  never looks for updates by itself.
+- New: `privatize completion zsh|bash|fish` finishes commands, options and company names with Tab.
+- `privatize company` with no name lists every company. Names people use work too: `facebook`, `google`, `firebase`.
+- `--help` lists commands by what they're for. Free commands are no longer listed under CLI Pro.
+
 ## 1.7.1
 
 A new look for the menu.

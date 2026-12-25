@@ -41,7 +41,7 @@ func TestPlainPrivatizeWithoutTerminalShowsHelp(t *testing.T) {
 	if code := a.Run(nil); code != 0 {
 		t.Fatal(code)
 	}
-	if s := out.String(); !strings.Contains(s, "Usage: privatize <command>") || !strings.Contains(s, "on its own for a menu") {
+	if s := out.String(); !strings.Contains(s, "Usage: privatize <command>") || !strings.Contains(s, "on its own, a menu") {
 		t.Fatalf("not the help:\n%s", s)
 	}
 }

@@ -83,7 +83,7 @@ func (a *App) welcome() (quit bool) {
 		})
 	}
 	choice := a.menu(header, []homeItem{
-		{"app", "Use Pro from the app", "Link this computer with your phone; no account needed"},
+		{"app", "Use Pro from the app", "Link it with your phone, no account"},
 		{"email", "Sign in with email", "In your browser"},
 		{"skip", "Skip for now", "Everything free works without signing in"},
 	})

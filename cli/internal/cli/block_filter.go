@@ -65,6 +65,9 @@ func filterRules() (*filter.Rules, error) {
 	for _, h := range s.Lists["data-collectors"] {
 		r.AddDomain(h, filter.WhyList)
 	}
+	for _, h := range data.KnownDomains() {
+		r.AddDomain(h, filter.WhyList)
+	}
 	for _, h := range s.Lists["data-collectors-exact"] {
 		r.AddExact(h, filter.WhyList)
 	}
@@ -102,6 +105,9 @@ func useFilter() bool { return runtime.GOOS == "darwin" || runtime.GOOS == "linu
 func (a *App) needRoot(sub string) int {
 	if os.Geteuid() == 0 {
 		return -1
+	}
+	if code, ran := a.asAdmin(a.args); ran {
+		return code
 	}
 	fmt.Fprintf(a.Err, "Turning blocking %s changes how this computer looks addresses up, so it needs an administrator. Run: sudo privatize block %s\n",
 		map[string]string{"on": "on", "update": "up to date", "off": "off", "add": "up"}[sub], sub)
