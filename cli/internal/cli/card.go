@@ -6,7 +6,8 @@ import (
 )
 
 // The menu screen in a colour terminal is one card, like an app window: the logo, a status row, a line, and the
-// menu inside it with a lit bar on the chosen row. Narrower than cardMin columns, it's the box as before.
+// menu inside it with a lit bar on the chosen row. Narrower than cardMin columns, it's the box as before. The
+// swirl, then the wordmark, make room in a narrow card.
 const cardMin = 58
 
 func (a *App) cardFits() bool {
@@ -34,9 +35,10 @@ func (a *App) cardHeader(rows [][2]string) []string {
 	fmt.Fprintln(a.Out)
 	fmt.Fprintln(a.Out, "  "+cardEdge+"╭"+strings.Repeat("─", inner+2)+"╮\x1b[0m")
 	fmt.Fprintln(a.Out, row(""))
-	if !a.logoShown && a.logoFits() {
+	word, both := logoWidth()
+	if !a.logoShown && inner >= word+3 {
 		a.logoShown = true
-		a.animateLogo(func(l string) string { return row("  " + l) })
+		a.animateLogo(inner >= both+2, func(l string) string { return row("  " + l) })
 	} else {
 		fmt.Fprintln(a.Out, row("  "+a.accent("◉")+" "+a.bold("Privatize")))
 	}

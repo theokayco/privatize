@@ -75,7 +75,6 @@ func (a *App) welcome() (quit bool) {
 	if a.cardFits() {
 		header = a.cardHeader([][2]string{{a.bold("Welcome") + a.dim(" · See and block the data collectors on this computer"), ""}})
 	} else {
-		a.showLogo()
 		header = a.box([]string{
 			a.accent("◉") + " " + a.bold("Welcome to Privatize"),
 			"",
@@ -171,9 +170,6 @@ func (a *App) homeHeader(st homeState) []string {
 		plan = a.accent("Pro")
 	}
 	title := a.accent("◉") + " " + a.bold("Privatize") + a.dim("  "+Version)
-	if a.showLogo() { // the wordmark is right above
-		title = a.dim("Version " + Version)
-	}
 	return a.box([]string{
 		title,
 		"",

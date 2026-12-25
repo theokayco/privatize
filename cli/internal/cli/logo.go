@@ -7,35 +7,60 @@ import (
 	"time"
 )
 
-// The Privatize swirl in braille dots, three rows like the word, drawn from web/assets/swirl-lock.png (the
+// The Privatize swirl in braille dots, three rows, drawn from web/assets/swirl-lock.png (the
 // swirl without the lock, its four arms).
 var logoSwirl = [3]string{"⣠⠶⠶⣯⢳⡄", "⢣⡟⡁⢈⡼⢧", "⠘⢧⣻⠶⠶⠋"}
 
 // The swirl comes up out of the dark into the Privatize blue (xterm 256 colours).
 var logoFade = []int{17, 18, 19, 25, 26, 27, 33}
 
-// The wordmark in thin lines, three rows per letter (box-drawing lines join up in every terminal).
-var logoLetters = map[rune][3]string{
-	'P': {"┏━┓", "┣━┛", "╹  "},
-	'R': {"┏━┓", "┣┳┛", "╹┗╸"},
-	'I': {"╻", "┃", "╹"},
-	'V': {"╻  ╻", "╲  ╱", " ╲╱ "},
-	'A': {"┏━┓", "┣━┫", "╹ ╹"},
-	'T': {"╺┳╸", " ┃ ", " ╹ "},
-	'Z': {"━━━", " ╱ ", "━━━"},
-	'E': {"┏━╸", "┣╸ ", "┗━╸"},
+// The wordmark: heavy slanted letters with a cut through the middle, as painted on the panel on privatize.net. Drawn by
+// hand in four rows. Every upright is two columns wide and every row leans half a column further than the one below it:
+// rows 0 and 2 sit on whole columns, rows 1 and 3 half a column over. Two stand-ins keep the letters lined up here:
+// ^ is a block without its lowest quarter, and _ one without its highest quarter, which makes the cut.
+var logoLetters = map[rune][4]string{
+	'P': {"██^^^█▙", "▐█▙▄▄▟█▘", "__     ", "▐█▌     "},
+	'R': {"██^^^█▙", "▐█▙▄▄▟█▘", "__ __  ", "▐█▌ ▐█▌ "},
+	'I': {"██", "▐█▌", "__", "▐█▌"},
+	'V': {"██   ██", " ██  ██ ", " __ __ ", "  ▐██▌  "},
+	'A': {"  ███  ", " ▐█▌▐█▌ ", "_______", "▐█▌  ▐█▌"},
+	'T': {"^^██^^", "  ▐█▌  ", "  __  ", "  ▐█▌  "},
+	'Z': {"^^^^███", "   ▟█▛  ", " ___   ", "▐██▆▆▆▆ "},
+	'E': {"██^^^^", "▐█▙▄▄▖ ", "__    ", "▐██▆▆▆ "},
 }
 
-// logoRows lays the wordmark out: three rows of runes, a space between letters.
-func logoRows(word string) [3][]rune {
-	var rows [3][]rune
-	for i, c := range word {
-		l := logoLetters[c]
-		for r := 0; r < 3; r++ {
-			if i > 0 {
-				rows[r] = append(rows[r], ' ')
+// logoLean is how many columns in each row starts, so the letters slant.
+var logoLean = [4]int{2, 1, 1, 0}
+
+// logoKern is where two slanted sides leave a hole: the letters move together by a column.
+var logoKern = map[string]int{"VA": 1, "AT": 1}
+
+// logoRows lays the wordmark out: four rows of runes, equally long.
+func logoRows(word string) [4][]rune {
+	var rows [4][]rune
+	x, last := 0, ""
+	for _, c := range word {
+		x -= logoKern[last+string(c)]
+		for r, line := range logoLetters[c] {
+			for i, g := range []rune(line) {
+				if g != ' ' {
+					for len(rows[r]) <= logoLean[r]+x+i {
+						rows[r] = append(rows[r], ' ')
+					}
+					rows[r][logoLean[r]+x+i] = g
+				}
 			}
-			rows[r] = append(rows[r], []rune(l[r])...)
+		}
+		x += len([]rune(logoLetters[c][0])) + 1
+		last = string(c)
+	}
+	width := 0
+	for _, r := range rows {
+		width = max(width, len(r))
+	}
+	for r := range rows {
+		for len(rows[r]) < width {
+			rows[r] = append(rows[r], ' ')
 		}
 	}
 	return rows
@@ -44,18 +69,15 @@ func logoRows(word string) [3][]rune {
 // noLight is a glint off the logo: no light on it.
 const noLight = -1000
 
-// The word runs blue to cyan, left to right (xterm 256 colours).
-var logoBlues = []int{27, 27, 33, 33, 39, 39, 45, 45, 51}
-
 // logoMotion says whether the logo moves: in a colour terminal, unless PRIVATIZE_NO_MOTION is set.
 func (a *App) logoMotion() bool {
 	return a.Color && a.OutIsTTY && os.Getenv("PRIVATIZE_NO_MOTION") == "" && os.Getenv("CI") == ""
 }
 
-// logoFits says whether the wordmark fits the terminal.
-func (a *App) logoFits() bool {
-	w := a.termWidth()
-	return w == 0 || w >= 46
+// logoWidth is the wordmark's width, and with the swirl beside it.
+func logoWidth() (word, both int) {
+	word = len(logoRows("PRIVATIZE")[0])
+	return word, word + len([]rune(logoSwirl[0])) + 3
 }
 
 func (a *App) termWidth() int {
@@ -66,63 +88,79 @@ func (a *App) termWidth() int {
 	return w
 }
 
-// lit colours one cell of the word, with the light at column glint.
-func lit(c rune, x, width, glint int) string {
-	if c == ' ' {
+// lit is one cell of the word, in the terminal's own text colour so it reads on dark and light alike, with the light at
+// column glint: blue, then settling.
+func lit(c rune, x, glint int) string {
+	g := string(c)
+	switch c {
+	case ' ':
 		return " "
+	case '^': // terminals have no such block, so it's the lowest quarter, inverted
+		g = "\x1b[7m▂\x1b[27m"
+	case '_':
+		g = "▆"
 	}
 	switch d := glint - x; {
-	case glint >= 0 && d >= 0 && d < 2:
-		return "\x1b[1;97m" + string(c) + "\x1b[0m" // the light itself
-	case glint >= 0 && d >= 2 && d < 5:
-		return "\x1b[38;5;153m" + string(c) + "\x1b[0m" // just behind it
+	case d >= 0 && d < 3:
+		return "\x1b[38;5;33m" + g + "\x1b[0m"
+	case d >= 3 && d < 6:
+		return "\x1b[38;5;75m" + g + "\x1b[0m"
 	}
-	return fmt.Sprintf("\x1b[38;5;%dm%c\x1b[0m", logoBlues[x*len(logoBlues)/max(width, 1)], c)
+	return g
 }
 
-// swirlRow is one row of the swirl in colour col, or lit as the light passes (glint counted from the word's
-// first column; the swirl sits sw columns to its left).
-func swirlRow(r, col, glint, sw int) string {
-	var b strings.Builder
-	for i, c := range []rune(logoSwirl[r]) {
-		switch d := glint - (i - sw); {
-		case glint >= -sw && d >= 0 && d < 2:
-			b.WriteString("\x1b[1;97m" + string(c) + "\x1b[0m")
-		case glint >= -sw && d >= 2 && d < 5:
-			b.WriteString("\x1b[38;5;153m" + string(c) + "\x1b[0m")
-		default:
-			b.WriteString(fmt.Sprintf("\x1b[38;5;%dm%c\x1b[0m", col, c))
+// swirlRows is the swirl moved down half a character, so its three rows sit in the middle of the word's four.
+func swirlRows() [4]string {
+	upper := func(c rune) rune { return c&0x01<<2 | c&0x02<<5 | c&0x08<<2 | c&0x10<<3 } // its top half, at the bottom
+	lower := func(c rune) rune { return c&0x04>>2 | c&0x40>>5 | c&0x20>>2 | c&0x80>>3 } // its bottom half, at the top
+	var out [4]string
+	for r := range out {
+		row := make([]rune, len([]rune(logoSwirl[0])))
+		for x := range row {
+			if r < 3 {
+				row[x] |= upper([]rune(logoSwirl[r])[x])
+			}
+			if r > 0 {
+				row[x] |= lower([]rune(logoSwirl[r-1])[x])
+			}
+			if row[x] == 0 {
+				row[x] = ' '
+			} else {
+				row[x] += 0x2800
+			}
 		}
-	}
-	return b.String()
-}
-
-// logoLines is the swirl and the word at one moment: the swirl in colour col, the word's columns before upTo,
-// the light at glint.
-func logoLines(col, upTo, glint int) []string {
-	sw := len([]rune(logoSwirl[0])) + 3
-	rows := logoRows("PRIVATIZE")
-	width := len(rows[0])
-	out := make([]string, 3)
-	for r := 0; r < 3; r++ {
-		var w strings.Builder
-		for x := 0; x < width && x < upTo; x++ {
-			w.WriteString(lit(rows[r][x], x, width, glint))
-		}
-		out[r] = swirlRow(r, col, glint, sw) + "   " + w.String()
+		out[r] = string(row)
 	}
 	return out
 }
 
-// animateLogo draws the logo, each line through wrap, and plays it: the swirl comes up, then a light runs across
-// it and leaves the word behind. Still with PRIVATIZE_NO_MOTION.
-func (a *App) animateLogo(wrap func(string) string) {
-	width := len(logoRows("PRIVATIZE")[0])
+// logoLines is the logo at one moment: the swirl (if it's there) in colour col, the word's columns before upTo, the
+// light at glint.
+func logoLines(swirl bool, col, upTo, glint int) []string {
+	out := make([]string, 4)
+	sw := swirlRows()
+	for r, row := range logoRows("PRIVATIZE") {
+		var w strings.Builder
+		if swirl {
+			w.WriteString(fmt.Sprintf("\x1b[38;5;%dm%s\x1b[0m   ", col, sw[r]))
+		}
+		for x := 0; x < len(row) && x < upTo; x++ {
+			w.WriteString(lit(row[x], x, glint))
+		}
+		out[r] = w.String()
+	}
+	return out
+}
+
+// animateLogo draws the logo, each line through wrap, and plays it: the swirl comes up, then a light runs along and
+// leaves the word behind. Still with PRIVATIZE_NO_MOTION.
+func (a *App) animateLogo(swirl bool, wrap func(string) string) {
+	width, _ := logoWidth()
 	draw := func(col, upTo, glint int, again bool) {
 		if again {
-			fmt.Fprint(a.Out, "\x1b[3A")
+			fmt.Fprint(a.Out, "\x1b[4A")
 		}
-		for _, l := range logoLines(col, upTo, glint) {
+		for _, l := range logoLines(swirl, col, upTo, glint) {
 			fmt.Fprint(a.Out, "\r\x1b[K"+wrap(l)+"\n")
 		}
 	}
@@ -132,29 +170,15 @@ func (a *App) animateLogo(wrap func(string) string) {
 	}
 	fmt.Fprint(a.Out, "\x1b[?25l")
 	defer fmt.Fprint(a.Out, "\x1b[?25h")
-	frame := 26 * time.Millisecond
-	first := true
-	for _, c := range logoFade { // the swirl comes up, the word not there yet
-		draw(c, 0, noLight, !first)
-		first = false
+	frame := 24 * time.Millisecond
+	draw(logoFade[0], 0, noLight, false)
+	for _, c := range logoFade[1:] { // the swirl comes up, the word not there yet
 		time.Sleep(2 * frame)
+		draw(c, 0, noLight, true)
 	}
-	sw := len([]rune(logoSwirl[0])) + 3
-	for x := -sw; x <= width+5; x += 2 {
-		draw(33, min(max(x, 0), width), x, true)
+	for x := 0; x <= width+6; x += 2 {
+		draw(33, min(x+1, width), x, true)
 		time.Sleep(frame)
 	}
 	draw(33, width, noLight, true)
-}
-
-// showLogo prints the wordmark above the box the first time a run shows a menu, where the card doesn't fit. It
-// says whether it printed it now, so the box under it needn't name Privatize again.
-func (a *App) showLogo() bool {
-	if a.logoShown || !a.Color || !a.logoFits() {
-		return false
-	}
-	a.logoShown = true
-	fmt.Fprintln(a.Out)
-	a.animateLogo(func(l string) string { return "  " + l })
-	return true
 }
