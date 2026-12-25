@@ -27,6 +27,8 @@ You don't need to know JSON or git.
 5. **Describe the kind of service, not a verdict.** `role` and its `risk` rate the kind of service (an ad network,
    crash reporting). They are not a finding about one company. Don't add opinions about a company to the data.
 6. **Services people rely on are named, not blocked.** Payments, maps and sign-in get `"data_collector": false`.
+   The domains of a data collector (`true`) go on the block list, with everything under them, so give the narrowest
+   one. If a company's own website is at the same domain, add it to `named_not_blocked` in `src/meta.json` and say why.
 
 ## Editing by hand
 

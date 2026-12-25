@@ -1,5 +1,5 @@
 {
-  "about": "Small tables the lookup needs: endings shared by many owners (so 'a.github.io' belongs to 'a', not GitHub), and hosts never reported as data collectors because devices rely on them.",
+  "about": "Small tables the lookup needs: endings shared by many owners (so 'a.github.io' belongs to 'a', not GitHub), and hosts never reported as data collectors because devices rely on them; and data collectors' addresses that are named but left off the lists, with the reason.",
   "shared_endings": [
     "ac.jp",
     "amazonaws.com",
@@ -69,5 +69,23 @@
     "www.apple.com",
     "www.google.com",
     "www.icloud.com"
-  ]
+  ],
+  "named_not_blocked": {
+    "api-adservices.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "books-analytics-events.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "hubspot.com": "HubSpot's own website and customer sign-in are here too.",
+    "iadsdk.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "klaviyo.com": "Klaviyo's own website and customer sign-in are here too.",
+    "ls-apple.com": "Apple location services: Maps and location need it.",
+    "metrics.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "metrics.icloud.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "news-events.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "optimizely.com": "Optimizely's own website and customer sign-in are here too.",
+    "pancake.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "securemetrics.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "stocks-analytics-events.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "supportmetrics.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "weather-analytics-events.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working.",
+    "xp.apple.com": "Apple system address, left alone so nothing on an iPhone or Mac stops working."
+  }
 }

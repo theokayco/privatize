@@ -1,7 +1,7 @@
 {
-  "list_version": "2026-12-14",
+  "list_version": "2026-12-21",
   "map_version": "21e95084d135",
-  "updated_at": "2026-12-20T19:50:12Z",
+  "updated_at": "2026-12-25T23:14:44Z",
   "sources": [
     {
       "name": "ShadowWhisperer/BlockLists",
@@ -28,55 +28,56 @@
       "license": "CC BY-SA 4.0",
       "used_for": [
         "companies",
-        "sdks"
+        "sdks",
+        "data_collectors"
       ]
     }
   ],
   "counts": {
     "companies": 89,
     "sdks": 35,
-    "data-collectors-exact": 127044,
-    "data-collectors": 40244,
+    "data-collectors-exact": 127289,
+    "data-collectors": 40322,
     "scam": 33252,
-    "adult": 216884,
-    "gambling": 9677
+    "adult": 217369,
+    "gambling": 9679
   },
   "files": {
     "companies.json": {
-      "sha256": "4a63499980727c4f6d42856cf578513fc4bcbf8d3d71744404fd43f2c67f4392",
-      "bytes": 32127
+      "sha256": "d89bd40deeceaa7735a694af484117b3336c844b077aa5c441dc85b2dbe4d76c",
+      "bytes": 32154
     },
     "sdks.json": {
-      "sha256": "f10b4d1cae9a5ebe2c68e48772c5c0a760ee7fe1d851c4b60b3e45c0dcc98834",
-      "bytes": 19141
+      "sha256": "0592cc71c8f4fed79c7561dfebcdb9d637f94dd9167a5f23ff0dca3c08a2d409",
+      "bytes": 19168
     },
     "companies.csv": {
       "sha256": "28530053ae1b0ac7ca08e75fda7e44ab6085b01d6285a67405ca65de055c8600",
       "bytes": 6106
     },
     "snapshot/privatize-snapshot.json.gz": {
-      "sha256": "a7046f1dd0af60450cc82e9627f07c2629a1255b11b001a32a3bf807db4e2f08",
-      "bytes": 2514424
+      "sha256": "8b07ed6eb91c2272019bb94d729a8db389da52bf85bd642c257fa9a097b2cd50",
+      "bytes": 2518876
     },
     "lists/data-collectors-exact.txt": {
-      "sha256": "62546c9d150bfeb3abc3ac50ce68f413852b247644b79e3ce5d61beb9bffc1fe",
-      "bytes": 2867309
+      "sha256": "e3b081ca3e90114c1bdd27dcc7de9f75accc9994d999cd84e2112043bc08b34f",
+      "bytes": 2872051
     },
     "lists/data-collectors.txt": {
-      "sha256": "dc355e976f21692bb8bb10d065daba6d78c0c6730918da8cae4be2066743f3f5",
-      "bytes": 600052
+      "sha256": "ddc8f59a8c3d5fcac0bc6ce2db09a176754279fc6ac0b2fb0b688a4c91193622",
+      "bytes": 601485
     },
     "lists/scam.txt": {
-      "sha256": "1a6ad492a8e97377af20d4ff2fdb8df8dbb662eab2dfc80038c0e8b98980ae17",
+      "sha256": "e7f96c48ce1fb32e7cf96fc1579909f9fa0a2bf0158f23012bd1a72d894b9f2a",
       "bytes": 595540
     },
     "lists/adult.txt": {
-      "sha256": "ecad15273767375c9276530e7400c34f19e7079466be44ae65e5c6ea3a3a1139",
-      "bytes": 3504139
+      "sha256": "9ccd3294f577b2bcd27084670e19cb6fbb01e2844acf5200bcc52f81f5de9ac5",
+      "bytes": 3510848
     },
     "lists/gambling.txt": {
-      "sha256": "3a551ff5cf67408ba28bcae12afdd35302e05acfdc5cd3ff13d0ddfa05c2980d",
-      "bytes": 180584
+      "sha256": "414a03f673c29d406085c551ed0f3e92eeffd4db3db1e984cf4371a96ec4ac58",
+      "bytes": 180607
     }
   },
   "public_key": "MCowBQYDK2VwAyEAlyKtgzNWVpcXIErugI8pIEA9WDwKB9zO7Buwcx4IM7g="

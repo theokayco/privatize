@@ -1,6 +1,6 @@
 # Privatize scam list. Each domain and everything under it.
-# list_version: 2026-12-14
-# updated_at: 2026-12-20T19:50:12Z
+# list_version: 2026-12-21
+# updated_at: 2026-12-25T23:14:44Z
 # source: ShadowWhisperer/BlockLists (Unlicense) https://github.com/ShadowWhisperer/BlockLists
 # license: Unlicense (public domain)
 0-38.com
@@ -6823,6 +6823,7 @@ bbcf2be727.com
 bbdcontainers.co.za
 bbddb551c2.com
 bbexcite.jp
+bbgunscopes.com
 bbtec.net
 bbwafx.com
 bbwgirl-nextdoor.co.uk
@@ -12290,7 +12291,6 @@ dreamfirearms.us
 dreamlandpharmacy.com
 dreamsadnetwork.com
 dreamsbewitch.com
-dreamslarinae.qpon
 dreamsresponsibilitybum.com
 dreamstees.com
 dreamtgistliveliness.com
@@ -20124,7 +20124,6 @@ logjc.com
 logssnatch.com
 logusin.net
 loinpriestinfected.com
-lojjh.com
 lokal-transdate.com
 lokinsetin.com
 lolfree.pw
@@ -20280,6 +20279,7 @@ loyalpoison.com
 loyaltyexistingacknowledged.com
 loyaltymirv.cfd
 loyaltytoolbar.com
+lozenec-lan.net
 lozengeplea.com
 lozengesuggestionshut.com
 lp7o.biz
@@ -26272,6 +26272,7 @@ rogueleader.org
 roimaster.site
 rokettsaince.com
 rokuq.com
+rolandsson.de
 rolebeverage.com
 roleearl.com
 roll-me-away.com
@@ -26857,7 +26858,6 @@ sctennnews.com
 sctexasnews.com
 scuffleputrefy.com
 scuftockster.com
-sculpmaloca.cyou
 sculptorpreventionnewspapers.com
 sculshbises.com
 scvanews.com

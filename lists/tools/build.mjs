@@ -14,6 +14,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LIST, normalizeHost } from "../lib/lookup.mjs";
 import { csvRow } from "../lib/csv.mjs";
+import { missingCollectors, leftOutProblems } from "../lib/known.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist");
@@ -29,7 +30,7 @@ export const SOURCES = [
   { name: "AdAway default hosts", url: "https://github.com/AdAway/adaway.github.io", license: "CC BY 3.0",
     used_for: ["data_collectors"] },
   { name: "Privatize company map", url: "https://github.com/theokayco/privatize/tree/main/lists", license: "CC BY-SA 4.0",
-    used_for: ["companies", "sdks"] },
+    used_for: ["companies", "sdks", "data_collectors"] },
 ];
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -68,7 +69,7 @@ async function loadLists() {
   return { listVersion: version.version, lists };
 }
 
-function validate(companies, roles, sdks) {
+function validate(companies, roles, sdks, meta) {
   const problems = [], ids = new Set(), domains = new Map();
   for (const c of companies) {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(c.id)) problems.push(`${c.id}: id must be lower-case words joined by -`);
@@ -87,6 +88,7 @@ function validate(companies, roles, sdks) {
     sdkIds.add(s.id);
     if (!ids.has(s.company)) problems.push(`sdk ${s.id}: unknown company ${s.company}`);
   }
+  problems.push(...leftOutProblems(companies, meta.named_not_blocked ?? {}));
   if (problems.length) { console.error(problems.join("\n")); process.exit(2); }
 }
 
@@ -96,7 +98,11 @@ async function main() {
   const { roles } = readJSON(join(ROOT, "src/roles.json"));
   const sdks = readJSON(join(ROOT, "src/sdks.json"));
   const meta = readJSON(join(ROOT, "src/meta.json"));
-  validate(companies, roles, sdks);
+  validate(companies, roles, sdks, meta);
+
+  // The data collectors our map names that the weekly lists miss, blocked with everything under them.
+  const added = missingCollectors(lists, companies, meta.named_not_blocked);
+  lists.collectorDomain = [...lists.collectorDomain, ...added].sort();
 
   // Which SDKs each company makes.
   for (const c of companies) c.sdks = sdks.sdks.filter((s) => s.company === c.id).map((s) => s.id);
@@ -130,7 +136,7 @@ async function main() {
   for (const [key, names] of Object.entries(lists)) {
     const head = [`# Privatize ${listNames[key]} list. ${listMeaning[key]}`, `# list_version: ${listVersion}`,
                   `# updated_at: ${updatedAt}`, ...SOURCES.filter((s) => s.used_for.includes(key.startsWith("collector") ? "data_collectors" : key))
-                    .map((s) => `# source: ${s.name} (${s.license}) ${s.url}`),
+                    .map((s) => `# source: ${s.name} (${s.used_for.includes("companies") ? "our own names, CC BY 3.0 here" : s.license}) ${s.url}`),
                   `# license: ${key.startsWith("collector") ? "CC BY 3.0 (includes AdAway's hosts)" : "Unlicense (public domain)"}`];
     out(`lists/${listNames[key]}.txt`, head.join("\n") + "\n" + names.join("\n") + "\n");
   }
@@ -170,7 +176,7 @@ async function main() {
   if (keyPath) out("manifest.sig", sign(null, manifestBody, createPrivateKey(readFileSync(keyPath))).toString("base64") + "\n");
 
   console.log(`list_version ${listVersion} · map ${mapVersion} · ${companies.length} companies · ${sdks.sdks.length} SDKs · ` +
-    `${index.size.toLocaleString()} names · snapshot ${(snapGz.length / 1e6).toFixed(1)} MB${keyPath ? " · signed" : ""}`);
+    `${index.size.toLocaleString()} names (${added.length} data collectors added from our map) · snapshot ${(snapGz.length / 1e6).toFixed(1)} MB${keyPath ? " · signed" : ""}`);
 }
 
 main().catch((e) => { console.error(e.message); process.exit(1); });

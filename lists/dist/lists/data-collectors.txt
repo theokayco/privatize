@@ -1,8 +1,9 @@
 # Privatize data-collectors list. Each domain and everything under it.
-# list_version: 2026-12-14
-# updated_at: 2026-12-20T19:50:12Z
+# list_version: 2026-12-21
+# updated_at: 2026-12-25T23:14:44Z
 # source: ShadowWhisperer/BlockLists (Unlicense) https://github.com/ShadowWhisperer/BlockLists
 # source: AdAway default hosts (CC BY 3.0) https://github.com/AdAway/adaway.github.io
+# source: Privatize company map (our own names, CC BY 3.0 here) https://github.com/theokayco/privatize/tree/main/lists
 # license: CC BY 3.0 (includes AdAway's hosts)
 000.bar
 0063450bb8e5e3brave-friend.com
@@ -223,6 +224,7 @@
 1j5syuz0.xyz
 1j771bhgi.de
 1jpbh5iht.de
+1jvq7rk6wqg2mzq6jnimmntmut.cfd
 1k0ed0c7.xyz
 1k2n7a28s.de
 1k3.com
@@ -4284,12 +4286,14 @@ afy11.net
 afyads.com
 afzhul.site
 ag0oir9f.de
+agaenteitor.com
 agahpush.com
 agajx.com
 agamaadvertising.com
 agaso.de
 agatech.ru
 agavanilliteom.com
+agb60wl.com
 agcs.works
 aged-grass.com
 agedequipment.pro
@@ -5013,6 +5017,7 @@ amx1.net
 amxrtb.com
 amyfc.link
 an-identity.website
+an.facebook.com
 an70gp4wtrk.com
 anaaqah.shop
 anagog.com
@@ -5735,6 +5740,7 @@ arid-smell.pro
 aridround.com
 arimapemwjmmyv.com
 arinsights.com
+ariopro.com
 ariseanalytics.com
 ariseboundary.com
 aristotleinsight.com
@@ -5819,6 +5825,7 @@ as62wl63346.rest
 asa.co.nz
 asacorp.com
 asapp.com
+asaronbelight.qpon
 asccdn.com
 ascend.ai
 ascenddigital.com
@@ -6070,6 +6077,7 @@ auqot.com
 auraads.co.uk
 auraonline.com.au
 auraspeedmicro.online
+auri-velle.com
 auriq.com
 aurocolddomain.com
 auryc.com
@@ -6200,6 +6208,7 @@ awesrv.com
 awhilediplomagloss.com
 awin.team
 awin1.com
+awinkzygenid.cfd
 awistats.com
 awjibn56vj.com
 awkward-body.pro
@@ -6528,6 +6537,7 @@ basspronews1.com
 bastidi.com
 bastingart.com
 bat-ads.com
+bat.bing.com
 batboydweebthrift.com
 batbuilding.com
 batch.ba
@@ -6665,6 +6675,7 @@ beatracing.net
 beautifulhobbies.com
 beautifulphysical.pro
 beautifultruly.com
+beautylulu.com
 beautyqatar.store
 beauxartsgroup.com
 beaverads.com
@@ -6732,6 +6743,7 @@ bejksgh2iu.com
 bejolteonor.com
 bekbgandrmbx.com
 belatedcalendar.pro
+belatedexternal.com
 belikewe.com
 belkins.io
 belladama.fr
@@ -7946,6 +7958,7 @@ bucketworksadvertising.com
 bucklechemistdensity.com
 bucklemail.com
 bucksiteanalytics.com
+buddy-shops.com
 buddycanvas.com
 buddystat.com
 buddytraveller.com
@@ -8056,6 +8069,7 @@ butcornyyet.com
 butterbulb.com
 butterburst.com
 butteryamount.pro
+button.click
 buttonladybug.com
 buxflow.com
 buxomerrentage.com
@@ -8109,6 +8123,7 @@ bwana.in
 bwasrv.com
 bwhstats.com
 bwpcommunications.com
+bwusgcsnoaxou.online
 bwyyy.com
 bx0cztrk.com
 bxtag.com
@@ -8134,6 +8149,7 @@ byte-test.com
 bytebeacon.com
 bytebrew.io
 bytegle.site
+byteoversea.com
 byteperf.com
 bytesfuture.com
 byupfluence.com
@@ -8177,6 +8193,7 @@ c4ptainr0berts.xyz
 c4tracking01.com
 c6cmgvtrk.com
 c6orlterk.com
+c6rjclk.com
 c7bwtrk.com
 c7lmq0trk.com
 c7rdgv3s.com
@@ -8250,6 +8267,7 @@ callback24.pl
 callbackhunter.com
 callcdn.com
 callertech.com
+callidrant.rest
 calliduscloud.com
 calliduscloud.com.cn
 callmeasurement.com
@@ -8460,6 +8478,7 @@ catalyst.io
 catalysthcr.com
 catapultx.com
 catapush.com
+catchedreaping.rest
 catchjs.com
 catchpoint.com
 catchthatad.com
@@ -8655,6 +8674,7 @@ cerebroanalytics.com
 ceresastroid.com
 cerex.io
 cert-gib.ru
+certainlywhen.com
 certainsugar.com
 certainwing.com
 certifiedaudit.com
@@ -8975,6 +8995,7 @@ cjuniversity.com
 cjuniversity.net
 ck-blaze-69.top
 ck-ie.com
+ck8a6iad.com
 ckclick.com
 ckcs.in
 ckcsuk.com
@@ -9150,6 +9171,7 @@ clickfraudfree.com
 clickfrog.org
 clickfrog.ru
 clickfuse.com
+clickgenee.com
 clickguard.com
 clickinc.com
 clickinsight.ca
@@ -9187,6 +9209,7 @@ clickranco.com
 clickrank.ai
 clickredirection.com
 clickredirectors.org
+clickriver.xyz
 clickrtb.com
 clicks-mintads.site
 clicks.net
@@ -9233,6 +9256,7 @@ clickyab.com
 clickzinc.com
 clickzs.com
 clickzzs.nl
+clicterra.com
 clictree.com
 client-approval.com
 clientgear.com
@@ -9556,7 +9580,6 @@ combclover.com
 combcompetition.com
 combotag.com
 comclick.com
-comeet.co
 cometly.com
 cometlytrack.com
 cometquote.com
@@ -9733,6 +9756,7 @@ consentik.com
 consentmanager.de
 consentmanager.net
 consentmo.com
+consequentlys.com
 considerateprofile.pro
 considermice.com
 consistentsetup.com
@@ -10017,6 +10041,7 @@ countryworks.com
 countyou.de
 coupling.media
 couplingads.net
+couponconsider.click
 couponrail.com
 couponsinc.com
 courageousarm.pro
@@ -10155,6 +10180,7 @@ crealytics.com
 creamy-confidence.pro
 creamy-lack.pro
 creandi-reporting.de
+creasysantkoprino.cyou
 creatablegluesurvival.com
 createdip.com
 createlouisville.org
@@ -10199,6 +10225,7 @@ creatorpassenger.com
 creatorsnote.com
 creaturecabbage.com
 crecon.com
+credalixy.com
 credentia.in
 creditcreature.com
 creditexchange.com
@@ -10402,6 +10429,7 @@ css-load.com
 csszp8trk.com
 cstadvertising.com
 cszpra.com
+ct.pinterest.com
 ctagolive.com
 ctalyst.com
 ctamedia.net
@@ -10799,6 +10827,7 @@ dataservices.hp.com
 datasift.com
 dataskills.ai
 dataskills.it
+datastat.me
 datastoried.com
 datastream-check.com
 datatechone.com
@@ -10822,6 +10851,7 @@ dativa.com
 datma.io
 datmean.com
 datorama.com
+datosly.com
 datraff.com
 datspush.com
 daughterstone.com
@@ -10850,6 +10880,7 @@ dazzlingbook.com
 db-ip.com
 db4objects.com
 db4objects.org
+db5po4lk.com
 db6gbm9trk.com
 dback.work
 dbaworldwide.com
@@ -11805,6 +11836,7 @@ dreamlikefostergala.com
 dreamofexploringpeaks.com
 dreamsdome.com
 dreamserve.dev
+dreamslarinae.qpon
 dreamstore.ch
 dreamycanyon.com
 dreary-version.pro
@@ -11849,6 +11881,7 @@ dropout.company
 dropoutrockettriceps.com
 dropthought.com
 droptrim.com
+droverflauto.cyou
 drqrrt8trk.com
 drs1.xyz
 drsmediaexchange.com
@@ -12316,6 +12349,7 @@ egg-ad.com
 eggfirst.com
 eggflow.com
 eggplantgapmatter.com
+eggrecipe.com
 eggyey.com
 eghtmortogo.com
 eghtysx.com
@@ -13029,6 +13063,7 @@ exe.bid
 executeknowledge.com
 execvision.io
 exee.online
+exeke.com
 exelator.com
 exelbid.com
 exemplary-garage.com
@@ -13179,6 +13214,7 @@ ezoicns.com
 ezozojawg.com
 ezpixeltracking.com
 ezstat.ru
+ezwheels.com
 ezycsflow.com
 f03f.com
 f07neg4p.de
@@ -13212,6 +13248,7 @@ fabrika.com
 fabulousbooking.com
 fabulousterritory.com
 facaiimage.com
+facebook.net
 facechat.de
 faceid.com
 faceitanalytics.com
@@ -13620,7 +13657,6 @@ finative.eu
 finative.net
 finchoiluntainted.com
 find-ip.net
-findfiles.net
 findhouse.co.uk
 findingmid.com
 findmyip.org
@@ -13647,6 +13683,7 @@ finteza.com
 fir4trk.com
 fireads.network
 fireads.org
+firebaselogging-pa.googleapis.com
 firecatfilms.com
 firecrown.com
 firedropdownandwin.website
@@ -13891,6 +13928,7 @@ focusedquit.pro
 focusfitwear.com
 focusmatic.com
 focusvision.com
+fogdatascience.com
 fogoj33.com
 foilunflaweduproot.com
 folderplan.com
@@ -13914,6 +13952,7 @@ fooeyunsung.com
 foolhardy-audience.com
 foolhardystore.com
 foolishcounty.pro
+foomaque.net
 foorcdn.com
 footbathmockerpurse.com
 footerfont.com
@@ -14358,6 +14397,7 @@ fuzzyweather.com
 fvb8uiolkj.com
 fvcwqkkqmuv.com
 fvedmnsfrnkky.com
+fvigwvrlbzlds.online
 fvl1f.pw
 fw-cdn.com
 fw.tv
@@ -15296,6 +15336,7 @@ grailinsights.com
 grainmass.com
 graizoah.com
 gramads.net
+grandaction.org
 grandaddy.in
 grandfatherguitar.com
 grandiose-object.com
@@ -15323,6 +15364,8 @@ grapeshot.co.uk
 grapeshot.com
 grapevine.travel
 grapevinevillage.com
+graph.facebook.com
+graph.instagram.com
 graphaware.com
 graphcom.com
 graphen.ai
@@ -15648,6 +15691,7 @@ h4ciujg.com
 h4ck1nb3rg.at
 h4usj4d.com
 h52ek3i.de
+h5r2dzdwqk.com
 h5t2wtrk.com
 h5v.eu
 h66niuy6.xyz
@@ -15665,6 +15709,7 @@ hadronid.net
 haelate.de
 haelite.de
 haensel-ams.com
+hafisquilts.click
 hai8g.com
 haikusoap.com
 hairy-level.pro
@@ -17764,6 +17809,7 @@ iwtserve.com
 ix6m5yah.com
 ixiaa.com
 ixmzrw.com
+ixoraarsheen.rest
 iy7r1chi.com
 iyangka.com
 iytlj.com
@@ -18108,6 +18154,7 @@ jumpraw.com
 jumpshot.com
 jumptap.com
 jumptvs.com
+jumpy-leadership.com
 jumpystupid.pro
 junclikrmedi.com
 junctionlink.io
@@ -18130,6 +18177,7 @@ justbusiness.pl
 justbuythisone.com
 justcount.io
 justcustomerlabs.com
+justestslacked.com
 justfordocs.com
 justicejudo.com
 justinmarkob.com
@@ -18194,6 +18242,7 @@ kafaxojo.pro
 kaguadnetwork.com
 kahfads.com
 kahoona.io
+kahzlsujylqiqe.com
 kaizclick.com
 kajicam.com
 kalavid.net
@@ -18332,6 +18381,7 @@ kfnb471.com
 kfrvhjpthtddk.site
 kg-mediagroup.com
 kg5rnm9trk.com
+kgdfjmkouehtb.online
 kgs-web-analytics.de
 kh-mta-082.top
 khaleejishop.shop
@@ -18355,6 +18405,7 @@ kid-control.com
 kidoz.net
 kidpowers.com
 kidsafeseal.com
+kidsworldshoes.com
 kiesquare.com
 kighoadouk.com
 kighoadouk.net
@@ -18826,6 +18877,7 @@ lawrencemediagrp.com
 lawsivo.ru
 lawtonmg.com
 laxativestuckunclog.com
+laxatorsecs.cyou
 layer-ad.org
 layer0.co
 layermedia-adserver.de
@@ -19267,6 +19319,7 @@ livelycanoe.com
 livelylaugh.com
 livelyreward.com
 livenetlife.com
+livenswhacked.com
 livepromotools.com
 liverail.com
 liveramp.com
@@ -25551,6 +25604,7 @@ moengage.com
 moevideo.biz
 moevideo.com
 mofiler.com
+mohabatsquints.com
 moistad.com
 moistlandscape.pro
 moistword.com
@@ -25704,6 +25758,7 @@ motherlyexperience.pro
 motherlysalary.pro
 motherol.space
 motigo.com
+motileshoofed.rest
 motion-s.com
 motioncabin.com
 motionflowers.com
@@ -26642,6 +26697,7 @@ news-bobeho.com
 news-dekogu.com
 news-lichter.de
 news-losaji.com
+news-vugojo.com
 newsadds.com.au
 newsadst.com
 newsanalytics.com.au
@@ -27599,6 +27655,7 @@ onshowit.com
 onsolrockon.com
 onsolve.com
 onstats.de
+onsukultinpoint.org
 ontajdu3js.com
 ontargetmediainc.com
 onthatass-deals.com
@@ -27971,6 +28028,7 @@ outlandishanalyst.pro
 outlandishlocal.pro
 outletpeople.com
 outlinemedia.in
+outlogic.io
 outlook-economic.com
 outlyingagency.pro
 outoftheblue.ai
@@ -28970,6 +29028,7 @@ podname.com
 podscribe.com
 podsearchad.com
 podsights.com
+podsnarcist.click
 podvertizer.com
 poemprompt.com
 poeticpackage.com
@@ -29273,6 +29332,7 @@ preciso.net
 preclkmn.com
 preclksize.com
 predic.io
+predicio.fr
 predicta.com.br
 predicted.io
 predictinteractive.com
@@ -29421,6 +29481,7 @@ proactor.org
 proads.space
 proadscdn.com
 proadszone.com
+probable-alternative.com
 probable-holiday.com
 probablepartner.com
 probelytics.com
@@ -29686,6 +29747,7 @@ ptomw.com
 ptosrd.com
 ptowikaro.pro
 ptsixweejksbe.com
+ptukseew.top
 ptunogroxa.pro
 ptwmjmp.com
 ptyphustixa.pro
@@ -31192,6 +31254,7 @@ rigidstiffnesszoning.com
 rigidveil.com
 rigorlab.com
 rilos.ru
+rimefatling.com
 ringed-language.pro
 ringeddrama.com
 ringedship.pro
@@ -32080,6 +32143,7 @@ scroopganges.rest
 scrubbingcenter.com
 scrubswim.com
 scsnode.com
+sculpmaloca.cyou
 scupio.com
 scuppetbimebycymbel.cfd
 scuseami.net
@@ -32445,6 +32509,7 @@ setyourtape.com
 seven.com
 sevendeer.com
 sevenhalves.com
+sevenlytics.com
 several-load.com
 severecontrol.pro
 sevionsrv.site
@@ -32926,6 +32991,7 @@ skaxis.site
 skcrtxr.com
 skdtrk.com
 skeetads.com
+skelderboilersgassing.cfd
 skeletalstreet.com
 sketches.ae
 sketchpals.com
@@ -34413,6 +34479,7 @@ subtle-give.pro
 subtle-stick.pro
 suburbanfoot.pro
 suburbannegative.pro
+subwayseawans.cfd
 subxpk.com
 succeedscene.com
 successanalytica.com
@@ -34567,6 +34634,7 @@ surve.nl
 survey-poll.com
 survey01.net
 surveyanalytics.com
+surveycozy.com
 surveydynamix.com
 surveyfiles.com
 surveyi.com
@@ -34702,6 +34770,7 @@ synctrack.io
 syncupfluence.com
 syndicatedsearch.goog
 syndigo.com
+syndorlyth.info
 synergy-e.com
 synerise.com
 synonymousrule.com
@@ -35870,6 +35939,7 @@ topleadsnow.com
 toplinks.win
 toplist.cz
 toplist.eu
+toplist.sk
 topofferlink.com
 toponad.com
 toppestads.com
@@ -36007,6 +36077,7 @@ tqoneyyivw.club
 tqtracking.com
 tr-mi.de
 tr.line.me
+tr.snapchat.com
 tr4cker.net
 tr4fficwizard.com
 tr6rfgjix6tlr8bp.info
@@ -37248,6 +37319,7 @@ upwave.com
 uqfot.com
 uqie4nzy.com
 ur2inc.com
+urbanairship.com
 urbanconnection.co
 urbandoubt.com
 urbaninsight.com
@@ -37485,6 +37557,7 @@ valuepotion.io
 valuetech-zone.online
 valuevortexoffers.com
 vamsoupowoa.com
+vandorise.com
 vandra.ai
 vanfireworks.com
 vanillaforums.com
@@ -37581,6 +37654,7 @@ venisonglum.com
 venjocoin.io
 venkrana.com
 vennli.com
+venntel.com
 venomousvessel.com
 venon.io
 venueadnetwork.com
@@ -37591,6 +37665,7 @@ veominfotech.com
 veonadx.com
 veoxa.com
 veranexsolutions.com
+veraset.com
 vercel-analytics.com
 vercel-insights.com
 verdantanswer.com
@@ -39223,6 +39298,7 @@ wowoferty.pl
 wowoffers24.com
 wowpromo.pl
 wowpromo24.com
+wowtraffic.pl
 wowtrendy.pl
 wowxmedia.com
 wowyowapi.com
@@ -39258,6 +39334,7 @@ writerhubs.com
 writewealth.com
 writhing-uncle.com
 writingcalls.com
+writingfort.com
 wrongpotato.com
 wrongscreen.com
 wrongwound.com
@@ -39269,8 +39346,10 @@ ws4rfx8hjk.com
 ws5cujkl.com
 wsaa.com
 wsainc.com
+wsd5sn5p.com
 wsicorporate.com
 wsknow.net
+wslqob32asi.com
 wss.media
 wstats.click
 wsynpe.com

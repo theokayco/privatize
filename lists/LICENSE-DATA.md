@@ -6,7 +6,7 @@
 |---|---|---|
 | Company map | `src/companies.json`, `src/roles.json`, `src/meta.json`, `dist/companies.json`, `dist/companies.csv` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | SDK map | `src/sdks.json`, `dist/sdks.json` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
-| Data collector lists | `dist/lists/data-collectors-exact.txt`, `dist/lists/data-collectors.txt` | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), because they include AdAway's hosts |
+| Data collector lists | `dist/lists/data-collectors-exact.txt`, `dist/lists/data-collectors.txt` | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), because they include AdAway's hosts. The names our company map adds are shared there under the same licence |
 | Scam, adult and gambling lists | `dist/lists/scam.txt`, `adult.txt`, `gambling.txt` | [Unlicense](https://unlicense.org/) (public domain), as ShadowWhisperer releases them |
 | Offline snapshot | `dist/snapshot/privatize-snapshot.json.gz` | Each part keeps its own licence above |
 | Manifest | `dist/manifest.json`, `manifest.sig` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

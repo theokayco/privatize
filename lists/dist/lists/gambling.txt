@@ -1,6 +1,6 @@
 # Privatize gambling list. Each domain and everything under it.
-# list_version: 2026-12-14
-# updated_at: 2026-12-20T19:50:12Z
+# list_version: 2026-12-21
+# updated_at: 2026-12-25T23:14:44Z
 # source: ShadowWhisperer/BlockLists (Unlicense) https://github.com/ShadowWhisperer/BlockLists
 # license: Unlicense (public domain)
 000-online-casino.biz
@@ -3878,6 +3878,7 @@ fox-casino.online
 foxcasinodeals.com
 foxy999.com
 foxybingo.com
+foxyflush.com
 foxygames.com
 fr-topcasinolist.com
 francecasino10top.com
@@ -7445,6 +7446,7 @@ psblog.net
 ptscasino.com
 pubcasino.co.uk
 pulsz.com
+punt.com
 purecasino1.com
 purecasino2.com
 purewin.com

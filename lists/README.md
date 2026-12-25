@@ -20,7 +20,7 @@ Two words we use everywhere:
 | `src/companies.json` | The **company map**: each company, its parent, the kind of service it is, whether it is a data collector, and its domains. Edited by hand, by pull request. | CC BY-SA 4.0 (see [LICENSE-DATA.md](LICENSE-DATA.md)) |
 | `src/roles.json` | Kinds of service (ad network, app analytics, crash reporting…), what services of that kind typically collect, and our risk rating of the kind (not of a company). | CC BY-SA 4.0 |
 | `src/sdks.json` | The **SDK map**: tracking SDKs by package name for npm, CocoaPods, SwiftPM, Gradle, PyPI and pub, plus hints for Apple's privacy label and Google's Data safety form. | CC BY-SA 4.0 |
-| `src/meta.json` | Endings many owners share (`github.io`, `co.uk`…) and hosts never reported because devices rely on them. | CC BY-SA 4.0 |
+| `src/meta.json` | Endings many owners share (`github.io`, `co.uk`…), hosts never reported because devices rely on them, and data collectors named but left off the lists. | CC BY-SA 4.0 |
 | `dist/companies.json`, `dist/companies.csv`, `dist/sdks.json` | The built company and SDK maps. | CC BY-SA 4.0 |
 | `dist/lists/*.txt` | The lists: `data-collectors-exact`, `data-collectors`, `scam`, `adult`, `gambling`. One domain a line. | See below |
 | `dist/snapshot/privatize-snapshot.json.gz` | The **offline snapshot**: everything a lookup needs in one gzip JSON file. | Both, see below |
@@ -37,9 +37,17 @@ Every built file carries `list_version` (the date of the weekly lists), `updated
 | List | Matches | Source | Licence |
 |---|---|---|---|
 | `data-collectors-exact.txt` | Exact hosts only | ShadowWhisperer, AdAway | CC BY 3.0 (it includes AdAway's hosts) |
-| `data-collectors.txt` | Each domain and everything under it | ShadowWhisperer, AdAway | CC BY 3.0 |
+| `data-collectors.txt` | Each domain and everything under it | ShadowWhisperer, AdAway, our company map | CC BY 3.0 |
 | `scam.txt` | Each domain and everything under it | ShadowWhisperer | Unlicense |
 | `adult.txt`, `gambling.txt` | Each domain and everything under it | ShadowWhisperer | Unlicense |
+
+Use the two data collector lists together: a name is on one or the other. The build adds every data collector our
+company map names that the source lists miss, such as the Meta Pixel (`facebook.net`). A few are named but left off on
+purpose, because something people need is at the same address: `named_not_blocked` in `src/meta.json` lists them, each
+with its reason.
+
+Blocking `facebook.net` and `graph.facebook.com` can stop "Continue with Facebook" buttons on other sites and in other
+apps. Allow those two if you need them.
 
 ## Credits
 
@@ -131,7 +139,7 @@ The phone apps check their own weekly list downloads the same way, with their ow
 - `id`: lower-case words joined by `-`. Never changes once published.
 - `domains`: plain lower-case names. A domain covers everything under it, unless a longer name is mapped too.
 - `role`: a key of `roles`. `risk` rates the kind of service, not the company.
-- `data_collector`: `false` for services people rely on (payments, maps, sign-in). They are named, never blocked.
+- `data_collector`: `false` for services people rely on (payments, maps, sign-in). They are named, never blocked. The domains of a `true` one go on the lists, apart from `named_not_blocked`.
 - `evidence`: links that show who runs the domains. Required for new and changed entries.
 
 **`sdks.json`**: `sdks[]` with `id`, `company` (an id in the company map), `name`, and package names per ecosystem
