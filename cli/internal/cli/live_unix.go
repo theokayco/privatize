@@ -42,6 +42,8 @@ func rawTerminal() (func(), error) {
 	return func() { stty(saved) }, nil
 }
 
+func windowWidth() int { w, _ := terminalSize(); return w }
+
 func terminalSize() (w, h int) {
 	var ws struct{ Row, Col, X, Y uint16 }
 	_, _, e := syscall.Syscall(syscall.SYS_IOCTL, os.Stdout.Fd(), syscall.TIOCGWINSZ, uintptr(unsafe.Pointer(&ws)))

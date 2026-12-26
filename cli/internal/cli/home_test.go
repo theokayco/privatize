@@ -8,12 +8,10 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/theokayco/privatize/cli/internal/config"
 )
 
 // homeApp is an App on a pretend terminal: keys come from stdin, the hosts file is a temporary one.
-func homeApp(t *testing.T, keys string, welcomed bool) (*App, *syncBuf) {
+func homeApp(t *testing.T, keys string) (*App, *syncBuf) {
 	t.Helper()
 	a, out, _ := newApp(t, keys)
 	a.InIsTTY, a.OutIsTTY, a.Width = true, true, 100
@@ -21,11 +19,6 @@ func homeApp(t *testing.T, keys string, welcomed bool) (*App, *syncBuf) {
 	a.HostsFile = filepath.Join(t.TempDir(), "hosts")
 	if err := os.WriteFile(a.HostsFile, []byte("127.0.0.1 localhost\n"), 0o644); err != nil {
 		t.Fatal(err)
-	}
-	if welcomed {
-		if err := config.Save(config.Config{Welcomed: true}); err != nil {
-			t.Fatal(err)
-		}
 	}
 	return a, out
 }
@@ -46,25 +39,20 @@ func TestPlainPrivatizeWithoutTerminalShowsHelp(t *testing.T) {
 	}
 }
 
-func TestHomeWelcomeOnce(t *testing.T) {
-	a, out := homeApp(t, "3q", false) // 3: Skip for now, then quit
+// The first time is the menu, like every time: signing in is one of its items and never a question before it.
+func TestHomeOpensWithTheMenu(t *testing.T) {
+	a, out := homeApp(t, "q")
 	if code := a.Run(nil); code != 0 {
 		t.Fatal(code)
 	}
 	s := out.String()
-	for _, want := range []string{"Welcome to Privatize", "Use Pro from the app", "Skip for now", "Free", "Blocking is off", "Turn blocking on", "Who is this?", "Sign in"} {
+	for _, want := range []string{"Free", "Blocking is off", "Turn blocking on", "Who is this?", "Sign in"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %q in\n%s", want, s)
 		}
 	}
-	if c, _ := config.Load(); !c.Welcomed {
-		t.Error("the welcome wasn't remembered")
-	}
-	a.keys, a.In = nil, strings.NewReader("q")
-	out.b.Reset()
-	a.Run(nil)
-	if s := out.String(); strings.Contains(s, "Welcome") || !strings.Contains(s, "Turn blocking on") {
-		t.Errorf("second time:\n%s", s)
+	if strings.Contains(s, "Skip for now") || strings.Contains(s, "Use Pro from the app  ") {
+		t.Errorf("a question before the menu:\n%s", s)
 	}
 	if strings.Contains(strings.ToLower(s), "tracker") || strings.Contains(s, "talks to") {
 		t.Error("wording")
@@ -72,7 +60,7 @@ func TestHomeWelcomeOnce(t *testing.T) {
 }
 
 func TestHomeWho(t *testing.T) {
-	a, out := homeApp(t, "", true)
+	a, out := homeApp(t, "")
 	a.In = strings.NewReader(pick(a, "who") + "graph.facebook.com\n\rq")
 	if code := a.Run(nil); code != 0 {
 		t.Fatal(code)
@@ -83,7 +71,7 @@ func TestHomeWho(t *testing.T) {
 }
 
 func TestHomeArrowKeys(t *testing.T) {
-	a, _ := homeApp(t, "", true)
+	a, _ := homeApp(t, "")
 	items := a.homeItems(a.homeState())
 	a.In = strings.NewReader("\x1b[B\x1b[B\x1b[A\x1b[B\r")
 	if got := a.menu(nil, items); got != items[2].key {
@@ -98,7 +86,7 @@ func TestHomeArrowKeys(t *testing.T) {
 }
 
 func TestHomeBlockingAsksForAnAdministrator(t *testing.T) {
-	a, out := homeApp(t, "", true)
+	a, out := homeApp(t, "")
 	var asked []string
 	a.Elevate = func(args []string) (int, bool) { asked = args; return a.Run(append(args, "--core")), true }
 	lives := 0
@@ -127,7 +115,7 @@ func TestHomeBlockingAsksForAnAdministrator(t *testing.T) {
 }
 
 func TestHomeByNumberWithoutRawKeys(t *testing.T) {
-	a, out := homeApp(t, "", true)
+	a, out := homeApp(t, "")
 	a.Raw = func() (func(), error) { return nil, errors.New("no") }
 	a.In = strings.NewReader("99\n" + pick(a, "help") + "\n\nq\n")
 	if code := a.Run(nil); code != 0 {

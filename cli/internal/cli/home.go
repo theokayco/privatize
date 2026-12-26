@@ -45,12 +45,6 @@ func (a *App) keyReader() *bufio.Reader {
 }
 
 func (a *App) home() int {
-	cfg, _ := config.Load()
-	if key, _ := config.Key(); key == "" && !cfg.Welcomed {
-		if quit := a.welcome(); quit {
-			return ExitOK
-		}
-	}
 	for {
 		st := a.homeState()
 		choice, ok := a.screenMenu(st, a.homeItems(st))
@@ -74,42 +68,6 @@ func (a *App) openLive() int {
 		return a.OpenLive()
 	}
 	return a.Run([]string{"live"})
-}
-
-// welcome is the first screen on a computer that isn't signed in. Signing in is offered, never required.
-func (a *App) welcome() (quit bool) {
-	items := []homeItem{
-		{"link", "Use Pro from the app", "Link it with your phone, no account"},
-		{"email", "Sign in with email", "In your browser"},
-		{"skip", "Skip for now", "Everything free works without signing in"},
-	}
-	choice, ok := a.screenMenu(a.homeState(), items)
-	if !ok {
-		var header []string
-		if a.cardFits() {
-			header = a.cardHeader([][2]string{{a.bold("Welcome") + a.dim(" · See and block the data collectors on this computer"), ""}})
-		} else {
-			header = a.box([]string{
-				a.accent("◉") + " " + a.bold("Welcome to Privatize"),
-				"",
-				a.dim("  See and block the data collectors on this computer."),
-			})
-		}
-		choice = a.menu(header, items)
-	}
-	if c, err := config.Load(); err == nil {
-		c.Welcomed = true
-		_ = config.Save(c)
-	}
-	switch choice {
-	case "quit":
-		return true
-	case "link":
-		a.signIn(loginQR)
-	case "email":
-		a.signIn(loginBrowser)
-	}
-	return false
 }
 
 func (a *App) signIn(how loginHow) {
@@ -243,7 +201,7 @@ func (a *App) homeItems(st homeState) []homeItem {
 		homeItem{"check", "Check a link", check},
 		homeItem{"who", "Who is this?", "Type an address or a company"})
 	if st.key == "" {
-		items = append(items, homeItem{"plan", "Sign in", "Use Pro from the Privatize app, or your account"})
+		items = append(items, homeItem{"plan", "Sign in", "Use Pro from the app, or your account"})
 	} else {
 		items = append(items, homeItem{"plan", "Your plan", "Pro, this computer, sign out"})
 	}

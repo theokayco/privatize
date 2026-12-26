@@ -5,6 +5,7 @@ package cli
 import (
 	"os"
 	"syscall"
+	"unsafe"
 )
 
 // Windows consoles take colour codes and send arrow keys as the same codes a Mac or Linux terminal does, once asked
@@ -46,4 +47,19 @@ func rawKeys() (func(), error) {
 		return nil, errNoLive
 	}
 	return func() { setMode(os.Stdin, saved) }, nil
+}
+
+// windowWidth is how many columns this window shows; 80 when it can't be told.
+func windowWidth() int {
+	var info struct {
+		size, cursor             [2]int16
+		attributes               uint16
+		left, top, right, bottom int16
+		maxW, maxH               int16
+	}
+	r, _, _ := syscall.NewLazyDLL("kernel32.dll").NewProc("GetConsoleScreenBufferInfo").Call(os.Stdout.Fd(), uintptr(unsafe.Pointer(&info)))
+	if w := int(info.right) - int(info.left) + 1; r != 0 && w > 1 {
+		return w
+	}
+	return 80
 }

@@ -31,7 +31,7 @@ func (a *App) asAdmin(args []string) (code int, ran bool) {
 func (a *App) adminCommand(cmd string) string {
 	switch {
 	case runtime.GOOS == "windows":
-		return "`privatize " + cmd + "` (in Terminal opened as administrator)"
+		return "`" + typedAsAdmin() + " " + cmd + "` (in Terminal opened as administrator)"
 	case a.interactive():
 		return "`privatize " + cmd + "`"
 	}

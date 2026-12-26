@@ -51,7 +51,7 @@ func TestBlockWhileTheAppBlocks(t *testing.T) {
 	}
 	a, out, _ = newApp(t, "")
 	a.blockAppStatus(file, false)
-	if s := out.String(); !strings.Contains(s, "also left a backup list in "+file) || !strings.Contains(s, "sudo privatize block off") {
+	if s := out.String(); !strings.Contains(s, "also left a backup list in "+file) || !strings.Contains(s, a.adminCommand("block off")) {
 		t.Errorf("status with a backup list:\n%s", s)
 	}
 	a, _, errb := newApp(t, "")

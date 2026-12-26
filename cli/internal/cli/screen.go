@@ -319,7 +319,7 @@ func (a *App) facts(st homeState) screenFacts {
 	return f
 }
 
-var itemMarks = map[string]string{"live": "▶", "app": "⊞", "block": "◉", "allow": "○", "check": "∞", "who": "⌕", "plan": "◆", "help": "›_", "quit": "×", "link": "⊞", "email": "@", "back": "‹", "skip": "›"}
+var itemMarks = map[string]string{"live": "▶", "app": "⊞", "block": "◉", "allow": "○", "check": "∞", "who": "⌕", "plan": "◆", "help": "›_", "quit": "×", "link": "⊞", "email": "@", "back": "‹"}
 
 const (
 	wideW            = 78 // from here the number has its box beside the menu, and the swirl its place
@@ -386,7 +386,7 @@ func (a *App) drawScreen(w, h int, st homeState, f screenFacts, items []homeItem
 	if two && need() > h {
 		head = 5
 	}
-	if tall, step = 2*n+3, 2; need() > h {
+	if tall, step = max(least, 2*n+3), 2; need() > h {
 		tall, step = least, 1
 	}
 	if foot = 3; need() > h {

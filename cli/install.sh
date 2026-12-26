@@ -7,6 +7,9 @@
 # If the install folder isn't on your PATH, one line is added to your shell's startup file so new terminal windows
 # find `privatize` (PRIVATIZE_NO_MODIFY_PATH=1 leaves every file alone).
 #
+# At the end it offers to open Privatize, when a person is at the terminal (PRIVATIZE_NO_OPEN=1 leaves that out).
+# It needs curl or wget, and tar.
+#
 # Read it first, then run it:
 #   sh install.sh                  # newest release into ~/.local/bin
 #   PRIVATIZE_VERSION=0.1.0 sh install.sh
@@ -33,7 +36,17 @@ fail() { printf '  %s✗%s %s\n' "$red" "$off" "$*" >&2; exit 1; }
 cmd() { printf '    %-37s %s%s%s\n' "$1" "$dim" "$2" "$off"; }
 shown() { case "$1" in "$HOME"/*) printf '~%s' "${1#"$HOME"}" ;; *) printf '%s' "$1" ;; esac; }
 
-command -v curl >/dev/null 2>&1 || fail "curl is needed to download Privatize."
+# A fresh Ubuntu has wget and no curl; a Mac has curl and no wget.
+if command -v curl >/dev/null 2>&1; then
+  get() { curl -fsSL -o "$2" "$1"; }
+  # Where the releases page sends /latest: to /tag/v<version>.
+  latest() { curl -fsSLI -o /dev/null -w '%{url_effective}' "$RELEASES/latest"; }
+elif command -v wget >/dev/null 2>&1; then
+  get() { wget -q -O "$2" "$1"; }
+  latest() { wget -S --spider "$RELEASES/latest" 2>&1 | sed -n 's|^ *[Ll]ocation: *\([^ ]*/tag/[^ ]*\).*|\1|p' | tr -d '\r' | tail -n 1; }
+else
+  fail "curl or wget is needed to download Privatize."
+fi
 command -v tar >/dev/null 2>&1 || fail "tar is needed to unpack Privatize."
 
 case "$(uname -s)" in
@@ -54,9 +67,8 @@ case "$os/$arch" in
 esac
 
 if [ "$VERSION" = "latest" ]; then
-  # The releases page redirects /latest to /tag/v<version>.
-  tag_url=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$RELEASES/latest") ||
-    fail "Couldn't find the newest release. Check your internet connection and try again."
+  tag_url=$(latest) || tag_url=""
+  [ -n "$tag_url" ] || fail "Couldn't find the newest release. Check your internet connection and try again."
   tag=${tag_url##*/}
 else
   tag="v${VERSION#v}"
@@ -75,13 +87,13 @@ say ""
 say "Installing Privatize CLI $version for $machine"
 say ""
 
-curl -fsSL -o "$tmp/$archive" "$base/$archive" || fail "Couldn't download $archive."
-curl -fsSL -o "$tmp/checksums.txt" "$base/checksums.txt" || fail "Couldn't download checksums.txt."
+get "$base/$archive" "$tmp/$archive" || fail "Couldn't download $archive."
+get "$base/checksums.txt" "$tmp/checksums.txt" || fail "Couldn't download checksums.txt."
 ok "Downloaded"
 
 signed=no
 if command -v cosign >/dev/null 2>&1 &&
-  curl -fsSL -o "$tmp/checksums.txt.sigstore.json" "$base/checksums.txt.sigstore.json" 2>/dev/null; then
+  get "$base/checksums.txt.sigstore.json" "$tmp/checksums.txt.sigstore.json" 2>/dev/null; then
   cosign verify-blob --bundle "$tmp/checksums.txt.sigstore.json" \
     --certificate-identity-regexp '^https://github.com/theokayco/privatize/' \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
@@ -151,11 +163,27 @@ fi
 
 say ""
 say "${green}${bold}Privatize CLI $version is installed.${off}"
+
+# With `curl … | sh` the script itself comes in on stdin, so the answer is read from the terminal.
+open=no
+if [ "${PRIVATIZE_NO_OPEN:-}" != 1 ] && [ -z "${CI:-}" ] && [ -z "${SUDO_USER:-}" ] && [ "${TERM:-dumb}" != dumb ] &&
+  [ -t 1 ] && (: </dev/tty) 2>/dev/null; then
+  say ""
+  printf '  %sPress Enter to open it now%s (or n for later) ' "$bold" "$off"
+  answer=n
+  read -r answer </dev/tty || { answer=n; say ""; }
+  case "$answer" in [Nn]* | [Qq]*) ;; *) open=yes ;; esac
+fi
+if [ "$open" = yes ]; then
+  rm -rf "$tmp"
+  "$BIN_DIR/privatize" </dev/tty || true
+fi
+
 say ""
-say "  Type privatize to start: a menu shows what it can do. Or try:"
+say "  To open it any time, type ${bold}privatize${off}. Or try:"
 say ""
 cmd "privatize who graph.facebook.com" "Who's behind an address"
-cmd "privatize live" "Watch the data collectors your computer connects to"
+cmd "privatize live" "Watch data collectors as it happens"
 cmd "privatize block on" "Block them on this whole computer"
 say ""
 say "  Help: privatize help    ·    https://privatize.net"
@@ -163,11 +191,9 @@ say ""
 # Last, so it's what people read: an installer can't change the PATH of the window it was started from.
 if [ "$on_path" = no ]; then
   if [ "$path_added" = yes ]; then
-    say "  ${yellow}${bold}! One more step:${off} this window doesn't know about privatize yet. Run:"
+    say "  ${yellow}${bold}! In this window${off}, run this once first. New windows don't need it:"
     say ""
     say "      ${bold}source $(shown "$profile")${off}"
-    say ""
-    say "    or open a new terminal window. New windows find privatize on their own."
   else
     say "  ${yellow}${bold}! One more step:${off} $(shown "$BIN_DIR") isn't on your PATH. To use privatize, run:"
     say ""

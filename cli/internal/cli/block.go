@@ -595,7 +595,7 @@ func (a *App) hostsProblem(file string, err error, sub string) int {
 		}
 		if runtime.GOOS == "windows" {
 			fmt.Fprintln(a.Err, "Changing the hosts file needs an administrator.")
-			fmt.Fprintf(a.Err, "Open Terminal as administrator (right-click it, then Run as administrator) and run `privatize block %s` again.\n", sub)
+			fmt.Fprintf(a.Err, "Open Terminal as administrator (right-click it, then Run as administrator) and run: %s block %s\n", typedAsAdmin(), sub)
 		} else {
 			fmt.Fprintf(a.Err, "Changing the hosts file needs an administrator. Run: sudo privatize block %s\n", sub)
 		}

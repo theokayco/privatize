@@ -2,6 +2,19 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.10.1
+
+Easier for someone new.
+
+- **The installer opens Privatize.** At the end, press Enter and the menu is there. Before, the window you installed from
+  didn't know the word `privatize` yet. `PRIVATIZE_NO_OPEN=1` leaves the question out, and scripts and CI never get it.
+- **It installs without curl.** A fresh Ubuntu has wget and no curl: `wget -qO- https://privatize.net/install.sh | sh`.
+- **The menu comes first.** The first time no longer starts with a question about signing in. Sign in is in the menu.
+- In a small window, the right side of the menu shows whole sentences, and more of the list below them.
+- Long messages break between words, and no longer in the middle of one.
+- On Windows, messages name the command that works there: `.\privatize.exe`, or its full path where Terminal has to be
+  opened as administrator.
+
 ## 1.10.0
 
 Your numbers keep going, and the menu does everything in one place.

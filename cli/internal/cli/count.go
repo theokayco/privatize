@@ -140,10 +140,10 @@ func (a *App) keepCounting(ctx context.Context) bool {
 		return false
 	}
 	fmt.Fprintf(a.Out, "%s\n\n", a.bold("Keep counting while privatize is closed?"))
-	fmt.Fprintf(a.Out, "A small counter can keep running on %s, the way the Privatize app does, so your totals and live\ncarry on from where they were. %s\n", thisComputerInText(), strings.ReplaceAll(counterKeeps, "\n", " "))
+	fmt.Fprintf(a.Out, "A small counter can keep running on %s, the way the Privatize app does, so your totals and live carry on from where they were. %s\n", thisComputerInText(), strings.ReplaceAll(counterKeeps, "\n", " "))
 	fmt.Fprintln(a.Out, a.dim("Turn it off any time with: privatize count off"))
 	if !a.wantCount {
-		if strings.HasPrefix(strings.ToLower(a.ask("Keep counting? (Enter for yes, n for just this once) ")), "n") {
+		if s := strings.ToLower(a.ask("Keep counting? (Enter for yes, n for just this once) ")); strings.HasPrefix(s, "n") || strings.HasPrefix(s, "q") {
 			fmt.Fprintln(a.Out)
 			a.noOffer = true // not again until privatize is opened anew
 			return false

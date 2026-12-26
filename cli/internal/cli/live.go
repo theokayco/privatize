@@ -442,12 +442,12 @@ func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
 		fmt.Fprintf(a.Out, "%s\n\n", a.bold("See the companies "+strings.ToLower(thisComputer()[:1])+thisComputer()[1:]+" tries to reach, live."))
 		if on, _ := a.blockingNow(); on && a.appBlocks() {
 			fmt.Fprintf(a.Out, "The Privatize app is blocking on %s, so live shows what it blocks.\n\n", thisComputerInText())
-			fmt.Fprintf(a.Out, "To see address lookups, live runs %s, which needs your password. It watches\nlookups and nothing else: nothing is changed, saved or sent.\n\n", path)
+			fmt.Fprintf(a.Out, "To see address lookups, live runs %s, which needs your password. It watches lookups and nothing else: nothing is changed, saved or sent.\n\n", path)
 		} else if on, names := a.blockingNow(); on {
-			fmt.Fprintf(a.Out, "This needs your password, to run %s, which will watch address lookups and\nnothing else, and to block any data collector that still gets through. Nothing is sent anywhere.\n\n", path)
+			fmt.Fprintf(a.Out, "This needs your password, to run %s, which will watch address lookups and nothing else, and to block any data collector that still gets through. Nothing is sent anywhere.\n\n", path)
 			fmt.Fprintf(a.Out, "Blocking is on, so %s never leave %s.\n\n", n(names, "blocked address", "blocked addresses"), thisComputerInText())
 		} else {
-			fmt.Fprintf(a.Out, "This needs your password, for one thing: to run %s, which will watch\naddress lookups and nothing else. Live changes nothing, and nothing is saved or sent.\n\n", path)
+			fmt.Fprintf(a.Out, "This needs your password, for one thing: to run %s, which will watch address lookups and nothing else. Live changes nothing, and nothing is saved or sent.\n\n", path)
 		}
 		if err := sudoLogin(ctx); err != nil {
 			return nil, errors.New("it can't see lookups without an administrator's password. `privatize live --demo` shows how it looks")

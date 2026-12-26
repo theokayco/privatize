@@ -8,6 +8,8 @@ import (
 	"os"
 	"syscall"
 	"unsafe"
+
+	"github.com/theokayco/privatize/cli/internal/cli"
 )
 
 // waitIfOwnWindow keeps the window open when Windows made a console just for privatize, as when it's opened from the
@@ -22,6 +24,6 @@ func waitIfOwnWindow(args []string) {
 	if n != 1 {
 		return
 	}
-	fmt.Fprint(os.Stderr, "\nPrivatize works in a terminal: open Terminal or PowerShell and type privatize.\nPress Enter to close this window.")
+	fmt.Fprintf(os.Stderr, "\nPrivatize works in a terminal too: open Terminal in its folder and type %s\nPress Enter to close this window.", cli.Typed())
 	bufio.NewReader(os.Stdin).ReadString('\n')
 }

@@ -253,14 +253,14 @@ func (a *App) side(key string, st homeState, f screenFacts, width int) side {
 			s.low, s.rows = "How", signInRows()
 			break
 		}
-		s.title, s.say = "Your plan", []string{"Free. You're signed in on " + thisComputerInText() + ".", "Get Pro with: privatize upgrade"}
+		s.title, s.say = "Your plan", []string{"Free. You're signed in on " + thisComputerInText() + ".", "Get Pro with: " + Typed() + " upgrade"}
 		if st.pro {
 			s.say = []string{"Pro. Link checks and the scam list are on.", "Signed in on " + thisComputerInText() + "."}
 		}
 		s.low, s.rows = "Choose", []sideRow{{left: "Back", pick: "back"}, {left: "Sign out of " + thisComputerInText(), pick: "out"}}
 	case "help":
 		s.title = "All commands"
-		s.say = []string{"Everything here is also a command, with more options.", "Type privatize and its name in the terminal."}
+		s.say = []string{"Everything here is also a command, with more options.", "Type " + Typed() + " and its name in the terminal."}
 		s.low = "Commands"
 		for _, c := range commands {
 			s.rows = append(s.rows, sideRow{left: fit(c.name, 13) + c.summary, pick: c.name})
@@ -282,7 +282,7 @@ func (a *App) side(key string, st homeState, f screenFacts, width int) side {
 		s.hint = ""
 		s.low = "After you quit"
 		s.rows = say(width, plainRow, f.after(st)...)
-		s.rows = append(s.rows, say(width, quietRow, "To come back, type: privatize")...)
+		s.rows = append(s.rows, say(width, quietRow, "To come back, type: "+Typed())...)
 	case "link":
 		s.title = "Use Pro from the app"
 		s.say = []string{"Have Privatize Pro on your phone? It works here too.", "Enter shows a code to scan with the phone. No account needed."}
@@ -291,7 +291,7 @@ func (a *App) side(key string, st homeState, f screenFacts, width int) side {
 		s.title = "Sign in with email"
 		s.say = []string{"Opens your browser. You get a link by email, and no password.", ""}
 		s.steps("Press Enter", "Type your email in the browser", "Open the link we send you")
-	case "skip", "back":
+	case "back":
 		f.numbers(&s, false)
 		if v != nil {
 			top(false)
@@ -643,6 +643,43 @@ func (a *App) openPane(key string, st homeState) pane {
 // ---------------------------------------------------------------------------------------------------------------
 // Drawing
 
+// sentences are what the upper box says, broken into lines, as much as fits in the rows there are. After the first, only
+// whole sentences: half of one says nothing.
+func (s *side) sentences(width, rows int) (all [][]string) {
+	if s.hint != "" {
+		rows--
+	}
+	for i, t := range s.say {
+		lines := wrap(t, width)
+		for i > 0 && len(lines) > rows {
+			t = t[:strings.LastIndex("."+strings.TrimSuffix(t, "."), ".")]
+			lines = wrap(t, width)
+		}
+		lines = lines[:min(len(lines), max(rows, 0))]
+		for i, l := range lines { // a word can be wider than the box: a program's whole path on Windows
+			lines[i] = clip(l, width)
+		}
+		rows -= len(lines)
+		all = append(all, lines)
+	}
+	return all
+}
+
+// lines is how many rows the upper box needs under its title, up to most.
+func (s *side) lines(width, most int) int {
+	if s.field {
+		return 2
+	}
+	n := 0
+	for _, l := range s.sentences(width, most) {
+		n += len(l)
+	}
+	if s.hint != "" {
+		n++
+	}
+	return max(1, min(n, most))
+}
+
 // drawSide draws the two boxes in h rows, or one where there's no room for both.
 func (c *canvas) drawSide(x, y, w, h int, s side, f screenFacts, turn float64) {
 	up := 8
@@ -652,6 +689,9 @@ func (c *canvas) drawSide(x, y, w, h int, s side, f screenFacts, turn float64) {
 		}
 		if s.big != "" && h < 11 {
 			up = h
+		}
+		if s.big == "" { // no taller than what's in it, so more of the list below shows
+			up = min(up, 3+s.lines(w-6, up-3))
 		}
 	}
 	c.panel(x, y, w, up, .8)
@@ -694,17 +734,19 @@ func (c *canvas) drawSide(x, y, w, h int, s side, f screenFacts, turn float64) {
 		}
 	default:
 		row := y + 2
-		for i, t := range s.say {
-			for _, l := range wrap(t, right-in) {
-				if row <= hintAt && (s.hint == "" || row < hintAt) {
-					c.text(in, row, l, []rgb{inkWhite, inkSoft}[min(i, 1)], false)
-					row++
-				}
+		for i, lines := range s.sentences(right-in, hintAt-row+1) {
+			for _, l := range lines {
+				c.text(in, row, l, []rgb{inkWhite, inkSoft}[min(i, 1)], false)
+				row++
 			}
 		}
 	}
-	if s.hint != "" && hintAt > y+3 && (s.big == "" || up >= 8) && !(s.field && up < 8) {
-		tx, hint := in, clip(s.hint, right-in-4)
+	if s.hint != "" && hintAt > y+2 && (s.big == "" || up >= 8) && !(s.field && up < 8) {
+		tx, hint := in, s.hint
+		if short, _, ok := strings.Cut(hint, " ("); ok && len([]rune(hint)) > right-in-4 {
+			hint = short
+		}
+		hint = clip(hint, right-in-4)
 		if s.key != "" && c.art {
 			tx = c.draw(in, hintAt, "k-"+s.key, one(inkSoft)) + 1
 		} else if s.key != "" {

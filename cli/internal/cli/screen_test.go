@@ -38,12 +38,12 @@ func sampleState() homeState {
 // Every item, state and window size draws without writing outside the frames, and says only what's known.
 func TestScreen(t *testing.T) {
 	t.Setenv("COLORTERM", "truecolor")
-	a, _ := homeApp(t, "", true)
+	a, _ := homeApp(t, "")
 	now := time.Date(2026, 12, 25, 16, 30, 0, 0, time.Local)
 	a.Now = func() time.Time { return now }
 	states := map[string]homeState{"on": {plan: "Free", blocking: true, names: 40244}, "off": {plan: "Free"}, "app": {plan: "Free", blocking: true, app: true},
 		"pro": {plan: "Pro", pro: true, key: "k", blocking: true, app: true}, "out": {plan: "Disconnected"}, "first": {plan: "Free", blocking: true, app: true}, "counts": sampleState()}
-	first := []homeItem{{"link", "Use Pro from the app", "Link it with your phone, no account"}, {"email", "Sign in with email", "Your Pro on this computer"}, {"skip", "Skip for now", "Sign in later from the menu"}, {"back", "Back", ""}}
+	first := []homeItem{{"link", "Use Pro from the app", "Link it with your phone, no account"}, {"email", "Sign in with email", "Your Pro on this computer"}, {"back", "Back", ""}}
 	feed, open := sampleFeed(t, now, true), sampleFeed(t, now, false)
 	shared := a
 	var wg sync.WaitGroup
@@ -75,6 +75,9 @@ func TestScreen(t *testing.T) {
 							c := a.drawScreen(size[0], size[1], st, f, items, sel, 1, 0)
 							rows := plainRows(c)
 							s := strings.Join(rows, "\n")
+							if name == "app" && size[0] >= wideW && items[sel].key == "live" && !strings.Contains(s, "Start counting") {
+								fail("%v: how to start counting isn't on the screen\n%s", size, s)
+							}
 							for _, it := range items {
 								if !strings.Contains(s, it.label) {
 									fail("%s %v: %q isn't on the screen\n%s", name, size, it.label, s)
@@ -259,7 +262,10 @@ func TestOnTheList(t *testing.T) {
 }
 
 func TestScreenKeys(t *testing.T) {
-	a, out := homeApp(t, "\x1b[B\x1b[B\x1b[A\r", true)
+	if !liveSupported {
+		t.Skip("the full screen is where live is")
+	}
+	a, out := homeApp(t, "\x1b[B\x1b[B\x1b[A\r")
 	a.Color, a.Width, a.Height = true, 122, 36
 	st := homeState{plan: "Free"}
 	items := a.homeItems(st)
@@ -290,7 +296,7 @@ func TestScreenKeys(t *testing.T) {
 
 // The right side: type, pick, go back, leave for what needs the terminal.
 func TestPane(t *testing.T) {
-	a, _ := homeApp(t, "", true)
+	a, _ := homeApp(t, "")
 	a.Color, a.Width, a.Height = true, 122, 36
 	st := homeState{plan: "Free", blocking: true}
 	items := a.homeItems(st)
@@ -316,8 +322,8 @@ func TestPane(t *testing.T) {
 		item("plan") + "\x1b[B\r":             "email",
 		item("check") + "\r":                  "link", // it comes with Pro
 		item("plan") + "\x1bq":                "quit",
-		item("who") + "qk1\x7f\x1b\x1b" + "1": "live", // letters are typed, not commands; esc clears, then goes back
-		item("help") + "\r\x1b\x1b" + "1":     "live",
+		item("who") + "qk1\x7f\x1b\x1b" + "1": items[0].key, // letters are typed, not commands; esc clears, then goes back
+		item("help") + "\r\x1b\x1b" + "1":     items[0].key,
 		item("who") + "\x03":                  "quit",
 	} {
 		if got := run(keys); got != want {

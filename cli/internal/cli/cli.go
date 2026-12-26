@@ -129,6 +129,15 @@ func Main(args []string) int {
 	a.InIsTTY = isTTY(os.Stdin)
 	a.OutIsTTY = isTTY(os.Stdout)
 	a.Color = a.OutIsTTY && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb" && consoleColors()
+	if tidyArgs(args) {
+		self := typedAs()
+		if a.OutIsTTY {
+			a.Out = &tidy{os.Stdout, windowWidth, self}
+		}
+		if isTTY(os.Stderr) {
+			a.Err = &tidy{os.Stderr, windowWidth, self}
+		}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	a.ctx = ctx

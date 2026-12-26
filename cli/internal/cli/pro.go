@@ -236,7 +236,7 @@ For automation, set PRIVATIZE_API_KEY instead.`, systemName(), config.Developers
 		return a.fail("login", err)
 	}
 	old, _ := config.Load()
-	if err := config.Save(config.Config{LicenseKey: key, SignedIn: old.SignedIn && old.LicenseKey == key, Welcomed: old.Welcomed}); err != nil {
+	if err := config.Save(config.Config{LicenseKey: key, SignedIn: old.SignedIn && old.LicenseKey == key}); err != nil {
 		return a.fail("login", err)
 	}
 	if old.LicenseKey != key { // pasting the key this computer already has mustn't stop it
@@ -294,7 +294,7 @@ func (a *App) browserLogin(how loginHow) int {
 	}
 	if !showQR && how == loginQR {
 		// No QR code here (no colour): the app can still link this computer with the code.
-		fmt.Fprintf(a.Out, "Have Pro in the Privatize app? In the app, open Settings → Linked Computers → Link a Computer,\nthen choose Type the Code: %s\n\n", a.bold(l.UserCode))
+		fmt.Fprintf(a.Out, "Have Pro in the Privatize app? In the app, open Settings → Linked Computers → Link a Computer, then choose Type the Code: %s\n\n", a.bold(l.UserCode))
 	}
 	// With a QR code on screen, the browser waits to be asked: the phone may be the one approving.
 	opened := (how == loginBrowser || how == loginAuto && !showQR) && a.hasBrowser() && a.openBrowser(l.URL) == nil
@@ -302,8 +302,7 @@ func (a *App) browserLogin(how loginHow) int {
 		fmt.Fprintln(a.Out, "Your browser is opening. Check that it shows the same code, then choose Approve.")
 		fmt.Fprintf(a.Out, "If it doesn't open, use this link:\n\n  %s\n\n", a.blue(l.URL))
 	} else {
-		fmt.Fprintln(a.Out, "Or open this link on any device, your phone included, and sign in with your email. Check that it")
-		fmt.Fprintln(a.Out, "shows the same code, then choose Approve.")
+		fmt.Fprintln(a.Out, "Or open this link on any device, your phone included, and sign in with your email. Check that it shows the same code, then choose Approve.")
 		fmt.Fprintf(a.Out, "\n  %s\n\n", a.blue(l.URL))
 	}
 	wait := min(time.Duration(l.ExpiresIn)*time.Second, a.PollTimeout)
@@ -320,7 +319,7 @@ func (a *App) browserLogin(how loginHow) int {
 	if err != nil {
 		return a.fail("login", err)
 	}
-	if err := config.Save(config.Config{LicenseKey: got.Key, SignedIn: true, Welcomed: old.Welcomed}); err != nil {
+	if err := config.Save(config.Config{LicenseKey: got.Key, SignedIn: true}); err != nil {
 		// Don't leave a key behind that nobody holds.
 		_ = api.New(Version, got.Key).Logout(a.ctx)
 		fmt.Fprintln(a.Err, "Approved, but the key couldn't be saved here, so this computer was disconnected again.")

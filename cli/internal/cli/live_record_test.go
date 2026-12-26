@@ -24,7 +24,8 @@ func TestRecordLive(t *testing.T) {
 	}
 	const fps, warm, length = 10, 38, 30 // seconds
 	// blocked is the narrow one with blocking on; deck is the screen-only panel, with blocking off and on.
-	for name, size := range map[string][2]int{"wide": {106, 30}, "narrow": {58, 27}, "blocked": {58, 27}, "deck": {64, 20}, "deck-blocked": {64, 20}} {
+	// term is the window on the laptop, the same size as the menu in it.
+	for name, size := range map[string][2]int{"wide": {106, 30}, "narrow": {58, 27}, "blocked": {58, 27}, "deck": {64, 20}, "deck-blocked": {64, 20}, "term": {78, 25}, "term-blocked": {78, 25}} {
 		v := testView(t, true)
 		block := strings.HasSuffix(name, "blocked")
 		if block {
@@ -104,7 +105,7 @@ func TestRecordMenu(t *testing.T) {
 	Version = os.Getenv("LIVE_VERSION")
 	defer func() { Version = old }()
 	t.Setenv("COLORTERM", "truecolor")
-	a, _ := homeApp(t, "", true)
+	a, _ := homeApp(t, "")
 	a.art = true
 	a.Now = func() time.Time { return liveStart }
 	on := homeState{plan: "Free", blocking: true, names: 167303}
