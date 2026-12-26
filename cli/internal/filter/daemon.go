@@ -32,6 +32,7 @@ type RunOptions struct {
 	GaveUp func(reason string)
 	// Describe names the company behind an address, for the block page ("" if it isn't known).
 	Describe func(name string) string
+	Tally    Tally // today's counts; may be nil
 	Log      io.Writer
 }
 
@@ -82,7 +83,7 @@ func Run(ctx context.Context, o RunOptions) error {
 		return giveUp(fmt.Sprintf("something else on this computer answers lookups at %s", st.Addr))
 	}
 	ups := &upstreams{list: discoverUpstreams(st)}
-	srv := &Server{Version: o.Version, Upstreams: ups.get}
+	srv := &Server{Version: o.Version, Upstreams: ups.get, Tally: o.Tally}
 	srv.SetRules(rules)
 	srv.SetAllowed(LoadAllowed())
 
@@ -199,9 +200,14 @@ func Run(ctx context.Context, o RunOptions) error {
 		hours[now.Hour()] += blocked - counted
 		counted = blocked
 		r := srv.Rules()
-		saveStatus(Status{Version: o.Version, Started: started.Unix(), Updated: now.Unix(), Day: day,
+		s := Status{Version: o.Version, Started: started.Unix(), Updated: now.Unix(), Day: day,
 			Lookups: srv.Lookups.Load() - base[0], Blocked: blocked - base[1], Hours: hours, Failures: srv.Failures.Load() - base[2],
-			Rules: r.Size(), Scams: r.Count(WhyScam), Learned: len(r.learned), Upstreams: ups.get()})
+			Rules: r.Size(), Scams: r.Count(WhyScam), Learned: len(r.learned), Upstreams: ups.get()}
+		if o.Tally != nil { // the same numbers as live and the menu, and they last through a restart
+			s.Lookups, s.Blocked, s.Through, s.Hours = o.Tally.Counts()
+			o.Tally.Save(Dir())
+		}
+		saveStatus(s)
 	}
 	writeStatus()
 
@@ -225,6 +231,7 @@ func Run(ctx context.Context, o RunOptions) error {
 	reload := time.NewTicker(2 * time.Second)
 	defer refresh.Stop()
 	defer reload.Stop()
+	today := time.Now().Format("2006-01-02")
 	for {
 		select {
 		case <-ctx.Done():
@@ -241,6 +248,10 @@ func Run(ctx context.Context, o RunOptions) error {
 		case <-refresh.C:
 			rediscover()
 			writeStatus()
+			if d := time.Now().Format("2006-01-02"); d != today { // whoever is looking starts the new day too
+				today = d
+				srv.Publish(Event{Kind: "day"})
+			}
 		case <-reload.C:
 			if m := modTime(AllowedPath()); m != allowedSeen {
 				allowedSeen = m
@@ -299,8 +310,8 @@ func modTime(path string) int64 {
 }
 
 // serveControl gives each connection the events, as JSON lines, and takes lines from it: "add <name>...",
-// "allow <until> <name>" (Unix seconds, 0 for good), "unallow <name>", and "recent", answered with a "recent"
-// event listing the names blocked lately.
+// "allow <until> <name>" (Unix seconds, 0 for good), "unallow <name>", "recent", answered with a "recent" event
+// listing the names blocked lately, and "today", answered with a "today" event holding today's counts.
 func serveControl(ln net.Listener, srv *Server, add func([]string) []string, allow func(string, int64)) {
 	for {
 		c, err := ln.Accept()
@@ -329,6 +340,13 @@ func serveControl(ln net.Listener, srv *Server, add func([]string) []string, all
 						allow(f[1], -1)
 					case len(f) == 1 && f[0] == "recent":
 						if b, err := json.Marshal(Event{Kind: "recent", Time: time.Now().UnixMilli(), Recent: srv.Recent()}); err == nil {
+							select {
+							case replies <- append(b, '\n'):
+							default:
+							}
+						}
+					case len(f) == 1 && f[0] == "today" && srv.Tally != nil:
+						if b, err := json.Marshal(Event{Kind: "today", Time: time.Now().UnixMilli(), Today: srv.Tally.Today()}); err == nil {
 							select {
 							case replies <- append(b, '\n'):
 							default:

@@ -99,6 +99,9 @@ func Install(o InstallOptions) error {
 			f.Close()
 		}
 	}
+	if b, err := os.ReadFile(filepath.Join(CounterDir(), TodayFile)); err == nil && !had { // go on from the counter's numbers
+		WriteToday(Dir(), b)
+	}
 	if err := copyBinary(o.Exe, BinaryPath()); err != nil {
 		return err
 	}
@@ -204,8 +207,11 @@ func Installed() bool {
 }
 
 func cleanDir() {
+	if CounterInstalled() { // today's counts go on in the counter
+		os.Rename(filepath.Join(Dir(), TodayFile), filepath.Join(CounterDir(), TodayFile))
+	}
 	// Not the block page's certificate: only removeCA deletes it, after the system stops trusting it.
-	for _, n := range []string{stateFile, statusFile, ScamsFile, LearnedFile, "filter.log", "crash-test", filepath.Base(BinaryPath()), stateFile + ".tmp", statusFile + ".tmp"} {
+	for _, n := range []string{stateFile, statusFile, ScamsFile, LearnedFile, TodayFile, TodayFile + ".tmp", "filter.log", "crash-test", filepath.Base(BinaryPath()), stateFile + ".tmp", statusFile + ".tmp"} {
 		os.Remove(filepath.Join(Dir(), n))
 	}
 	os.Remove(BinaryPath())
@@ -349,7 +355,11 @@ type Conn struct {
 
 // Dial connects to the running filter (no password needed for people who can use sudo).
 func Dial() (*Conn, error) {
-	c, err := net.DialTimeout("unix", SocketPath(), 2*time.Second)
+	return dial(SocketPath())
+}
+
+func dial(path string) (*Conn, error) {
+	c, err := net.DialTimeout("unix", path, 2*time.Second)
 	if err != nil {
 		return nil, err
 	}
@@ -404,6 +414,33 @@ func (fc *Conn) Recent(timeout time.Duration) ([]Recent, error) {
 	return fc.wait("recent", "", timeout)
 }
 
+// AskToday asks for today's counts; they come as a "today" event.
+func (fc *Conn) AskToday() error {
+	_, err := io.WriteString(fc.w, "today\n")
+	return err
+}
+
+// Today asks for today's counts and waits for them. What streamed past before them is in them.
+func (fc *Conn) Today(timeout time.Duration) (json.RawMessage, error) {
+	if err := fc.AskToday(); err != nil {
+		return nil, err
+	}
+	end := time.After(timeout)
+	for {
+		select {
+		case e, ok := <-fc.Events:
+			if !ok {
+				return nil, errors.New("the filter closed the connection")
+			}
+			if e.Kind == "today" {
+				return e.Today, nil
+			}
+		case <-end: // one from an older version, say
+			return nil, errors.New("the filter didn't answer")
+		}
+	}
+}
+
 // Wait waits for an event of a kind about name ("" any), and returns the "recent" list if it carries one.
 func (fc *Conn) wait(kind, name string, timeout time.Duration) ([]Recent, error) {
 	end := time.After(timeout)
@@ -432,8 +469,8 @@ func (fc *Conn) WaitFor(kind, name string, timeout time.Duration) error {
 func (fc *Conn) Close() error { return fc.close() }
 
 // Relay is `privatize filter watch`: the filter's socket on standard input and output, for live run through sudo.
-func Relay(in io.Reader, out io.Writer) error {
-	c, err := net.DialTimeout("unix", SocketPath(), 2*time.Second)
+func Relay(path string, in io.Reader, out io.Writer) error {
+	c, err := net.DialTimeout("unix", path, 2*time.Second)
 	if err != nil {
 		return err
 	}

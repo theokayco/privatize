@@ -105,6 +105,7 @@ func (a *App) complete(words []string) int {
 }
 
 var subcommands = map[string][][2]string{
+	"count": {{"on", "Start counting in the background"}, {"off", "Stop, and remove what it kept"}, {"status", "Today's numbers and the totals"}},
 	"block": {{"on", "Start blocking"}, {"off", "Stop, and put everything back"}, {"status", "What's blocked now"},
 		{"update", "Use the newest lists"}, {"add", "Block one more address"}, {"page", "Show a page when a blocked site is opened"}},
 	"block page": {{"on", "Show the page"}, {"off", "Don't, and delete its certificate"}, {"status", "Whether it's on"}},

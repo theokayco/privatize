@@ -59,7 +59,7 @@ $ privatize who graph.facebook.com ad.doubleclick.net api.stripe.com captive.app
   captive.apple.com   —                    —               —     protected: never reported
   example.org         —                    —               —     not on our lists
 
-List 2026-12-14 (built in) · read offline, nothing was sent.
+List 2026-12-21 (built in) · read offline, nothing was sent.
 ```
 
 ```text
@@ -89,7 +89,7 @@ By device
   192.168.1.31    1,500                621  Google Analytics (232), Google Ads (144), Meta (50)
   192.168.1.25      700                406  AppLovin (175), Unity Ads (75), Google Analytics (48)
 
-List 2026-12-14 (built in) · read offline, nothing was sent.
+List 2026-12-21 (built in) · read offline, nothing was sent.
 ```
 
 A name like `roku.com` with the role "Data collector" means the address is on a data-collector list but the
@@ -127,7 +127,7 @@ For Google Play's Data safety form
 
 2 data collectors found.
 Hints, not legal advice: check what each SDK actually collects in your app and how you configured it.
-List 2026-12-14 · read offline, nothing was sent.
+List 2026-12-21 · read offline, nothing was sent.
 ```
 
 ## Commands
@@ -145,7 +145,8 @@ menu opens. `PRIVATIZE_NO_ART=1` does without it, and deleting the file removes 
 |---|---|
 | `privatize who <address\|link>...` | Names the company behind each address (`privatize facebook.com` works too): company, parent, what it is, risk, and whether it's a data collector, a service, protected or not listed. Reads standard input when no addresses are given. |
 | `privatize scan <log>...` | Reads DNS logs and ranks the data collectors by tracking requests, with role, risk, top addresses and devices. `--since 24h\|7d\|2026-12-20`, `--top N` (0 for all), `--device 192.168.1.20`, `--format`. |
-| `privatize live [log]` | A full-screen view of the companies this computer tries to reach, as it happens (macOS and Linux). Nothing is sent anywhere. With blocking off it only watches. With blocking on it shows what's blocked and what still gets through, blocks what gets through right away, and finds data collectors hiding under a site's own address (a CNAME that leads to one) and blocks those too; addresses that only look like tracking are marked, and `b` blocks them. Runs the system's `tcpdump` through `sudo`, which asks for your password. Give a DNS log to follow a whole home instead, or `--demo` for made-up traffic. Arrow keys look closer at a company, `p` pauses, `q` quits. |
+| `privatize live [log]` | A full-screen view of the companies this computer tries to reach, as it happens (macOS and Linux). Nothing is sent anywhere. With blocking off it only watches. With blocking on it shows what's blocked and what still gets through, blocks what gets through right away, and finds data collectors hiding under a site's own address (a CNAME that leads to one) and blocks those too; addresses that only look like tracking are marked, and `b` blocks them. It carries on from today's numbers when the counter or blocking is on; otherwise it runs the system's `tcpdump` through `sudo`, which asks for your password, and counts while it's open. Give a DNS log to follow a whole home instead, or `--demo` for made-up traffic. Arrow keys look closer at a company, `p` pauses, `q` quits. |
+| `privatize count on \| off \| status` | Keeps counting while privatize is closed (macOS and Linux), so the menu and live show real totals. A small service that runs `tcpdump` for address lookups (DNS, port 53) and nothing else. It changes nothing, keeps totals and the names of data collectors, never the sites you visit, and sends nothing. `off` removes it and what it kept. |
 | `privatize report <log>... --html out.html \| --csv out.csv` | The same as a self-contained HTML page and/or CSV. |
 | `privatize audit [folder]` | Tracking SDKs and data-collector addresses in an app or web project, with App Privacy label and Data safety hints. `--fail-on data_collectors\|high` exits 1 for CI. |
 | `privatize company [id\|name]` | With no name, lists every company in the map. With one (`facebook` and `google` work too), what a company does, what such services typically collect, its addresses and SDKs. Uses the API with CLI Pro or an API key, otherwise the built-in map (`--offline`). |

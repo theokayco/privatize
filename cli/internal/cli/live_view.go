@@ -5,6 +5,7 @@ import (
 	"github.com/theokayco/privatize/cli/internal/filter"
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,12 +22,13 @@ const (
 
 // liveCompany is one row of the ranking.
 type liveCompany struct {
-	key   string
-	sum   *lookup.CompanySummary
-	count int     // blocked and not
-	shown float64 // the bar's length on its way to count
-	last  time.Time
-	hosts map[string]int
+	key     string
+	sum     *lookup.CompanySummary
+	count   int // blocked and not
+	blocked int
+	shown   float64 // the bar's length on its way to count
+	last    time.Time
+	hosts   map[string]int
 	// lastBlocked is the company's address blocked most recently, what u unblocks with the company picked.
 	lastBlocked string
 }
@@ -92,6 +94,16 @@ type liveView struct {
 	disguised   map[string]*lookup.CompanySummary // a site's own address → the data collector it leads to
 	suspects    map[string]bool                   // looked like tracking, not blocked yet
 	appMatch    func(string) bool                 // what the Privatize app blocks, when it's the one blocking
+
+	panel bool // drawn on the menu's own colours
+	art   bool // with our font
+
+	// Carried on from what's counted in the background (tally.go).
+	resumed bool
+	day     string  // the day it counts
+	seenTo  int64   // lookups up to here are in it already, Unix milliseconds
+	hours   []int64 // the headline number, by the hour
+	before  totals  // everything up to last night
 }
 
 func (v *liveView) setBlocking(on bool, names int, set map[string]bool) {
@@ -150,6 +162,9 @@ func (v *liveView) resolve(host string) lookup.Result {
 // add counts one lookup. The same address asked again within two seconds is one request: computers ask for IPv4,
 // IPv6 and HTTPS records separately, and a VPN repeats the question outside the tunnel.
 func (v *liveView) add(e logs.Event, now time.Time) {
+	if v.resumed && !e.Time.IsZero() && e.Time.UnixMilli() <= v.seenTo {
+		return
+	}
 	if v.paused {
 		if len(v.waiting) < 20000 {
 			v.waiting = append(v.waiting, e)
@@ -172,6 +187,10 @@ func (v *liveView) add(e logs.Event, now time.Time) {
 		return
 	}
 	v.lookups++
+	if v.hours != nil {
+		was := v.headline()
+		defer func() { v.hours[at.Local().Hour()] += int64(v.headline() - was) }()
+	}
 	_, allowedHere := v.allowed.Until(r.Host, at)
 	blocked := !allowedHere && (v.isBlocked(r.Host) || (v.blockingHere() && e.Blocked))
 	status := ""
@@ -261,6 +280,7 @@ func (v *liveView) count(company *lookup.CompanySummary, host string, at time.Ti
 	c.count++
 	c.last = at
 	if blocked {
+		c.blocked++
 		c.lastBlocked = host
 	}
 	c.hosts[host]++
@@ -452,7 +472,55 @@ func (v *liveView) paint(code, s string) string {
 }
 func (v *liveView) bold(s string) string { return v.paint("1", s) }
 func (v *liveView) dim(s string) string  { return v.paint("2", s) }
-func (v *liveView) blue(s string) string { return v.paint("38;5;33", s) }
+func (v *liveView) blue(s string) string {
+	if v.panel {
+		return v.paint((&canvas{full: fullColour()}).code(inkGreen, false), s)
+	}
+	return v.paint("38;5;33", s)
+}
+
+// dress puts the screen's lines on the menu's colours, w wide.
+func (v *liveView) dress(lines []string, w int) []string {
+	if !v.panel {
+		return lines
+	}
+	c := canvas{full: fullColour()}
+	base := "\x1b[0;" + c.code(mix(night, dusk, .5), true) + ";" + c.code(inkWhite, false) + "m"
+	soft := "\x1b[" + c.code(inkSoft, false) + "m"
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		l += strings.Repeat(" ", max(0, w-visibleLen(l)))
+		l = strings.ReplaceAll(strings.ReplaceAll(l, "\x1b[0m", base), "\x1b[2m", soft)
+		out[i] = base + l
+		if v.art {
+			out[i] = pinned(out[i])
+		}
+	}
+	return out
+}
+
+// pinned says where the next letter goes after each drawing, however wide the terminal takes those for.
+func pinned(l string) string {
+	var b strings.Builder
+	col, esc, drawn := 0, false, false
+	for _, r := range l {
+		if r == '\x1b' {
+			esc = true
+		} else if esc {
+			esc = r != 'm'
+		} else {
+			if is := r >= 0x10A000; drawn && !is {
+				fmt.Fprintf(&b, "\x1b[%dG", col+1)
+				drawn = false
+			} else {
+				drawn = is
+			}
+			col++
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
 
 // fit makes s exactly n characters wide.
 func fit(s string, n int) string {
@@ -512,17 +580,33 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 		state += v.dim("  ·  ") + v.paint("32", "Blocking on")
 	}
 	line("")
-	right := v.label + "  " + v.clock(now)
+	right, short := v.label+"  "+v.clock(now), v.clock(now)
+	if v.resumed {
+		short = "Today, since " + v.began.Local().Format("3:04 PM")
+		right = v.label + "  " + short
+	}
 	if visibleLen("Privatize  "+state)+len([]rune(right))+2 > inner {
-		right = v.clock(now) // a narrow window: the clock only
+		right = short // a narrow window: the clock only
 	}
 	line(ends(v.bold("Privatize")+"  "+state, v.dim(right), inner))
 	line("")
 
 	num := big(int(math.Round(v.shown)))
+	if v.art {
+		num = [3]string{}
+		for _, r := range comma(int(math.Round(v.shown))) {
+			for row, part := range artTable[string(r)] {
+				num[row] += part
+			}
+		}
+	}
 	share := "nothing looked up yet"
 	if v.lookups > 0 {
 		share = fmt.Sprintf("%d%% of %s", int(math.Round(100*float64(v.tracking+v.stopped)/float64(v.lookups))), n(v.lookups, "lookup", "lookups"))
+	}
+	today := ""
+	if v.resumed {
+		today = " today"
 	}
 	word, second := "tracking requests", "to "+n(len(v.companies), "data collector", "data collectors")
 	if v.headline() == 1 {
@@ -540,7 +624,11 @@ func (v *liveView) frame(w, h int, now time.Time) []string {
 			second += v.dim("  ·  ") + v.paint("33", fmt.Sprintf("%d got through", v.tracking))
 		}
 		share = "Live can't see every block, so the real number is higher"
+		if v.resumed {
+			share = comma(v.before.Blocked+v.stopped) + " in all, since " + time.Unix(v.before.Since, 0).Local().Format("2 January")
+		}
 	}
+	word += today
 	room := inner - visibleLen(num[0]) - 3 // the big number is wider with more digits
 	line(v.blue(num[0]) + "   " + v.bold(truncate(word, room)))
 	line(v.blue(num[1]) + "   " + truncate(second, room))
@@ -655,6 +743,19 @@ func (v *liveView) graph(width int) (top, bottom string) {
 	}
 	blocks := []rune(" ▁▂▃▄▅▆▇█")
 	var t, b strings.Builder
+	if v.art {
+		for _, c := range cols {
+			level := int(math.Round(c / peak * 16))
+			hi, lo := strconv.Itoa(max(level-8, 0)), strconv.Itoa(min(level, 8))
+			b.WriteString(artTable["f"+lo+lo][0])
+			if hi == "0" {
+				t.WriteString(" ")
+			} else {
+				t.WriteString(artTable["b"+hi+hi][0])
+			}
+		}
+		return t.String(), b.String()
+	}
 	for _, c := range cols {
 		level := int(math.Round(c / peak * 16))
 		b.WriteRune(blocks[min(max(level, 1), 8)])
@@ -828,6 +929,13 @@ func comma(n int) string {
 
 // goodbye is the line left in the terminal afterwards.
 func (v *liveView) goodbye(now time.Time) string {
+	if v.resumed {
+		s := fmt.Sprintf("Today so far: %s to %s.", n(v.tracking, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"))
+		if v.blockingHere() {
+			s = fmt.Sprintf("Today so far: %s blocked, from %s, and %d got through.", n(v.stopped, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"), v.tracking)
+		}
+		return s + "\n" + v.dim("Still counting in the background. Nothing is sent anywhere.")
+	}
 	s := fmt.Sprintf("Watched for %s: %s to %s.", v.clock(now), n(v.tracking, "tracking request", "tracking requests"), n(len(v.companies), "data collector", "data collectors"))
 	if v.blockingHere() {
 		s = fmt.Sprintf("Watched for %s with blocking on: %s blocked, from %s, and %d got through.", v.clock(now),

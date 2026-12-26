@@ -152,6 +152,18 @@ func (a *App) updatePath() (string, error) {
 
 // updateFilter brings the running filter to the new version: it's a copy of privatize of its own.
 func (a *App) updateFilter(exe string) int {
+	if a.Exe == "" && filter.CounterInstalled() { // the counter too
+		if exe == "" || !a.interactive() {
+			fmt.Fprintln(a.Out, "The counter still runs the old version. Bring it up to date with: "+a.adminCommand("count on"))
+		} else {
+			fmt.Fprintln(a.Out, "\nThe counter runs a copy of its own, so that's next.")
+			if _, ran := runElevated(a.ctx, a.Out, []string{"count", "on", "--quiet"}); !ran {
+				c := exec.CommandContext(a.ctx, exe, "count", "on", "--quiet")
+				c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+				c.Run()
+			}
+		}
+	}
 	if a.Exe != "" || !useFilter() || appBlocking() {
 		return ExitOK
 	}

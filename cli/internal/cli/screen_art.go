@@ -8,7 +8,10 @@ import (
 
 // The menu with artwork, for a terminal that shows our font: the panel on privatize.net, as it is there.
 
-const artH = 24
+const (
+	artH       = 24
+	swirlTurns = 24 // the swirl looks the same after a quarter turn, which is these steps
+)
 
 var inkCream, inkLime = rgb{240, 228, 196}, rgb{196, 236, 112}
 
@@ -40,17 +43,27 @@ func artWidth(s string) (w int) {
 	return w
 }
 
-func (c *canvas) drawArt(st homeState, f screenFacts, items []homeItem, sel int, turn float64) {
+func artMenuWidth(fw int, items []homeItem) int {
+	mw := max(27, fw*32/100)
+	for _, it := range items {
+		mw = max(mw, 7+len([]rune(it.label))+3)
+	}
+	return mw
+}
+
+func artFull(w, h int) int { return min(w-2, max(76, min(3*h-4, 100))) }
+
+func (c *canvas) drawArt(a *App, st homeState, f screenFacts, items []homeItem, sel int, turn float64) {
 	c.art = true
 	w, h, n := c.w, c.h, len(items)
-	fw := min(w-2, max(76, min(3*h-4, 100)))
+	fw := artFull(w, h)
 	mid := min(h-11, max(19, 2*n+3))
 	gap := min(2, (h-11-mid)/2)
 	x0, y := (w-fw)/2, (h-11-mid-gap)/2
 	end := x0 + fw
 
 	// The swirl, a line, the name.
-	c.draw(x0+2, y, "swirl", func(i, j int) rgb {
+	c.draw(x0+2, y, "swirl-"+strconv.Itoa(f.spin%swirlTurns), func(i, j int) rgb {
 		t := .5 + .5*math.Cos(math.Atan2((float64(j)-2)*2, float64(i)-5)-turn)
 		return mix(rgb{112, 206, 118}, rgb{232, 255, 222}, t*t)
 	})
@@ -90,10 +103,7 @@ func (c *canvas) drawArt(st homeState, f screenFacts, items []homeItem, sel int,
 	y += 3
 
 	// The menu.
-	mw := max(27, fw*32/100)
-	for _, it := range items {
-		mw = max(mw, 7+len([]rune(it.label))+3)
-	}
+	mw := artMenuWidth(fw, items)
 	c.panel(x0, y, mw, mid, .8)
 	step := 1
 	if mid >= 2*n+3 {
@@ -128,153 +138,29 @@ func (c *canvas) drawArt(st homeState, f screenFacts, items []homeItem, sel int,
 		iy += step
 	}
 
-	// The number in its box, and what's being blocked under it.
-	bars := f.chart(fw - mw - 7)
-	up := 7
-	if bars != nil {
-		if up = mid; mid >= 17 {
-			up = max(11, mid-8)
-		}
-	} else if mid >= 17 {
-		up = 8
-	}
+	// The right side.
 	bx, bw := x0+mw+1, fw-mw-1
-	c.drawArtNumber(bx, y, bw, up, f, bars)
-	if up < mid {
-		c.drawArtLines(bx, y+up, bw, mid-up, st, f)
-	}
+	c.drawSide(bx, y, bw, mid, a.side(items[sel].key, st, f, bw-6), f, turn)
 	y += mid
 
 	// The keys, and what the chosen item does.
 	c.panel(x0, y, fw, 3, 0)
 	x = x0 + 2
-	for _, k := range [][2]string{{"k-move", "Move"}, {"k-enter", "Select"}, {"k-q", "Quit"}} {
+	keys := [][2]string{{"k-move", "Move"}, {"k-enter", "Select"}, {"k-q", "Quit"}}
+	if f.pane.open {
+		keys[2] = [2]string{"k-esc", "Back"}
+	}
+	for _, k := range keys {
 		x = c.text(c.draw(x, y+1, k[0], one(inkSoft))+1, y+1, k[1], inkWhite, false) + 3
 	}
 	about := items[sel].about
 	if i := strings.LastIndexAny(about, ",;"); i > 0 && len(about) > end-3-x {
 		about = about[:i]
 	}
-	if len(about) <= end-3-x {
+	if len(about) <= end-3-x && !f.pane.open {
 		c.text(end-3-len(about), y+1, about, inkFaint, false)
 	}
 }
 
-// chart is one value for each bar, two to a cell of w.
-func (f screenFacts) chart(w int) (v []int64) {
-	w *= 2
-	if f.fine != nil {
-		return f.fine[max(0, len(f.fine)-w):]
-	}
-	if len(f.hours) == 0 {
-		return nil
-	}
-	for i := range w {
-		v = append(v, f.hours[i*len(f.hours)/w])
-	}
-	return v
-}
-
-var tileMarks = map[string]string{"Lookups": "shield", "Lookups today": "shield", "On the list": "layers", "Blocking for": "clock",
-	"Watching for": "clock", "Companies": "layers", "Scams known": "warn", "List updated": "clock"}
-
-func (c *canvas) drawArtNumber(x, y, w, h int, f screenFacts, bars []int64) {
-	c.panel(x, y, w, h, .8)
-	in, right := x+3, x+w-3
-	c.text(in, y+1, strings.ToUpper(f.label), inkWhite, true)
-	wide, icon := 24, 3
-	if artWidth(f.big) > right-in-wide-3 {
-		wide, icon = 20, 0
-	}
-	if artWidth(f.big) <= right-in-wide-3 {
-		x := in
-		for _, r := range f.big {
-			x = c.draw(x, y+2, string(r), one(inkGreen))
-		}
-	} else {
-		c.text(in, y+3, f.big, inkGreen, true)
-	}
-	tx := right - wide
-	for i := range 3 { // under the title, which can need the whole width
-		c.put(tx-2, y+2+i, '│', edge)
-	}
-	for i, t := range f.tiles[:min(3, len(f.tiles))] {
-		if m := tileMarks[t[1]]; icon > 0 && m != "" {
-			c.draw(tx, y+2+i, "i-"+m, one(inkSoft))
-		}
-		c.text(tx+icon, y+2+i, t[1], inkSoft, false)
-		c.text(right-len([]rune(t[0])), y+2+i, t[0], inkWhite, true)
-	}
-	if bars == nil {
-		if f.hint != "" {
-			c.text(c.draw(in, y+h-2, "k-w", one(inkSoft))+1, y+h-2, clip(f.hint, right-in-4), inkSoft, false)
-		}
-		return
-	}
-	rows := max(1, min(5, h-8))
-	most := int64(1)
-	for _, n := range bars {
-		most = max(most, n)
-	}
-	foot := y + h - 3
-	high := func(n int64) int { // in eighths of a line; anything at all shows
-		if n == 0 {
-			return 0
-		}
-		return max(1, int(math.Round(float64(n)/float64(most)*float64(8*rows))))
-	}
-	for i := range len(bars) / 2 {
-		l, r := high(bars[2*i]), high(bars[2*i+1])
-		for k := range rows {
-			key := "b"
-			if k == 0 {
-				key = "f"
-			} else if max(l, r) <= 8*k {
-				break
-			}
-			key += strconv.Itoa(max(0, min(8, l-8*k))) + strconv.Itoa(max(0, min(8, r-8*k)))
-			c.draw(in+i, foot-k, key, one(mix(rgb{88, 160, 92}, rgb{190, 255, 180}, float64(k)/float64(max(1, rows-1)))))
-		}
-	}
-	from := f.from
-	if f.fine != nil {
-		from = strconv.Itoa(len(bars)/2) + " seconds ago"
-	}
-	c.text(in, foot+1, from, inkSoft, false)
-	c.text(in+len(bars)/2-3, foot+1, "now", inkSoft, false)
-}
-
-func (c *canvas) drawArtLines(x, y, w, h int, st homeState, f screenFacts) {
-	c.panel(x, y, w, h, .8)
-	in, right, n := x+3, x+w-3, h-4
-	title := "ON THE LIST"
-	if f.watching {
-		title = "LIVE ACTIVITY"
-	}
-	ink := inkGreen
-	if !st.blocking {
-		ink = inkFaint
-	}
-	c.text(c.draw(in, y+1, "i-small", one(ink))+1, y+1, title, inkWhite, true)
-	for i := range 3 {
-		c.draw(right-3+i, y+1, "dash", one(mix(night, inkGreen, .55-.15*float64(i))))
-	}
-	for i := range right - in {
-		c.put(in+i, y+2, '─', mix(night, edge, .6))
-	}
-	if !f.watching {
-		for i, k := range onTheList[:min(n, len(onTheList))] {
-			c.text(in, y+3+i, k[0], inkWhite, false)
-			c.text(right-len(k[1]), y+3+i, k[1], inkSoft, false)
-		}
-		return
-	}
-	if len(f.live) == 0 {
-		c.text(in, y+3, "Listening. Open an app or a website.", inkFaint, false)
-	}
-	for i, l := range f.live[:min(n, len(f.live))] {
-		c.text(in, y+3+i, "[BLOCKED]", inkLime, true)
-		c.text(in+11, y+3+i, clip(l.name, right-in-21), inkWhite, false)
-		c.text(right-8, y+3+i, l.at.Format("15:04:05"), inkSoft, false)
-	}
-}
+var tileMarks = map[string]string{"Lookups": "layers", "Lookups today": "layers", "On the list": "layers", "Since": "clock",
+	"Today": "shield", "In all": "shield", "Companies": "who"}

@@ -148,6 +148,12 @@ func (a *App) whoCard(ix *lookup.Index, r lookup.Result, m data.Meta) {
 			fmt.Fprintln(w, "  "+l)
 		}
 	}
+	if under := addressesUnder(ix, r.Host); r.Kind == "unlisted" && len(under) > 0 {
+		fmt.Fprintln(w, "\n  These addresses under it do collect data:")
+		for _, u := range under {
+			fmt.Fprintf(w, "    %s %s\n", fit(u[0], 32), a.dim(u[1]))
+		}
+	}
 	if s := a.blockedHere(r); s != "" {
 		fmt.Fprintf(w, "\n  %s\n", s)
 	}

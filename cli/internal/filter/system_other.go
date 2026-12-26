@@ -28,3 +28,10 @@ func trustCA(string) error                { return ErrUnsupported }
 func untrustCA(string) error              { return nil }
 func addPageAddress() error               { return ErrUnsupported }
 func removePageAddress()                  {}
+
+// The counter isn't available here.
+func CounterDir() string           { return filepath.Join("C:\\", "ProgramData", "Privatize", "Counter") }
+func CounterBinary() string        { return filepath.Join(CounterDir(), "privatize.exe") }
+func CounterSocket() string        { return filepath.Join(CounterDir(), "counter.sock") }
+func installCounterService() error { return ErrUnsupported }
+func removeCounterService() error  { return nil }

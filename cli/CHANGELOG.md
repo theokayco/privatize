@@ -2,6 +2,24 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.10.0
+
+Your numbers keep going, and the menu does everything in one place.
+
+- **It keeps counting.** `privatize live` no longer starts at zero each time. A small counter can keep running in the
+  background, the way the Privatize app does, so the menu and live open with today's numbers and carry on from there.
+  It's asked for once, with your password, the first time you open live or press w in the menu. `privatize count on`,
+  `off` and `status` do the same from the command line. It counts and changes nothing. It keeps totals and the names of
+  data collectors, never the sites you visit, and sends nothing. With blocking on in privatize itself, the filter counts,
+  and nothing extra runs; if blocking was already on, `privatize block update` brings it up to date.
+- **The right side of the menu changes with each item**, and shows this computer's own numbers: blocked today and in all,
+  the top blocked companies, the day hour by hour, and what was just blocked.
+- **Answers stay on the screen.** Who is this?, Check a link, Unblock a site, Sign in, Your plan and All commands work on
+  the right side of the menu. Esc goes back. After live, privatize comes straight back to the menu.
+- `privatize who facebook.com` now names the addresses under a site that collect data, when the site itself isn't listed.
+- The swirl turns. It rests five minutes after the last key, and is still over ssh and with `PRIVATIZE_NO_MOTION=1`.
+- The lists built in are from 21 December 2026.
+
 ## 1.9.0
 
 A new menu.

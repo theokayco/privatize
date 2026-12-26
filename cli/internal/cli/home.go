@@ -60,8 +60,10 @@ func (a *App) home() int {
 		if choice == "quit" {
 			return ExitOK
 		}
-		a.homeDo(choice, st)
-		if !a.pause() {
+		if choice == "refresh" {
+			continue
+		}
+		if read := a.homeDo(choice, st); (read || !ok) && !a.pause() {
 			return ExitOK
 		}
 	}
@@ -119,9 +121,7 @@ func (a *App) homeState() homeState {
 	s.key, _ = config.Key()
 	if s.key != "" {
 		s.plan = "Signed in"
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		me, err := api.New(Version, s.key).Me(ctx)
-		cancel()
+		me, err := a.me(s.key)
 		var p *api.Problem
 		switch {
 		case err == nil && me.Type == "cli" && me.ActiveUntil > a.Now().Unix():
@@ -250,29 +250,49 @@ func (a *App) homeItems(st homeState) []homeItem {
 	return append(items, homeItem{"help", "All commands", "For scripts and more options"}, homeItem{"quit", "Quit", ""})
 }
 
-func (a *App) homeDo(choice string, st homeState) {
+// homeDo does what was chosen, and says whether it left something to read.
+func (a *App) homeDo(choice string, st homeState) (read bool) {
+	if what, ok := strings.CutPrefix(choice, "allow "); ok { // from the right side: "hour example.com"
+		how, site, _ := strings.Cut(what, " ")
+		args := []string{"allow", site}
+		if how == "good" {
+			args = append(args, "--always")
+		}
+		return a.admin(args...) != ExitOK
+	}
 	switch choice {
 	case "live":
-		a.action(a.openLive)
+		return a.action(a.openLive) != ExitOK
+	case "link":
+		a.signIn(loginQR)
+	case "email":
+		a.signIn(loginBrowser)
+	case "out":
+		a.meSeen = nil
+		return a.action(func() int { return a.Run([]string{"logout"}) }) != ExitOK
 	case "block":
 		sub := "on"
 		if st.blocking {
 			sub = "off"
 		}
 		// Turning blocking on goes straight to live, which then shows what still gets through.
-		if code := a.admin("block", sub); code == ExitOK && sub == "on" && liveSupported && a.InIsTTY {
+		code := a.admin("block", sub)
+		if code == ExitOK && sub == "on" && liveSupported && a.InIsTTY {
 			fmt.Fprintln(a.Out)
 			fmt.Fprintln(a.Out, a.dim("  Opening live, to show what still gets through. Press q to come back."))
 			time.Sleep(1200 * time.Millisecond)
-			a.action(a.openLive)
+			code = a.action(a.openLive)
 		}
+		return code != ExitOK
 	case "allow":
 		a.action(a.homeAllow)
 	case "app":
 		if err := openPrivatizeApp(); err != nil {
 			fmt.Fprintln(a.Out)
 			fmt.Fprintln(a.Out, "  Open the Privatize app to turn blocking on or off.")
+			return true
 		}
+		return false
 	case "check":
 		if link := a.ask("Paste a link to check: "); link != "" {
 			a.action(func() int { return a.Run([]string{"check", link}) })
@@ -304,7 +324,7 @@ func (a *App) homeDo(choice string, st homeState) {
 			case "email":
 				a.signIn(loginBrowser)
 			}
-			return
+			return true
 		}
 		a.action(func() int { return a.Run([]string{"status"}) })
 		fmt.Fprintln(a.Out)
@@ -315,6 +335,7 @@ func (a *App) homeDo(choice string, st homeState) {
 		fmt.Fprintln(a.Out)
 		a.usage(a.Out)
 	}
+	return true
 }
 
 // action runs a command with Ctrl-C of its own: it stops the command and comes back to the menu.
@@ -496,7 +517,10 @@ func (a *App) menuByNumber(items []homeItem) string {
 }
 
 // readKey reads one key press: "up", "down", "enter", "esc", "ctrl-c", "eof" or the character typed.
-func (a *App) readKey() string {
+func (a *App) readKey() string { return strings.ToLower(a.typedKey()) }
+
+// typedKey is readKey with letters as they were typed.
+func (a *App) typedKey() string {
 	r := a.keyReader()
 	b, err := r.ReadByte()
 	if err != nil {
@@ -509,6 +533,7 @@ func (a *App) readKey() string {
 		}
 		c, _ := r.ReadByte()
 		if c != '[' && c != 'O' {
+			r.UnreadByte() // a key of its own, pressed right after
 			return "esc"
 		}
 		d, _ := r.ReadByte()
@@ -533,7 +558,39 @@ func (a *App) readKey() string {
 	case 4:
 		return "ctrl-d"
 	}
-	return strings.ToLower(string(rune(b)))
+	return string(rune(b))
+}
+
+// typedKeys splits what one read gave: letters as typed (a paste is many), and the names readKey gives for the rest.
+func typedKeys(s string) (out []string) {
+	names := map[rune]string{'\r': "enter", '\n': "enter", '\t': "tab", 3: "ctrl-c", 4: "ctrl-d"}
+	for s != "" {
+		if s[0] == 0x1b {
+			if len(s) < 3 || s[1] != '[' && s[1] != 'O' {
+				return append(out, "esc")
+			}
+			end := 2
+			for end < len(s)-1 && (s[end] < 0x40 || s[end] > 0x7e) {
+				end++
+			}
+			switch s[end] {
+			case 'A':
+				out = append(out, "up")
+			case 'B':
+				out = append(out, "down")
+			}
+			s = s[end+1:]
+			continue
+		}
+		r, n := utf8.DecodeRuneInString(s)
+		if name := names[r]; name != "" {
+			out = append(out, name)
+		} else {
+			out = append(out, s[:n])
+		}
+		s = s[n:]
+	}
+	return out
 }
 
 // privatizeAppID is the Privatize Mac app's bundle identifier (an earlier name, kept by the App Store).

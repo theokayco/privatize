@@ -22,12 +22,19 @@ import (
 
 // filterCmd is the lookup filter as the system runs it (`privatize filter run`). It isn't listed: block starts it.
 func (a *App) filterCmd(args []string) int {
-	if len(args) == 1 && args[0] == "watch" { // live, through sudo
-		if err := filter.Relay(a.In, a.Out); err != nil {
-			fmt.Fprintln(a.Err, "The Privatize filter isn't answering:", err)
+	if len(args) == 1 && (args[0] == "watch" || args[0] == "watch-count") { // live, through sudo
+		path := filter.SocketPath()
+		if args[0] == "watch-count" {
+			path = filter.CounterSocket()
+		}
+		if err := filter.Relay(path, a.In, a.Out); err != nil {
+			fmt.Fprintln(a.Err, "It isn't answering:", err)
 			return ExitInput
 		}
 		return ExitOK
+	}
+	if len(args) == 1 && args[0] == "count" {
+		return a.runCounter()
 	}
 	if len(args) != 1 || args[0] != "run" {
 		fmt.Fprintln(a.Err, "privatize filter run is started by `sudo privatize block on`; there's nothing to run by hand.")
@@ -35,8 +42,16 @@ func (a *App) filterCmd(args []string) int {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP)
 	defer cancel()
+	var counts filter.Tally
+	if ix, _, err := data.Index(); err == nil {
+		t := newTally(ix, time.Now)
+		t.Load(filter.Dir())
+		t.setBlocking(1)
+		counts = t
+	}
 	err := filter.Run(ctx, filter.RunOptions{
 		Version:  Version,
+		Tally:    counts,
 		Rules:    filterRules,
 		Describe: companyNamer(),
 		Log:      a.Err,

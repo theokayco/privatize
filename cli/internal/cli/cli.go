@@ -62,8 +62,14 @@ type App struct {
 	Height    int                             // and its height
 	keys      *bufio.Reader
 	blockSeen *blockSeen
-	logoShown bool          // the wordmark was shown this run
-	card      int           // the menu sits in a card this wide inside (card.go)
+	logoShown bool    // the wordmark was shown this run
+	card      int     // the menu sits in a card this wide inside (card.go)
+	homeSel   string  // the menu's item when it was last open
+	meSeen    *api.Me // who this computer is signed in as, for a while
+	meKey     string
+	meAt      time.Time
+	noOffer   bool          // live doesn't offer to keep counting
+	wantCount bool          // it was chosen already: no question, only what it does
 	appRules  *filter.Rules // what the Privatize app's lists cover, for live while the app blocks
 	blocker   *liveBlocker
 	// OpenLive opens live from the menu; tests swap it, since live needs an administrator.
@@ -96,6 +102,7 @@ func init() {
 	commands = []command{
 		{"live", "Watch the companies this computer tries to reach, as it happens", (*App).live, groupEvery},
 		{"block", "Block data collectors for every app and browser: on, off, status", (*App).block, groupEvery},
+		{"count", "Keep counting while privatize is closed: on, off, status", (*App).count, groupEvery},
 		{"allow", "Unblock a site, for an hour or for good", (*App).allow, groupEvery},
 		{"who", "Name the company behind an address or link", (*App).who, groupLook},
 		{"company", "What a company does and what it typically collects; no name lists them all", (*App).company, groupLook},

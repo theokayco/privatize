@@ -32,6 +32,19 @@ type Event struct {
 	Aliases []string `json:"c,omitempty"` // where the answer points (its CNAME chain), when it was passed on
 	Until   int64    `json:"u,omitempty"` // "allowed": when it's blocked again, Unix seconds (0: never)
 	Recent  []Recent `json:"l,omitempty"` // "recent": the names blocked lately, newest first
+
+	Today json.RawMessage `json:"d,omitempty"` // "today": what's been counted today, from the Tally
+}
+
+// Tally keeps today's counts, for live and the menu to carry on from. It's called from many lookups at once.
+type Tally interface {
+	See(Event)
+	// Today is everything counted today, for a connection that asks.
+	Today() json.RawMessage
+	// Counts is the same in numbers: lookups, tracking requests blocked and not, and by the hour.
+	Counts() (lookups, blocked, through int64, hours []int64)
+	// Save writes today's counts to dir, so a restart carries on.
+	Save(dir string)
 }
 
 // Server answers lookups. Set Rules and Upstreams before Serve; both can be changed while it runs.
@@ -44,6 +57,7 @@ type Server struct {
 	allowed atomic.Pointer[Allowed]
 	page    atomic.Pointer[net.IP] // with the block page on: where blocked names point (its server)
 	recent  recentBlocks
+	Tally   Tally // set before Serve; may be nil
 
 	Lookups, Blocked, Failures atomic.Int64
 
@@ -124,13 +138,16 @@ func (s *Server) Subscribe() (<-chan []byte, func()) {
 
 // Publish sends an event to everyone subscribed.
 func (s *Server) Publish(e Event) {
+	if e.Time == 0 {
+		e.Time = time.Now().UnixMilli()
+	}
+	if s.Tally != nil && e.Kind == "q" && e.Why != "check" {
+		s.Tally.See(e)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if len(s.subs) == 0 {
 		return
-	}
-	if e.Time == 0 {
-		e.Time = time.Now().UnixMilli()
 	}
 	b, err := json.Marshal(e)
 	if err != nil {

@@ -32,12 +32,14 @@ type Status struct {
 	Day       string   `json:"day"` // the day the counts are for, local time
 	Lookups   int64    `json:"lookups"`
 	Blocked   int64    `json:"blocked"`
+	Through   int64    `json:"through,omitempty"` // tracking requests that weren't blocked
 	Failures  int64    `json:"failures"`
 	Hours     []int64  `json:"hours,omitempty"` // blocked in each hour of the day, 24 of them
 	Rules     int      `json:"rules"`
 	Scams     int      `json:"scams"`
 	Learned   int      `json:"learned"`
 	Upstreams []string `json:"upstreams"`
+	Problem   string   `json:"problem,omitempty"` // why the counter can't count right now
 }
 
 // File names in Dir().
@@ -46,6 +48,7 @@ const (
 	statusFile  = "status.json"
 	ScamsFile   = "scams.txt"
 	LearnedFile = "learned.txt"
+	TodayFile   = "today.json" // today's counts, for a restart; only an administrator can read it
 )
 
 // LoadState reads the filter's state; ok is false when the filter isn't set up.
@@ -71,21 +74,30 @@ func SaveState(st State) error {
 }
 
 // LoadStatus reads what the running filter last said; ok is false when there's nothing.
-func LoadStatus() (Status, bool) {
+func LoadStatus() (Status, bool) { return loadStatus(Dir()) }
+
+func loadStatus(dir string) (Status, bool) {
 	var s Status
-	b, err := os.ReadFile(filepath.Join(Dir(), statusFile))
+	b, err := os.ReadFile(filepath.Join(dir, statusFile))
 	if err != nil || json.Unmarshal(b, &s) != nil {
 		return s, false
 	}
 	return s, true
 }
 
-func saveStatus(s Status) error {
+func saveStatus(s Status) error { return saveStatusIn(Dir(), s) }
+
+func saveStatusIn(dir string, s Status) error {
 	b, err := json.Marshal(s)
 	if err != nil {
 		return err
 	}
-	return writeAtomic(filepath.Join(Dir(), statusFile), b, 0o644)
+	return writeAtomic(filepath.Join(dir, statusFile), b, 0o644)
+}
+
+// WriteToday saves a Tally's counts in dir, for administrators only.
+func WriteToday(dir string, b []byte) error {
+	return writeAtomic(filepath.Join(dir, TodayFile), b, 0o600)
 }
 
 func writeAtomic(path string, b []byte, mode os.FileMode) error {

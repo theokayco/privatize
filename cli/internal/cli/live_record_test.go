@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theokayco/privatize/cli/internal/filter"
 	"github.com/theokayco/privatize/cli/internal/logs"
 )
 
@@ -108,15 +107,8 @@ func TestRecordMenu(t *testing.T) {
 	a, _ := homeApp(t, "", true)
 	a.art = true
 	a.Now = func() time.Time { return liveStart }
-	hours := []int64{9, 3, 1, 0, 0, 2, 31, 74, 118, 96, 142, 87, 131, 164, 120, 98, 155, 109, 61, 40, 22, 18, 12, 6}[:liveStart.Hour()+1]
-	var sum int64
-	for _, h := range hours {
-		sum += h
-	}
-	hours = append(hours, make([]int64, 24-len(hours))...)
-	on := homeState{plan: "Free", blocking: true, names: 167303, since: liveStart.Add(-134 * time.Minute).Unix(),
-		stats: &filter.Status{Blocked: sum, Lookups: sum*3 + 211, Rules: 167303, Hours: hours}}
-	const fps, seconds = 10, 5
+	on := homeState{plan: "Free", blocking: true, names: 167303}
+	const fps, seconds = 10, 4.8 // the swirl comes round every 24 steps
 	back := regexp.MustCompile("48;2;([0-9]+;[0-9]+;[0-9]+)")
 	for name, size := range map[string][2]int{"menu": {78, 32}, "menu-on": {78, 32}, "menu-deck": {78, 25}, "menu-deck-on": {78, 25}} {
 		st := homeState{plan: "Free"}
@@ -124,13 +116,9 @@ func TestRecordMenu(t *testing.T) {
 			st = on
 		}
 		items, f := a.homeItems(st), a.facts(st)
+		f.feed = sampleFeed(t, liveStart, st.blocking)
 		draw := func(sel int, at float64) []string {
-			if f.watching = st.stats != nil; f.watching {
-				f.live = nil
-				for i, h := range []string{"graph.facebook.com", "doubleclick.net", "app-measurement.com", "ads.tiktok.com", "api.mixpanel.com", "static.criteo.net"} {
-					f.live = append(f.live, liveLine{liveStart.Add(time.Duration(-2-3*i) * time.Second), h})
-				}
-			}
+			f.spin = int(math.Round(at * fps))
 			lines := a.drawScreen(size[0], size[1], st, f, items, sel, min(1, at/.45), -2.2+math.Floor(at*5)/5*.7).lines()
 			for i, l := range lines {
 				lines[i] = regexp.MustCompile("\x1b\\[[0-9]+G").ReplaceAllString(l, "")
@@ -148,7 +136,7 @@ func TestRecordMenu(t *testing.T) {
 		}
 		var frames, picks []map[int]string
 		var prev []string
-		for i := range fps * seconds {
+		for i := range 48 {
 			lines := draw(0, float64(i+1)/fps)
 			frames, prev = append(frames, changed(prev, lines)), lines
 		}

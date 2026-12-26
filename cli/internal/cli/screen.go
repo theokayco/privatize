@@ -5,14 +5,12 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"os/signal"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/theokayco/privatize/cli/internal/data"
 	"github.com/theokayco/privatize/cli/internal/filter"
-	"github.com/theokayco/privatize/cli/internal/logs"
 	"github.com/theokayco/privatize/cli/internal/report"
 )
 
@@ -28,6 +26,7 @@ var (
 	inkSoft  = rgb{168, 184, 172}
 	inkFaint = rgb{104, 124, 112}
 	inkGreen = rgb{150, 244, 150}
+	inkRed   = rgb{240, 112, 95}
 	inkDeep  = rgb{58, 132, 78}
 	inkDark  = rgb{8, 22, 14}
 	edge     = rgb{84, 130, 90}
@@ -179,7 +178,7 @@ func (c *canvas) code(col rgb, back bool) string {
 // plain256 are the colours of the 256 this screen uses: greys and greens that go together.
 var plain256 = map[int][3]int{
 	233: {18, 18, 18}, 235: {38, 38, 38}, 238: {68, 68, 68}, 242: {108, 108, 108}, 248: {168, 168, 168}, 255: {238, 238, 238},
-	22: {0, 95, 0}, 65: {95, 135, 95}, 71: {95, 175, 95}, 120: {135, 255, 135}, 151: {175, 215, 175},
+	22: {0, 95, 0}, 65: {95, 135, 95}, 71: {95, 175, 95}, 120: {135, 255, 135}, 151: {175, 215, 175}, 203: {255, 95, 95},
 }
 
 func near256(r, g, b int) int {
@@ -196,9 +195,39 @@ func near256(r, g, b int) int {
 func (c *canvas) lines() []string {
 	out := make([]string, c.h)
 	for y := range out {
+		out[y] = c.row(y, 0, c.w)
+	}
+	return out
+}
+
+// changes is what to write to go from the canvas was to this one: in each row, from the first cell that changed to the last.
+func (c *canvas) changes(was *canvas) string {
+	var b strings.Builder
+	for y := range c.h {
+		from, to := 0, c.w
+		if was != nil {
+			now, old := c.cells[y*c.w:(y+1)*c.w], was.cells[y*c.w:(y+1)*c.w]
+			for from < to && now[from] == old[from] {
+				from++
+			}
+			for to > from && now[to-1] == old[to-1] {
+				to--
+			}
+			if from == to {
+				continue
+			}
+			to = min(c.w, to+1)
+		}
+		fmt.Fprintf(&b, "\x1b[%d;%dH%s", y+1, from+1, c.row(y, from, to))
+	}
+	return b.String()
+}
+
+func (c *canvas) row(y, from, to int) string {
+	{
 		var b strings.Builder
 		last := ""
-		for x := range c.w {
+		for x := from; x < to; x++ {
 			p := *c.at(x, y)
 			drawn := false
 			if c.art {
@@ -229,32 +258,12 @@ func (c *canvas) lines() []string {
 			}
 		}
 		b.WriteString("\x1b[0m")
-		out[y] = b.String()
+		return b.String()
 	}
-	return out
 }
 
-// Drawn in braille dots: the swirl from the logo's own artwork in two sizes, the name, and the digits.
+// Drawn in braille dots: the name and the digits. The swirl is in art_table.go, once for each step of its turn.
 var (
-	swirlTall = []string{
-		"⠀⠀⠀⠀⢀⣀⣀⡀⠈⠉⠲⢦⡀⠀⠀⠀",
-		"⠀⢀⣴⠿⠛⠛⠛⠻⢷⣄⠀⠀⢻⣦⠀⠀",
-		"⢰⠏⠀⠀⢀⣀⡀⠀⠀⢹⡆⠀⠀⣿⡆⠀",
-		"⠇⠀⣠⡾⠋⠉⠉⠀⠀⠘⠁⠀⢀⣿⠇⠀",
-		"⠀⢰⣿⠁⠀⢀⡄⠀⠀⣀⣀⣠⡾⠋⠀⢰",
-		"⠀⠸⣿⠀⠀⠸⣇⠀⠀⠈⠉⠁⠀⠀⣰⠇",
-		"⠀⠀⠻⣧⠀⠀⠙⢷⣦⣤⣤⣤⣶⠟⠁⠀",
-		"⠀⠀⠀⠈⠳⠦⣀⡀⠈⠉⠉⠁⠀⠀⠀⠀",
-	}
-	swirlSmall = []string{
-		"⠀⠀⠀⢀⣀⣀⣀⠈⠙⠲⣄⡀⠀⠀",
-		"⠀⣰⠞⠋⠉⠉⠙⠻⣆⠀⠈⢷⡀⠀",
-		"⡼⠁⢀⣠⡤⠤⠀⠀⢹⠀⠀⢸⡇⠀",
-		"⠁⢠⡿⠁⠀⠀⠀⠀⠀⠀⢀⣾⠃⢀",
-		"⠀⢸⡇⠀⠀⣇⠀⠀⠒⠚⠋⠁⢀⡞",
-		"⠀⠈⢷⡀⠀⠹⣦⣄⣀⣀⣠⡴⠏⠀",
-		"⠀⠀⠈⠙⠦⣄⡀⠉⠉⠉⠁⠀⠀⠀",
-	}
 	nameDots = []string{
 		"⠀⣸⡟⠛⠛⢻⡆⢰⡟⠛⠛⢻⡆⠀⣼⠇⠀⢸⣇⠀⢀⣴⠟⠀⣠⣾⡇⠀⠘⠛⣿⠛⠛⠀⢠⡟⠀⠘⠛⠛⣻⡿⠃⢠⡿⠛⠛⠛⠛⠀",
 		"⢀⣿⠶⠶⠶⠟⠁⣾⠷⢶⡶⠞⠁⢠⡟⠀⠀⠈⣿⣠⡾⠁⢀⣴⣟⣸⡇⠀⠀⢰⡏⠀⠀⠀⣾⠃⠀⠀⣠⡾⠋⠀⠀⣼⠷⠶⠶⠀⠀⠀",
@@ -289,65 +298,25 @@ func (c *canvas) swirl(x, y int, art []string, turn float64) {
 	}
 }
 
-// screenFacts is what the screen shows: only what this computer knows. With the filter on that's today's counts;
-// otherwise it's what the list on this computer holds.
+// screenFacts is what the screen shows: only what this computer knows. The numbers are this computer's own, from the
+// filter or the counter, which keep counting while privatize is closed.
 type screenFacts struct {
-	big, label string
-	tiles      [][2]string
-	hours      []int64    // blocked in each hour of today so far, or in each of the last seconds
-	from       string     // what the first of them is
-	fine       []int64    // the last seconds, by the half
-	live       []liveLine // blocked while the menu is open, newest first
-	watching   bool
-	feed       *liveView // what the Privatize app blocks, watched from the menu
-	hint       string    // what w does, when it does something
-}
-
-type liveLine struct {
-	at   time.Time
-	name string
-}
-
-// saw adds a lookup the filter blocked to the live lines, once when it's asked for several times in a row.
-func (f *screenFacts) saw(e filter.Event) {
-	if e.Kind != "q" || !e.Blocked || strings.HasSuffix(e.Name, filter.CheckSuffix) || len(f.live) > 0 && f.live[0].name == e.Name {
-		return
-	}
-	f.live = append([]liveLine{{time.UnixMilli(e.Time), e.Name}}, f.live[:min(len(f.live), 7)]...)
+	big, label string         // for a window with no room for the right side
+	stats      *filter.Status // the counts alone, for people who can't read the names
+	feed       *liveView      // today's counts and the totals, moving on as lookups come
+	hint       string         // what w does, when it does something
+	pane       pane
+	spin       int // the swirl's step
+	hour       int
 }
 
 func (a *App) facts(st homeState) screenFacts {
-	if st.stats != nil {
-		s := st.stats
-		f := screenFacts{big: report.Number(int(s.Blocked)), label: "Tracking requests blocked today", tiles: [][2]string{
-			{report.Number(int(s.Lookups)), "Lookups today"}, {report.Number(s.Rules), "On the list"}}}
-		if st.since > 0 {
-			f.tiles = append(f.tiles, [2]string{forText(a.Now().Sub(time.Unix(st.since, 0))), "Blocking for"})
-		}
-		if len(s.Hours) == 24 && s.Blocked > 0 {
-			f.hours, f.from = s.Hours[:a.Now().Hour()+1], "midnight"
-		}
-		return f
-	}
 	m := data.Current()
-	f := screenFacts{big: report.Number(m.ListSizes["data-collectors"]), label: "Data collector addresses it knows", tiles: [][2]string{
-		{report.Number(m.Companies), "Companies"}, {report.Number(m.ListSizes["scam"]), "Scams known"}}}
-	if t, err := time.Parse("2006-01-02", m.ListVersion); err == nil {
-		f.tiles = append(f.tiles, [2]string{t.Format("2 Jan"), "List updated"})
+	f := screenFacts{big: report.Number(m.ListSizes["data-collectors"]), label: "Data collector addresses it knows", stats: st.stats, hour: a.Now().Hour(), pane: pane{sel: -1}}
+	if st.stats != nil {
+		f.big, f.label = report.Number(int(st.stats.Blocked)), "Tracking requests blocked today"
 	}
 	return f
-}
-
-// forText is a length of time in its two largest units: 2h 14m, 3d 4h.
-func forText(d time.Duration) string {
-	m := max(0, int(d.Minutes()))
-	switch {
-	case m < 60:
-		return fmt.Sprintf("%dm", m)
-	case m < 24*60:
-		return fmt.Sprintf("%dh %dm", m/60, m%60)
-	}
-	return fmt.Sprintf("%dd %dh", m/1440, m%1440/60)
 }
 
 var itemMarks = map[string]string{"live": "▶", "app": "⊞", "block": "◉", "allow": "○", "check": "∞", "who": "⌕", "plan": "◆", "help": "›_", "quit": "×", "link": "⊞", "email": "@", "back": "‹", "skip": "›"}
@@ -373,46 +342,34 @@ func (a *App) screenFits() bool {
 	return a.Color && a.OutIsTTY && w >= screenW && h >= screenH
 }
 
-// drawScreen draws one moment. rise goes from 0 to 1 as the screen comes up; turn moves the light around the swirl.
-// watched puts what's seen from the menu in place of the standing facts, while it watches.
-func (f screenFacts) watched(now time.Time) screenFacts {
-	v := f.feed
-	if v == nil {
-		return f
+// drawScreen draws one moment. rise goes from 0 to 1 as the screen comes up; turn moves the light.
+func menuWidth(fw int, items []homeItem) int {
+	mw := max(31, min(36, fw*3/10))
+	for _, it := range items {
+		mw = max(mw, 8+len([]rune(it.label))+7)
 	}
-	v.roll(now)
-	f.big, f.label, f.watching, f.live = report.Number(v.stopped), "Tracking requests blocked", true, nil
-	f.tiles = [][2]string{{report.Number(v.lookups), "Lookups"}, {report.Number(len(v.companies)), "Companies"}, {forSeconds(now.Sub(v.began)), "Watching for"}}
-	for _, e := range v.recent {
-		if e.status == stBlocked && len(f.live) < 12 {
-			f.live = append(f.live, liveLine{e.at, e.host})
-		}
-	}
-	const seconds = liveBuckets / 2
-	f.hours, f.from = make([]int64, seconds), strconv.Itoa(seconds)+" seconds ago"
-	for i := range int64(seconds) {
-		k := v.bucketAt - 2*i
-		f.hours[seconds-1-i] = int64(v.bucket[k%liveBuckets] + v.bucket[(k-1)%liveBuckets])
-	}
-	f.fine = make([]int64, liveBuckets)
-	for i := range int64(liveBuckets) {
-		f.fine[liveBuckets-1-i] = int64(v.bucket[(v.bucketAt-i)%liveBuckets])
-	}
-	return f
+	return mw
 }
 
-func forSeconds(d time.Duration) string {
-	if s := max(0, int(d.Seconds())); s < 60 {
-		return strconv.Itoa(s) + "s"
+// sideWidth is the room for text on the right side.
+func (a *App) sideWidth(w, h int, items []homeItem) int {
+	if a.art && h >= artH {
+		fw := artFull(w, h)
+		return fw - artMenuWidth(fw, items) - 7
 	}
-	return forText(d)
+	fw := min(w-4, 128)
+	return fw - menuWidth(fw, items) - 7
 }
 
 func (a *App) drawScreen(w, h int, st homeState, f screenFacts, items []homeItem, sel int, rise, turn float64) *canvas {
 	c := newCanvas(w, h, fullColour())
-	f = f.watched(a.Now())
+	if v := f.feed; v != nil {
+		if f.big, f.label = report.Number(v.headline()), "Tracking requests today"; v.blockingHere() {
+			f.label = "Tracking requests blocked today"
+		}
+	}
 	if a.art && w >= wideW && h >= artH {
-		c.drawArt(st, f, items, sel, turn)
+		c.drawArt(a, st, f, items, sel, turn)
 		c.rise(rise)
 		return c
 	}
@@ -444,9 +401,6 @@ func (a *App) drawScreen(w, h int, st homeState, f screenFacts, items []homeItem
 	if gap = 1; need() > h {
 		gap = 0
 	}
-	if step == 2 && two && len(f.hours) > 1 && need() < h {
-		tall++
-	}
 	fw := min(w-4, 128)
 	x0, y := (w-fw)/2, (h-need())/2
 	end := x0 + fw
@@ -456,9 +410,9 @@ func (a *App) drawScreen(w, h int, st homeState, f screenFacts, items []homeItem
 	if head == 5 {
 		ny = y
 	} else {
-		art := swirlTall
+		art := swirlTall[f.spin%len(swirlTall)]
 		if head == 7 {
-			art = swirlSmall
+			art = swirlSmall[f.spin%len(swirlSmall)]
 		}
 		c.swirl(x0+1, y, art, turn)
 		nx = x0 + 1 + 2*len(art) + 5
@@ -515,10 +469,7 @@ func (a *App) drawScreen(w, h int, st homeState, f screenFacts, items []homeItem
 	// The menu.
 	mw := fw
 	if two {
-		mw = max(31, min(36, fw*3/10))
-		for _, it := range items {
-			mw = max(mw, 8+len([]rune(it.label))+7)
-		}
+		mw = menuWidth(fw, items)
 	}
 	c.panel(x0, y, mw, tall, .8)
 	iy := y + 2
@@ -540,17 +491,8 @@ func (a *App) drawScreen(w, h int, st homeState, f screenFacts, items []homeItem
 		iy += step
 	}
 	if two {
-		bx, bw, low := x0+mw+1, fw-mw-1, 0
-		if tall >= 16 {
-			low = tall - 8
-			if len(f.hours) > 1 {
-				low = max(6, min(7, tall-12))
-			}
-		}
-		c.drawNumber(bx, y, bw, tall-low, f)
-		if low > 0 {
-			c.drawLines(bx, y+tall-low, bw, low, st, f, turn)
-		}
+		bx, bw := x0+mw+1, fw-mw-1
+		c.drawSide(bx, y, bw, tall, a.side(items[sel].key, st, f, bw-6), f, turn)
 	}
 	y += tall
 
@@ -559,11 +501,8 @@ func (a *App) drawScreen(w, h int, st homeState, f screenFacts, items []homeItem
 		c.panel(x0, y, fw, 3, 0)
 		y++
 	}
-	x = c.keys(x0+3, y)
-	if f.hint != "" && f.feed == nil && two {
-		x = c.text(c.text(x+3, y, "w", inkGreen, true)+2, y, "Live numbers", inkSoft, false)
-	}
-	if two {
+	x = c.keys(x0+3, y, f.pane)
+	if two && !f.pane.open {
 		about := items[sel].about
 		if i := strings.LastIndexAny(about, ",;"); i > 0 && len(about) > end-3-x {
 			about = about[:i]
@@ -597,76 +536,6 @@ func (c *canvas) lights(x, y, n int, turn float64) {
 	}
 }
 
-// drawNumber is the box with the number, the figures behind it, and what was blocked hour by hour.
-func (c *canvas) drawNumber(x, y, w, h int, f screenFacts) {
-	c.panel(x, y, w, h, .8)
-	in, right := x+3, x+w-3
-	beside, chart := w >= 62, len(f.hours) > 1 && h >= 11
-	if chart && h >= 13 || !chart && h == 8 {
-		y++
-		h--
-	}
-	c.text(in, y+1, strings.ToUpper(f.label), inkWhite, true)
-	ty, tx, room := y+6, in, right-in
-	if beside {
-		ty, tx, room = y+2, right-21, right-in-24
-		for i := range 4 {
-			c.put(tx-2, y+2+i, '│', edge)
-		}
-	}
-	c.number(in, y+2, room, f.big)
-	for i, t := range f.tiles[:max(0, min(3, len(f.tiles), h-(ty-y)-1))] {
-		c.text(tx, ty+i, t[1], inkSoft, false)
-		c.text(right-len([]rune(t[0])), ty+i, t[0], inkWhite, true)
-	}
-	if !chart || !beside {
-		return
-	}
-	rows := min(6, h-9)
-	top := y + h - 2 - rows
-	last := c.bars(in, top, right-in, rows, f.hours)
-	end := c.text(in, top+rows, f.from, inkFaint, false)
-	if last-3 > end+1 {
-		c.text(last-3, top+rows, "now", inkFaint, false)
-	}
-}
-
-// drawLines is what the filter blocks while the menu is open. Without the filter it's a few of the addresses on the list.
-func (c *canvas) drawLines(x, y, w, h int, st homeState, f screenFacts, turn float64) {
-	c.panel(x, y, w, h, .8)
-	in, right, n := x+3, x+w-3, h-4
-	title := "ON THE LIST"
-	if f.watching {
-		title = "LIVE ACTIVITY"
-	}
-	ink := inkGreen
-	if !st.blocking {
-		ink = inkFaint
-	}
-	c.text(c.text(in, y+1, "●  ", ink, false), y+1, title, inkWhite, true)
-	if st.blocking {
-		c.lights(right-6, y+1, 6, turn)
-	}
-	for i := range right - in {
-		c.put(in+i, y+2, '─', mix(night, edge, .5))
-	}
-	if !f.watching {
-		for i, k := range onTheList[:min(n, len(onTheList))] {
-			c.text(in, y+3+i, k[0], inkWhite, false)
-			c.text(right-len(k[1]), y+3+i, k[1], inkSoft, false)
-		}
-		return
-	}
-	if len(f.live) == 0 {
-		c.text(in, y+3, "Listening. Open an app or a website.", inkFaint, false)
-	}
-	for i, l := range f.live[:min(n, len(f.live))] {
-		c.text(in, y+3+i, "[BLOCKED]", inkGreen, true)
-		c.text(in+11, y+3+i, clip(l.name, right-in-21), inkWhite, false)
-		c.text(right-8, y+3+i, l.at.Format("15:04:05"), inkSoft, false)
-	}
-}
-
 // onTheList are data collectors nearly everyone meets, each on the list (TestOnTheList).
 var onTheList = [][2]string{
 	{"connect.facebook.net", "Meta"}, {"doubleclick.net", "Google Ads"}, {"ads.tiktok.com", "TikTok"},
@@ -697,8 +566,12 @@ func (c *canvas) bars(x, y, w, rows int, v []int64) (end int) {
 	return x + len(v)*each - min(1, each-1)
 }
 
-func (c *canvas) keys(x, y int) int {
-	for _, k := range [][2]string{{"↑ ↓", "Move"}, {"↵", "Choose"}, {"q", "Quit"}} {
+func (c *canvas) keys(x, y int, p pane) int {
+	keys := [][2]string{{"↑ ↓", "Move"}, {"↵", "Choose"}, {"q", "Quit"}}
+	if p.open {
+		keys[2] = [2]string{"esc", "Back"}
+	}
+	for _, k := range keys {
 		x = c.chip(x, y, k[0], rgb{34, 62, 48}, inkWhite, false)
 		x = c.text(x+1, y, k[1], inkSoft, false) + 3
 	}
@@ -713,41 +586,38 @@ func clip(s string, n int) string {
 	return string(r[:max(0, n-1)]) + "…"
 }
 
-func feedEvents(s *liveSource) <-chan logs.Event {
-	if s == nil {
-		return nil
+// background follows whatever counts on this computer already, from today's numbers on. It never asks for a password:
+// nil when nothing counts, or only an administrator may see.
+func (a *App) background(ctx context.Context) (*liveSource, *liveView) {
+	var c *filter.Conn
+	var err error
+	if _, on := filter.Active(); on {
+		c, err = filter.Dial()
+	} else if _, on := filter.CounterStatus(time.Now()); on {
+		c, err = filter.DialCounter()
+	} else {
+		return nil, nil
 	}
-	return s.events
-}
-
-func feedFailed(s *liveSource) <-chan error {
-	if s == nil {
-		return nil
+	if err != nil {
+		return nil, nil
 	}
-	return s.failed
-}
-
-// menuFeed watches lookups as `privatize live` does, for the numbers on the menu.
-func (a *App) menuFeed() (*liveSource, *liveView) {
+	src := a.follow(ctx, c, nil)
 	ix, _, err := data.Index()
-	if err != nil {
-		return nil, nil
+	select {
+	case t := <-src.today:
+		if err == nil {
+			v := newLiveView(ix, src.label, src.idle, a.Color, time.Now())
+			v.here = true
+			on, names := a.blockingNow()
+			v.setBlocking(on, names, a.blockedSet())
+			a.noteApp(v)
+			v.carryOn(t)
+			return src, v
+		}
+	default: // a filter from before it kept today's numbers
 	}
-	// Ctrl-C at the password stops only this, and w asks again.
-	ctx, done := signal.NotifyContext(context.Background(), os.Interrupt)
-	src, err := a.captureSource(ctx)
-	if err != nil {
-		done()
-		return nil, nil
-	}
-	stop := src.stop
-	src.stop = func() { done(); stop() }
-	v := newLiveView(ix, src.label, src.idle, a.Color, time.Now())
-	v.here = true
-	on, names := a.blockingNow()
-	v.setBlocking(on, names, a.blockedSet())
-	a.noteApp(v)
-	return src, v
+	src.stop()
+	return nil, nil
 }
 
 // fullColour says whether the terminal takes any colour, not only the nearest of 256.
@@ -756,7 +626,8 @@ func fullColour() bool {
 	return v == "truecolor" || v == "24bit"
 }
 
-// screenMenu is the menu on the full screen. ok is false when this terminal can't show it.
+// screenMenu is the menu on the full screen. ok is false when this terminal can't show it. "refresh" means what blocks
+// changed while it was open, so the menu needs other items.
 func (a *App) screenMenu(st homeState, items []homeItem) (choice string, ok bool) {
 	if !a.screenFits() {
 		return "", false
@@ -776,84 +647,91 @@ func (a *App) screenMenu(st homeState, items []homeItem) (choice string, ok bool
 		fmt.Fprint(a.Out, leave)
 		restore()
 	}()
+	real := a.Raw == nil // not a test
 	f := a.facts(st)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	var feed *liveSource
-	if st.app && a.Raw == nil && liveSupported {
-		f.hint = "Show live numbers (needs your password)"
-	}
 	defer func() {
 		if feed != nil {
 			feed.stop()
 		}
 	}()
-	var events chan filter.Event
-	if st.stats != nil && a.Raw == nil {
-		if fc, err := filter.Dial(); err == nil { // for people who can use sudo; the names are only shown, never kept
-			events, f.watching = fc.Events, true
-			defer fc.Close()
+	if real && a.HostsFile == "" {
+		if feed, f.feed = a.background(ctx); feed == nil && f.stats == nil && liveSupported && counterSupported() == nil {
+			f.hint = "Start counting (asks for your password once)"
 		}
 	}
+	answers := make(chan []sideRow, 1)
 	// Over ssh only the opening moves: the rest would send pictures down the line all the time.
-	motion, still := a.logoMotion() && a.Raw == nil, os.Getenv("SSH_CONNECTION") != ""
-	began, checked, pressed, turned := time.Now(), time.Now(), time.Now(), 0.0
+	motion, still := a.logoMotion() && real, os.Getenv("SSH_CONNECTION") != ""
+	began, checked, pressed, stepped, turn := time.Now(), time.Now(), time.Now(), time.Time{}, -2.2
 	sel, instant := 0, 0
-	var shown []string
-	sw, sh := 0, 0
+	for i, it := range items {
+		if it.key == a.homeSel {
+			sel = i
+		}
+	}
+	var shown *canvas
 	for {
 		w, h := a.termSize()
-		if w != sw || h != sh {
+		if shown == nil || w != shown.w || h != shown.h {
 			fmt.Fprint(a.Out, "\x1b[0m\x1b[2J")
-			shown, sw, sh = nil, w, h
+			shown = nil
 		}
-		for more := true; more; {
+		for more := feed != nil; more; {
 			select {
-			case e, open := <-events:
-				if !open {
-					events, f.watching = nil, false
-				} else {
-					f.saw(e)
-				}
-			case e := <-feedEvents(feed):
+			case t := <-feed.today:
+				f.feed.carryOn(t)
+			case e := <-feed.events:
 				f.feed.add(e, time.Now())
-			case <-feedFailed(feed):
+				f.feed.pending = nil // the menu only looks
+			case <-feed.failed: // turned off, or updating: the next look finds it again
 				feed.stop()
-				feed, f.feed = nil, nil
+				feed, f.feed, more = nil, nil, false
 			default:
 				more = false
 			}
 		}
-		rise, turn := 1.0, -2.2
+		select {
+		case rows := <-answers:
+			if f.pane.busy {
+				f.pane.rows, f.pane.busy = rows, false
+			}
+		default:
+		}
+		rise := 1.0
 		if motion {
-			rise = min(1, time.Since(began).Seconds()/.45)
-			// Five steps a second, and at rest a minute after the last key.
-			if !still && time.Since(pressed) < time.Minute {
-				turned = math.Floor(time.Since(began).Seconds()*5) / 5
-			}
-			turn += turned * .7
-		}
-		lines := a.drawScreen(w, h, st, f, items, sel, rise, turn).lines()
-		var out strings.Builder
-		for y, l := range lines {
-			if shown == nil || shown[y] != l {
-				fmt.Fprintf(&out, "\x1b[%d;1H%s", y+1, l)
+			// A quick turn as it opens, then ten steps a second, one at a time so none is skipped. At rest five minutes
+			// after the last key.
+			open := time.Since(began).Seconds()
+			if rise = min(1, open/.45); rise < 1 || !still && time.Since(stepped) > 85*time.Millisecond && time.Since(pressed) < 5*time.Minute {
+				f.spin++
+				if rise == 1 && open < 1.4 {
+					f.spin++
+				}
+				turn += .07
+				stepped = time.Now()
 			}
 		}
-		if out.Len() > 0 {
-			fmt.Fprint(a.Out, "\x1b[?2026h"+out.String()+"\x1b[?2026l")
+		f.hour = a.Now().Hour()
+		c := a.drawScreen(w, h, st, f, items, sel, rise, turn)
+		if out := c.changes(shown); out != "" {
+			fmt.Fprint(a.Out, "\x1b[?2026h"+out+"\x1b[?2026l")
 		}
-		shown = lines
+		shown = c
 		if rise < 1 {
 			time.Sleep(16 * time.Millisecond)
 			continue
 		}
 		var keys []string
-		if a.Raw != nil || a.keys != nil && a.keys.Buffered() > 0 {
-			keys = []string{a.readKey()}
+		if !real || a.keys != nil && a.keys.Buffered() > 0 {
+			keys = []string{a.typedKey()}
 		} else { // a read gives up after a tenth of a second, so the light moves and a new window size is seen
-			buf := make([]byte, 64)
+			buf := make([]byte, 4096)
 			asked := time.Now()
 			n, _ := a.In.Read(buf)
-			keys = keyNames(string(buf[:n]))
+			keys = typedKeys(string(buf[:n]))
 			if n == 0 && time.Since(asked) < 50*time.Millisecond {
 				if instant++; instant > 50 { // the terminal went away
 					return "quit", true
@@ -866,14 +744,35 @@ func (a *App) screenMenu(st homeState, items []homeItem) (choice string, ok bool
 		if len(keys) > 0 {
 			pressed = time.Now()
 		}
+		choose := func(i int) string {
+			sel, a.homeSel = i, items[i].key
+			if key := items[i].key; w >= wideW && opens(key) {
+				f.pane = a.openPane(key, st)
+				return ""
+			}
+			return items[i].key
+		}
 		for _, k := range keys {
-			switch k {
+			if f.pane.open {
+				if w < wideW { // made too narrow for the right side
+					f.pane = pane{sel: -1}
+					continue
+				}
+				width := a.sideWidth(w, h, items)
+				if got := a.paneKey(k, st, &f, a.side(f.pane.key, st, f, width), width, answers); got != "" {
+					return got, true
+				}
+				continue
+			}
+			switch k = strings.ToLower(k); k {
 			case "up", "k":
 				sel = (sel - 1 + len(items)) % len(items)
-			case "down", "j", "tab", "\t":
+			case "down", "j", "tab":
 				sel = (sel + 1) % len(items)
-			case "enter", "\r", "\n":
-				return items[sel].key, true
+			case "enter":
+				if got := choose(sel); got != "" {
+					return got, true
+				}
 			case "w":
 				if f.hint == "" || feed != nil {
 					continue
@@ -881,8 +780,10 @@ func (a *App) screenMenu(st homeState, items []homeItem) (choice string, ok bool
 				// Out of the screen for the password, which is sudo's to ask, and back.
 				fmt.Fprint(a.Out, leave)
 				restore()
-				if src, v := a.menuFeed(); src != nil {
-					feed, f.feed = src, v
+				if a.countFromMenu() {
+					if feed, f.feed = a.background(ctx); feed != nil {
+						f.hint = ""
+					}
 				}
 				if restore, err = raw(); err != nil {
 					restore = func() {}
@@ -890,21 +791,33 @@ func (a *App) screenMenu(st homeState, items []homeItem) (choice string, ok bool
 				}
 				fmt.Fprint(a.Out, enter)
 				shown = nil
-			case "q", "esc", "ctrl-c", "ctrl-d", "eof", "\x03", "\x04":
+			case "q", "esc", "ctrl-c", "ctrl-d", "eof":
 				return "quit", true
 			default:
 				if d, err := strconv.Atoi(k); err == nil && d >= 1 && d <= len(items) {
-					return items[d-1].key, true
+					if got := choose(d - 1); got != "" {
+						return got, true
+					}
 				}
 			}
+			a.homeSel = items[sel].key
 		}
-		if st.stats != nil && time.Since(checked) > 3*time.Second { // the filter writes its counts every 15 seconds
+		if real && a.HostsFile == "" && time.Since(checked) > 3*time.Second {
 			checked = time.Now()
-			if s, got := filter.LoadStatus(); got {
-				st.stats = &s
-				g := a.facts(st)
-				g.live, g.watching, g.feed, g.hint = f.live, f.watching, f.feed, f.hint
-				f = g
+			on, names := a.blockingNow()
+			if (on != st.blocking || (on && a.appBlocks()) != st.app) && !f.pane.open && items[0].key == "live" {
+				return "refresh", true
+			}
+			if f.feed != nil {
+				f.feed.setBlocking(on, names, a.blockedSet())
+				a.noteApp(f.feed)
+			} else if feed, f.feed = a.background(ctx); feed != nil {
+				f.hint = ""
+			} else if st.stats != nil { // the filter writes its counts every 15 seconds
+				if s, got := filter.LoadStatus(); got {
+					st.stats, f.stats = &s, &s
+					f.big = report.Number(int(s.Blocked))
+				}
 			}
 		}
 	}

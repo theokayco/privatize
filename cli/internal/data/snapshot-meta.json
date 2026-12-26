@@ -3,13 +3,13 @@
   "format": 1,
   "license": "Data: CC BY-SA 4.0 (company map) and CC BY 3.0 (lists). See LICENSE-DATA.md.",
   "list_sizes": {
-    "adult": 216884,
-    "data-collectors": 40244,
-    "data-collectors-exact": 127044,
-    "gambling": 9677,
+    "adult": 217369,
+    "data-collectors": 40322,
+    "data-collectors-exact": 127289,
+    "gambling": 9679,
     "scam": 33252
   },
-  "list_version": "2026-12-14",
+  "list_version": "2026-12-21",
   "map_version": "21e95084d135",
   "sdks": 35,
   "sources": [
@@ -38,9 +38,10 @@
       "license": "CC BY-SA 4.0",
       "used_for": [
         "companies",
-        "sdks"
+        "sdks",
+        "data_collectors"
       ]
     }
   ],
-  "updated_at": "2026-12-20T19:50:12Z"
+  "updated_at": "2026-12-25T23:14:44Z"
 }

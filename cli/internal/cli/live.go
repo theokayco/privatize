@@ -27,6 +27,7 @@ type liveSource struct {
 	events chan logs.Event
 	failed chan error
 	stop   func()
+	today  chan counted // what's been counted in the background: when it opens, and again each new day
 }
 
 func (a *App) live(args []string) int {
@@ -38,6 +39,9 @@ With blocking on, live shows what's blocked and what still gets through, and blo
 away by adding it to the block. It also finds data collectors hiding under a site's own address (a site's
 metrics.example.com that leads to Adobe, say) and blocks them too. Addresses that only look like tracking are
 marked, and b blocks them. Undo it all with: privatize block off
+
+Live can carry on where it was: privatize offers to keep a small counter running, as the Privatize app keeps
+running, so the numbers are today's and not only since live opened. See: privatize count --help
 
 With the Privatize filter on (privatize block on, on a Mac or Linux), live reads every lookup from the
 filter: no password, and it sees exactly what's blocked. Otherwise it runs tcpdump as administrator to see
@@ -97,9 +101,20 @@ Lookups that a browser or app encrypts itself (DNS over HTTPS) can't be seen her
 		on, names := a.blockingNow()
 		v.setBlocking(on, names, a.blockedSet())
 		a.noteApp(v)
+		select {
+		case c := <-src.today:
+			v.carryOn(c)
+		default:
+		}
 		if on && !a.appBlocks() {
 			a.startLiveBlocker(ctx) // now, while sudo still remembers the password
 		}
+	}
+	switch os.Getenv("TERM") {
+	case "linux", "vt100", "vt220", "ansi": // a plain console keeps its own colours
+	default:
+		v.panel = a.Color
+		v.art = v.panel && a.artReady()
 	}
 	runErr := a.liveLoop(ctx, src, v)
 	src.stop()
@@ -144,6 +159,8 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 			return nil
 		case err := <-src.failed:
 			return err
+		case c := <-src.today:
+			v.carryOn(c)
 		case e := <-src.events:
 			v.add(e, a.Now())
 		case h := <-a.blockerAdded():
@@ -191,7 +208,7 @@ func (a *App) liveLoop(ctx context.Context, src *liveSource, v *liveView) error 
 				v.pending = nil
 			}
 			v.step(now)
-			frame := strings.Join(v.frame(w, h, now), "\x1b[K\r\n")
+			frame := strings.Join(v.dress(v.frame(w, h, now), w), "\x1b[K\r\n")
 			if frame != last {
 				// The two ?2026 marks ask the terminal to show the frame in one go, so nothing flickers.
 				io.WriteString(a.Out, "\x1b[?2026h\x1b[H"+frame+"\x1b[K\x1b[J\x1b[?2026l")
@@ -381,6 +398,28 @@ func thisComputer() string {
 	return "This computer"
 }
 
+// tcpdumpAt is only for a test build (-ldflags -X).
+var tcpdumpAt string
+
+func tcpdumpPath() string {
+	for _, p := range []string{tcpdumpAt, "/usr/sbin/tcpdump", "/usr/bin/tcpdump", "/sbin/tcpdump"} {
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	return ""
+}
+
+// captureArgs: address lookups and nothing else. Questions and answers: -v names the owner of each answer, which shows
+// where an address really points.
+func captureArgs() []string {
+	iface := "any"
+	if runtime.GOOS == "darwin" {
+		iface = "all" // includes tunnels, so it also works behind a VPN
+	}
+	return []string{"-l", "-n", "-p", "-v", "-i", iface, "port 53"}
+}
+
 func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
 	if _, on := filter.Active(); on && filter.Running() {
 		src, err := a.filterSource(ctx)
@@ -390,14 +429,12 @@ func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
 		if errors.Is(err, errNoPassword) {
 			return nil, err // asked once already
 		}
-	}
-	path := ""
-	for _, p := range []string{"/usr/sbin/tcpdump", "/usr/bin/tcpdump", "/sbin/tcpdump"} {
-		if _, err := os.Stat(p); err == nil {
-			path = p
-			break
+	} else if a.keepCounting(ctx) {
+		if src, err := a.counterSource(ctx); err == nil || errors.Is(err, errNoPassword) {
+			return src, err
 		}
 	}
+	path := tcpdumpPath()
 	if path == "" {
 		return nil, errors.New("tcpdump isn't installed. Install it (for example `sudo apt install tcpdump`), or give a DNS log: `privatize live <log-file>`")
 	}
@@ -416,12 +453,7 @@ func (a *App) captureSource(ctx context.Context) (*liveSource, error) {
 			return nil, errors.New("it can't see lookups without an administrator's password. `privatize live --demo` shows how it looks")
 		}
 	}
-	iface := "any"
-	if runtime.GOOS == "darwin" {
-		iface = "all" // includes tunnels, so it also works behind a VPN
-	}
-	// Questions and answers: -v names the owner of each answer, which shows where an address really points.
-	out, stop, exited, err := startCapture(path, "-l", "-n", "-p", "-v", "-i", iface, "port 53")
+	out, stop, exited, err := startCapture(path, captureArgs()...)
 	if err != nil {
 		return nil, err
 	}
