@@ -33,6 +33,7 @@ type Status struct {
 	Lookups   int64    `json:"lookups"`
 	Blocked   int64    `json:"blocked"`
 	Failures  int64    `json:"failures"`
+	Hours     []int64  `json:"hours,omitempty"` // blocked in each hour of the day, 24 of them
 	Rules     int      `json:"rules"`
 	Scams     int      `json:"scams"`
 	Learned   int      `json:"learned"`

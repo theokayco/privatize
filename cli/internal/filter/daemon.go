@@ -187,15 +187,20 @@ func Run(ctx context.Context, o RunOptions) error {
 	started := time.Now()
 	day := started.Format("2006-01-02")
 	var base [3]int64 // counts at the start of the day
+	hours, counted := make([]int64, 24), int64(0)
 	writeStatus := func() {
 		now := time.Now()
 		if d := now.Format("2006-01-02"); d != day {
 			day = d
 			base = [3]int64{srv.Lookups.Load(), srv.Blocked.Load(), srv.Failures.Load()}
+			hours, counted = make([]int64, 24), base[1]
 		}
+		blocked := srv.Blocked.Load()
+		hours[now.Hour()] += blocked - counted
+		counted = blocked
 		r := srv.Rules()
 		saveStatus(Status{Version: o.Version, Started: started.Unix(), Updated: now.Unix(), Day: day,
-			Lookups: srv.Lookups.Load() - base[0], Blocked: srv.Blocked.Load() - base[1], Failures: srv.Failures.Load() - base[2],
+			Lookups: srv.Lookups.Load() - base[0], Blocked: blocked - base[1], Hours: hours, Failures: srv.Failures.Load() - base[2],
 			Rules: r.Size(), Scams: r.Count(WhyScam), Learned: len(r.learned), Upstreams: ups.get()})
 	}
 	writeStatus()

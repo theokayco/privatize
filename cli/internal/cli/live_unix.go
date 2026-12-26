@@ -131,6 +131,18 @@ func rawKeys() (func(), error) {
 	return func() { stty(saved) }, nil
 }
 
+// rawScreen is rawKeys with a read that gives up after a tenth of a second, so the menu screen can move.
+func rawScreen() (func(), error) {
+	saved, err := stty("-g")
+	if err != nil {
+		return nil, err
+	}
+	if _, err := stty("-icanon", "-echo", "-isig", "min", "0", "time", "1"); err != nil {
+		return nil, err
+	}
+	return func() { stty(saved) }, nil
+}
+
 // runElevated runs privatize itself through sudo, by its full path (sudo doesn't look in the person's own folders).
 // The password prompt is sudo's; privatize never sees it. ran is false when privatize is already root.
 func runElevated(ctx context.Context, out io.Writer, args []string) (code int, ran bool) {

@@ -31,7 +31,9 @@ type homeState struct {
 	plan     string
 	blocking bool
 	names    int
-	app      bool // the Privatize app blocks
+	app      bool           // the Privatize app blocks
+	stats    *filter.Status // the filter's counts for today, when it blocks
+	since    int64          // when blocking was turned on, Unix seconds
 }
 
 // keyReader is the menu's view of the keyboard; prompts read whole lines from the same reader.
@@ -51,7 +53,10 @@ func (a *App) home() int {
 	}
 	for {
 		st := a.homeState()
-		choice := a.menu(a.homeHeader(st), a.homeItems(st))
+		choice, ok := a.screenMenu(st, a.homeItems(st))
+		if !ok {
+			choice = a.menu(a.homeHeader(st), a.homeItems(st))
+		}
 		if choice == "quit" {
 			return ExitOK
 		}
@@ -71,21 +76,25 @@ func (a *App) openLive() int {
 
 // welcome is the first screen on a computer that isn't signed in. Signing in is offered, never required.
 func (a *App) welcome() (quit bool) {
-	var header []string
-	if a.cardFits() {
-		header = a.cardHeader([][2]string{{a.bold("Welcome") + a.dim(" · See and block the data collectors on this computer"), ""}})
-	} else {
-		header = a.box([]string{
-			a.accent("◉") + " " + a.bold("Welcome to Privatize"),
-			"",
-			a.dim("  See and block the data collectors on this computer."),
-		})
-	}
-	choice := a.menu(header, []homeItem{
-		{"app", "Use Pro from the app", "Link it with your phone, no account"},
+	items := []homeItem{
+		{"link", "Use Pro from the app", "Link it with your phone, no account"},
 		{"email", "Sign in with email", "In your browser"},
 		{"skip", "Skip for now", "Everything free works without signing in"},
-	})
+	}
+	choice, ok := a.screenMenu(a.homeState(), items)
+	if !ok {
+		var header []string
+		if a.cardFits() {
+			header = a.cardHeader([][2]string{{a.bold("Welcome") + a.dim(" · See and block the data collectors on this computer"), ""}})
+		} else {
+			header = a.box([]string{
+				a.accent("◉") + " " + a.bold("Welcome to Privatize"),
+				"",
+				a.dim("  See and block the data collectors on this computer."),
+			})
+		}
+		choice = a.menu(header, items)
+	}
 	if c, err := config.Load(); err == nil {
 		c.Welcomed = true
 		_ = config.Save(c)
@@ -93,7 +102,7 @@ func (a *App) welcome() (quit bool) {
 	switch choice {
 	case "quit":
 		return true
-	case "app":
+	case "link":
 		a.signIn(loginQR)
 	case "email":
 		a.signIn(loginBrowser)
@@ -131,6 +140,12 @@ func (a *App) homeState() homeState {
 	if a.HostsFile == "" {
 		if on, entries, ok := filterBlocking(); ok {
 			s.blocking, s.names = on, entries
+			if c, got := filter.LoadStatus(); got && on {
+				s.stats = &c
+			}
+			if f, got := filter.LoadState(); got {
+				s.since = f.On
+			}
 			return s
 		}
 	}
@@ -273,13 +288,18 @@ func (a *App) homeDo(choice string, st homeState) {
 		}
 	case "plan":
 		if st.key == "" {
-			fmt.Fprintln(a.Out)
-			switch a.menu(nil, []homeItem{
-				{"app", "Use Pro from the app", "Link this computer with your phone"},
+			items := []homeItem{
+				{"link", "Use Pro from the app", "Link this computer with your phone"},
 				{"email", "Sign in with email", "In your browser"},
 				{"back", "Back", ""},
-			}) {
-			case "app":
+			}
+			choice, ok := a.screenMenu(st, items)
+			if !ok {
+				fmt.Fprintln(a.Out)
+				choice = a.menu(nil, items)
+			}
+			switch choice {
+			case "link":
 				a.signIn(loginQR)
 			case "email":
 				a.signIn(loginBrowser)

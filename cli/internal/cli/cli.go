@@ -55,9 +55,11 @@ type App struct {
 
 	// For the menu that plain `privatize` opens; tests set these.
 	HostsFile string                          // the hosts file the menu reads and changes (default: the system's)
+	art       bool                            // the menu's own font is there, so it can show artwork
 	Raw       func() (func(), error)          // reads keys one at a time; returns what puts the terminal back
 	Elevate   func(args []string) (int, bool) // runs a command as an administrator; false when it didn't run
 	Width     int                             // the terminal's width, when not the real one
+	Height    int                             // and its height
 	keys      *bufio.Reader
 	blockSeen *blockSeen
 	logoShown bool          // the wordmark was shown this run
@@ -397,7 +399,7 @@ func visibleLen(s string) int {
 		switch {
 		case r == '\x1b':
 			esc = true
-		case esc && r == 'm':
+		case esc && (r == 'm' || r == 'G'):
 			esc = false
 		case !esc:
 			n++

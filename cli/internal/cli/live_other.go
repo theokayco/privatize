@@ -14,6 +14,7 @@ const liveSupported = false
 var errNoLive = errors.New("not supported here")
 
 func rawTerminal() (func(), error)    { return nil, errNoLive }
+func rawScreen() (func(), error)      { return nil, errNoLive }
 func terminalSize() (int, int)        { return 80, 24 }
 func sudoLogin(context.Context) error { return errNoLive }
 

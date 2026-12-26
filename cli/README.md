@@ -136,6 +136,9 @@ List 2026-12-14 · read offline, nothing was sent.
 below. Every command takes `--help`. Most take `--json` for output a program can read. Flags can go before or after
 file names.
 
+In Apple's Terminal the menu's artwork is a small font, `~/Library/Fonts/Privatize Art.ttf`, added the first time the
+menu opens. `PRIVATIZE_NO_ART=1` does without it, and deleting the file removes it.
+
 ### Free, offline, no account
 
 | Command | What it does |

@@ -2,6 +2,24 @@
 
 All notable changes to the Privatize CLI. Dates are UTC.
 
+## 1.9.0
+
+A new menu.
+
+- `privatize` on its own opens as a full screen, drawn like the panel on privatize.net: the swirl beside the name, whether
+  blocking is on, the menu, and one big number with the figures behind it. It needs 64 columns by 21 rows; a smaller
+  window shows the menu as before. Leaving it puts the terminal back as it was.
+- In Apple's Terminal the name, the digits, the swirl and the icons are smooth artwork. For that, privatize adds one small
+  font, `~/Library/Fonts/Privatize Art.ttf`, the first time the menu opens, and says so. To do without it, set
+  `PRIVATIZE_NO_ART=1`; to remove it, delete the file. In other terminals, and over ssh, the menu is drawn in dots.
+- With blocking on by privatize's own filter, it shows today's counts, what was blocked hour by hour and, while the menu
+  is open, the addresses being blocked. The filter keeps the hourly numbers with its other counts, on this computer:
+  numbers only, never addresses. If blocking was already on, `privatize block update` starts them. With the Privatize app
+  blocking, the app's own counts stay in the app, and the menu shows what's on the list. Press w for live numbers there:
+  it asks for your password, as `privatize live` does, and counts from then until you leave the menu.
+- The light on it moves a little and rests after a minute. It's still with `PRIVATIZE_NO_MOTION=1`, and over ssh.
+- Arrow keys, Enter, numbers and q work as before, and so do `NO_COLOR` and `--no-color`.
+
 ## 1.8.2
 
 A new wordmark.
