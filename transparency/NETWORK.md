@@ -3,10 +3,10 @@
 This page lists every connection the Privatize apps open on their own, on iPhone, Mac and Android: where it goes,
 when, what it sends, what it doesn't, why, and how to turn it off.
 
-We wrote it by reading the apps' source code, not from memory. It describes the **iPhone app 1.1.4** (build 338,
-the release that adds Pro), the **Mac app** built from the same code, and **Android 1.1.1**. We update this page with
-each release that changes anything on it; the [history](#history) at the end says what changed. If you find a connection that isn't here, that's a bug in this
-page or in the app: please [tell us](SECURITY.md).
+We wrote it by reading the apps' source code, not from memory. It describes the **iPhone app 1.1.5** (build 347),
+the **Mac app** built from the same code, and **Android 1.1.5** (build 70, from Google Play). We update this page with
+each release that changes anything on it; the [history](#history) at the end says what changed. If you find a
+connection that isn't here, that's a bug in this page or in the app: please [tell us](SECURITY.md).
 
 [How to check all of this yourself](VERIFY.md).
 
@@ -20,18 +20,19 @@ page or in the app: please [tell us](SECURITY.md).
 | 4 | `privatizeapp.com/api/feedback` | Feedback you send | Only when you tap Send | iPhone, Mac | Don't send feedback |
 | 5 | `itunes.apple.com` and `*.mzstatic.com` (Apple) | App names and icons on the Apps page | Only if you switch it on | iPhone | Apps page: "Show app names and icons" |
 | 6 | Any list address you add | Extra blocklists you chose | When added, then weekly | iPhone, Mac | Remove the list |
-| 7 | `captive.apple.com` (Apple) | Go fully offline's "Test it" | Only when you tap it | iPhone | Don't tap it |
-| 8 | Apple's services: App Store, iCloud, push | Buying Pro, syncing your list (optional), the Dynamic Island card | See below | iPhone, Mac | See below |
+| 7 | `captive.apple.com` (Apple); on Android `connectivitycheck.gstatic.com` (Google) | Go fully offline's "Test it" | Only when you tap it | iPhone, Android | Don't tap it |
+| 8 | Apple's services: App Store, iCloud, push, maps, age range | Buying Pro, syncing your list (optional), the Dynamic Island card, the photo map, age laws | See below | iPhone, Mac | See below |
+| 9 | `api.privatize.net` | Linked Computers: using Pro on your computer | With Pro: when you use Linked Computers, then about once a day once a computer is linked | iPhone | Don't link a computer |
 
 Nothing else. There is no analytics, no crash reporting service, no advertising, no account and no sign-in. The
 iPhone and Mac apps contain no third-party code. The Android app is built with Google's Flutter toolkit and has no
 third-party code that uses the network.
 
-**What every request carries.** On iPhone and Mac, every request Privatize makes uses one setup: a fixed
-`User-Agent: Privatize`, `Accept-Language: en`, no cookies, no cache. So it doesn't name your iPhone model, your
-iOS version or your languages. On Android, DNS-over-HTTPS requests carry the same fixed label; see the
-[known gap](#known-gaps) for Android's list check. Like any connection on the internet, each one shows your IP
-address to the server it reaches.
+**What every request carries.** On iPhone and Mac, every request Privatize makes, except those for Linked Computers
+(call 9, see the [known gap](#known-gaps)), uses one setup: a fixed `User-Agent: Privatize`, `Accept-Language: en`, no
+cookies, no cache. So it doesn't name your iPhone model, your iOS version or your languages. On Android, encrypted
+lookups and the list check carry the same fixed label and no language. Like any connection on the internet, each one
+shows your IP address to the server it reaches.
 
 ## How the VPN works
 
@@ -48,9 +49,9 @@ Privatize's VPN runs entirely on your device. It isn't connected to any server o
 - **The side-door guard** (iPhone and Mac Settings, Android too). Some apps skip the phone's lookups and ask a public
   DNS service directly. With the guard on, the well-known addresses of those services are routed into the VPN too,
   so those lookups are seen and handled the same way. Nothing extra leaves the device.
-- **Ghost mode.** Every connection is routed into the VPN and dropped there. Nothing is forwarded, and Privatize
-  makes none of its own requests either: no list checks, no Pro updates. iOS still lets a few of its own services
-  go round any VPN.
+- **Ghost mode** (iPhone, Mac and Android). Every connection is routed into the VPN and dropped there. Nothing is
+  forwarded, and Privatize makes none of its own requests either: no list checks, no Pro updates. iOS still lets a few
+  of its own services go round any VPN.
 - **Privatize's own requests** (the encrypted lookups, list checks) leave from the VPN itself, outside the tunnel,
   so they can't loop back into it.
 
@@ -71,6 +72,9 @@ Privatize's VPN runs entirely on your device. It isn't connected to any server o
 POST with `Content-Type: application/dns-message` and the fixed `User-Agent: Privatize`. The service sees your IP
 address, as any DNS service does, including the one your network uses when Privatize is off.
 
+**One lookup of our own.** When you let a blocked site through, Privatize looks up that site's address, a few times if
+needed, until it's answered, so it can tell you the site opens now (iPhone). It's the same lookup your browser makes.
+
 **What is not sent.** Anything else: not which app asked, not the blocked lookups, not your history, not a device
 identifier.
 
@@ -83,12 +87,14 @@ encrypted, and stops saying so for ten minutes after any plain lookup. "Your net
 **Why.** Something has to answer the lookups that aren't blocked, or nothing would load.
 
 **Turn it off.** Turn Privatize off (lookups then go wherever they went before). Change the service in Settings ›
-Advanced › DNS service on iPhone, on the Blocker page on Mac, or in Settings on Android.
+Advanced › DNS service on iPhone, on the Blocker page on Mac, or in Settings › Advanced on
+Android.
 
 ## 2. Weekly list check: `privatizeapp.com/blocklist/`
 
 **When.** iPhone and Mac: when you open the app, if a week has passed since the last check, or when you tap "Check
-for new lists now". Android: in the background while protection is on, if a week has passed, or from Settings.
+for new lists now". Android: when you open the app or in the background while protection is on, if a week has passed,
+or when you tap "Check for new lists now".
 
 **What is fetched.** First a small signed file, then the lists only if they are newer than the ones you have:
 
@@ -134,7 +140,7 @@ updated. An older signed file can't lower that again.
 **Why.** New data collectors and scam sites appear every week. App updates are slower.
 
 **Turn it off.** iPhone: Settings › Advanced › "Update block lists automatically". Mac: the same switch, in Settings.
-Android: Settings, "Update automatically" under the lists. With it off, the app uses the lists it shipped with until
+Android: Settings › Advanced › "Update block lists automatically". With it off, the app uses the lists it shipped with until
 you tap "Check for new lists now".
 
 ## 3. Pro on iPhone: `threats.privatize.app`
@@ -225,22 +231,34 @@ accepted, and a list over 20 MB is refused.
 
 **Turn it off.** Remove the list.
 
-## 7. "Test it" in Go fully offline (iPhone)
+## 7. "Test it" in Go fully offline (iPhone, Android)
 
 **When.** Only when you tap Test it, while Ghost mode is on.
 
-**What it does.** Tries to open one TCP connection to `captive.apple.com` on port 80, the address iPhones use to
-check they're online, and closes it. It sends nothing over it. If it gets through, Apple sees your IP address.
+**What it does.** Tries to open one TCP connection on port 80, and closes it: on iPhone to `captive.apple.com`, on
+Android to `connectivitycheck.gstatic.com`, the addresses those phones use to check they're online. It sends nothing
+over it. If it gets through, Apple (or Google, on Android) sees your IP address.
 
 **Why.** To show you whether anything can still get out.
 
 ## 8. Apple's services
 
-These go to Apple, under Apple's terms and privacy policy. We receive nothing from them about you.
+These go to Apple, under Apple's terms and privacy policy. What we receive from Apple is said below.
 
-- **App Store (StoreKit), iPhone.** When you open the Pro page, iOS fetches Pro's prices from the App Store. Buying,
-  restoring purchases ("Restore") and renewals go through Apple. iOS tells Privatize on the device whether you have
-  Pro. We get sales totals from Apple, never your name, email, Apple Account or card.
+- **App Store (StoreKit), iPhone.** When you open the Pro page, and when the app checks a plan you have, iOS fetches
+  Pro's prices from the App Store. Buying, restoring purchases ("Restore") and renewals go through Apple. iOS tells
+  Privatize on the device whether you have Pro. We get sales totals from Apple.
+- **Apple's notices about Pro plans.** This isn't a connection your phone makes, but you should know about it. Since 21
+  December 2026, when a Pro plan is bought, renews, ends or is refunded, Apple's server tells ours (`api.privatize.net`).
+  The notice holds the purchase's transaction IDs, the plan, its dates, the price and currency, and which country's App
+  Store it was. It doesn't hold your name, email, Apple Account or card. If you haven't linked a computer, our server
+  doesn't keep the notice. If you have, it uses it to move your plan's end date (call 9).
+- **Your age range, iPhone and Mac.** Only where a law requires apps to ask (Texas now, more states in 2027), Privatize
+  asks the App Store for your age range when it opens. Apple answers with a range, never a birthday. The answer stays on
+  the device, is never saved, and never reaches us. Where the law requires it, iPhone also shows Apple's notice about Pro.
+- **The photo map, iPhone and Mac.** If you let Checkup count your photos, it can show where they were taken. The map is
+  Apple Maps, which downloads map pictures for the area shown, so Apple can tell which area that is. The photos and their
+  places aren't sent to us.
 - **Ratings prompt, iPhone.** Privatize may ask iOS to show Apple's "rate this app" prompt. iOS decides whether to
   show it and handles any rating.
 - **iCloud key-value storage, iPhone and Mac.** Only if you switch on "Sync your list with iCloud" (off by default).
@@ -251,6 +269,41 @@ These go to Apple, under Apple's terms and privacy policy. We receive nothing fr
   hears from a phone, and the card draws today's numbers from the phone itself.
 - **Notifications** (weekly summary, blocked-site popups, Pro alerts) are made on the device. They don't use a push
   service.
+
+## 9. Linked Computers (iPhone): `api.privatize.net`
+
+New in iPhone 1.1.5. Pro on iPhone includes the paid plan of our [command-line tool](https://privatize.net), so a
+computer can use your plan without an account. This is the only call that sends us something about a purchase.
+
+**When.** Only on iPhone, only with Privatize Pro:
+
+- when you open the Linked Computers page, to show which computers are linked, even if none are yet
+- when you scan or type a computer's code, and when you tap Connect, Not me or Unlink
+- once a computer is linked from this phone, about once a day when the app checks your plan, so a renewal reaches it
+
+**What is sent.** An HTTPS POST of JSON:
+
+- `signed_transaction`: Apple's signed proof of your Pro plan, exactly as iOS gives it to the app. It holds the
+  purchase's transaction IDs, the plan, its dates, the price and currency, which country's App Store it was, whether it
+  came through Family Sharing, and a code Apple uses to tie the proof to the device, which we don't use.
+- `code`: the code the computer shows, while you're linking it.
+- `id`: which computer to unlink, when you tap Unlink.
+
+"Not me" sends only the code. These requests don't carry the fixed label; see the [known gap](#known-gaps).
+
+**What is not sent.** Your name, email, Apple Account, activity log, lists or anything your phone looked up. The camera
+picture stays on the phone.
+
+**What we keep.** Only if you link a computer: the plan's first transaction ID, its end date and, if it's refunded,
+when. For each computer: a name such as "Mac" or "Windows PC" (or one you type), when it was linked and the last day it
+was used. We don't keep the rest of the proof. The plan's ID and dates, and the computers' sign-ins, are deleted 30 days after the plan ends or is
+refunded. Opening the page without linking keeps nothing. To stop floods we count requests under a scrambled form of the
+network address for ten minutes. Cloudflare, our host, sees your IP address.
+
+**Why.** So the computer gets Pro, and loses it when the plan ends.
+
+**Turn it off.** Don't open Linked Computers. If you've linked one, tap Unlink. After that the phone may still send the
+proof about once a day while you have Pro.
 
 ## Links you open
 
@@ -267,20 +320,25 @@ The notes stay on the Mac.
 
 We'd rather tell you than have you find it.
 
-- **Android's weekly list check sends Android's standard label.** On iPhone and Mac every request carries the fixed
-  label `Privatize`. On Android, the list check (call 2) doesn't set one yet, so Android adds its own, which names
-  the Android version and the phone model (for example `Dalvik/2.1.0 (Linux; U; Android 15; Pixel 8 Build/…)`).
-  Android's DNS-over-HTTPS requests already send only `Privatize`. Fixing the list check is on our list.
-- **The privacy policy doesn't describe Android yet.** It covers iPhone and Mac. Android's network behaviour is the
-  same as the iPhone's apart from what this page notes.
+- **Linked Computers doesn't use the fixed label.** The requests in call 9 carry Apple's standard label instead: the
+  app's name and build number, and the version of iOS's networking code, which points to your iOS version. They also
+  carry your iPhone's preferred languages. Our server doesn't read or keep either.
+- **Older Android versions name the phone.** In Android 1.1.2 and earlier, the weekly list check carries Android's
+  standard label, which names the Android version and the phone model (for example
+  `Dalvik/2.1.0 (Linux; U; Android 15; Pixel 8 Build/…)`). Later versions send only `Privatize`.
 
 ## What this page doesn't cover
 
-- Windows editions (not released yet).
+- Windows editions (not released yet), and Privatize Pro on Android (not released yet).
 - What iOS, macOS or Android do on their own (software updates, Apple's or Google's own checks). Some of Apple's
   services go round any VPN by design.
-- The developer API at `api.privatize.net`, which the apps don't use. See [DEVELOPER-PLATFORM.md](DEVELOPER-PLATFORM.md).
+- The rest of the developer API at `api.privatize.net`, which the apps use only for Linked Computers. See
+  [DEVELOPER-PLATFORM.md](DEVELOPER-PLATFORM.md).
 
 ## History
 
+- **2026-12-29**: for iPhone 1.1.5 (347) and Android 1.1.5 (70). Added Linked Computers (call 9), Android's "Test it",
+  and three things the first version left out: Apple's notices about Pro plans, the age range, and the photo map's
+  pictures. Added that Linked Computers doesn't use the fixed label. Android's list check now sends only `Privatize`, and
+  the privacy policy now covers Android, so those two gaps came out.
 - **2026-12-20**: first version, for iPhone and Mac 1.1.4 (338) and Android 1.1.1.

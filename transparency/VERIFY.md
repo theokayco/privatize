@@ -21,10 +21,11 @@ and, with Pro, `threats.privatize.app` once an hour. Nothing else from Privatize
 | `threats.privatize.app` `GET /threats.json`, `/premium.json` and their `.sig` | 3 | About once an hour, iPhone with Pro only |
 | `privatizeapp.com` `POST /api/feedback` | 4 | Only when you tap Send |
 | `itunes.apple.com/lookup?bundleId=…` | 5 | Only with "Show app names and icons" on |
+| `api.privatize.net` `POST /v1/app/…` | 9 | Only with Pro: when you use Linked Computers, then about once a day once a computer is linked |
 | A lookup answered "no such domain" by the phone itself | Blocking | Blocked lookups never leave the device: you won't see them on the network at all |
 
 Everything Privatize sends from iPhone or Mac carries `User-Agent: Privatize` and `Accept-Language: en`, and no
-cookies. On Android, the weekly list check is the one exception (see NETWORK.md, [Known gaps](NETWORK.md#known-gaps)).
+cookies. Linked Computers on iPhone is the one exception (see NETWORK.md, [Known gaps](NETWORK.md#known-gaps)).
 
 ## 1. Watch web requests with a proxy
 
@@ -42,7 +43,7 @@ The steps are much the same:
 3. In Safari on the iPhone, open the certificate page the proxy names (Proxyman: `http://proxy.man/ssl`; Charles:
    `chls.pro/ssl`) and install the profile in Settings › General › VPN & Device Management.
 4. Settings › General › About › Certificate Trust Settings: switch on full trust for that certificate.
-5. Add `privatizeapp.com`, `threats.privatize.app`, `itunes.apple.com` and `1.1.1.1` to the proxy's HTTPS reading list
+5. Add `privatizeapp.com`, `threats.privatize.app`, `api.privatize.net`, `itunes.apple.com` and `1.1.1.1` to the proxy's HTTPS reading list
    (Proxyman: "Enable only this domain"; Charles: Proxy › SSL Proxying Settings).
 6. Open Privatize and use it as usual. To make a weekly check happen now: Settings › Advanced › "Check for new lists now".
 7. Look at each request's headers and body. You should find only what NETWORK.md describes.
@@ -56,7 +57,7 @@ When you're done: turn the Wi-Fi proxy off, and delete the profile.
 3. On the iPhone, set the Wi-Fi proxy to your computer's address and port 8080 (step 2 above).
 4. In Safari on the iPhone, open `http://mitm.it`, install the iOS profile, and switch on full trust for it (steps 3
    and 4 above).
-5. Use Privatize. Filter with `~d privatizeapp.com | ~d privatize.app | ~d 1.1.1.1`.
+5. Use Privatize. Filter with `~d privatizeapp.com | ~d privatize.app | ~d privatize.net | ~d 1.1.1.1`.
 
 To save everything to a file you can share: `mitmdump -w privatize.flows`.
 
