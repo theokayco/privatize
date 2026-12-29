@@ -249,10 +249,11 @@ These go to Apple, under Apple's terms and privacy policy. What we receive from 
   Pro's prices from the App Store. Buying, restoring purchases ("Restore") and renewals go through Apple. iOS tells
   Privatize on the device whether you have Pro. We get sales totals from Apple.
 - **Apple's notices about Pro plans.** This isn't a connection your phone makes, but you should know about it. Since 21
-  December 2026, when a Pro plan is bought, renews, ends or is refunded, Apple's server tells ours (`api.privatize.net`).
-  The notice holds the purchase's transaction IDs, the plan, its dates, the price and currency, and which country's App
-  Store it was. It doesn't hold your name, email, Apple Account or card. If you haven't linked a computer, our server
-  doesn't keep the notice. If you have, it uses it to move your plan's end date (call 9).
+  December 2026, when a Pro plan is bought, changes, renews, ends or is refunded, Apple's server tells ours
+  (`api.privatize.net`). The notice holds the purchase's transaction IDs, the plan and its dates, whether it will renew,
+  the price and currency, and which country's App Store it was. It doesn't hold your name, email, Apple Account or card.
+  If you haven't linked a computer, our server doesn't keep the notice. If you have, it uses it to move your plan's end
+  date (call 9).
 - **Your age range, iPhone and Mac.** Only where a law requires apps to ask (Texas now, more states in 2027), Privatize
   asks the App Store for your age range when it opens. Apple answers with a range, never a birthday. The answer stays on
   the device, is never saved, and never reaches us. Where the law requires it, iPhone also shows Apple's notice about Pro.
