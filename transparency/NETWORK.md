@@ -3,7 +3,7 @@
 This page lists every connection the Privatize apps open on their own, on iPhone, Mac and Android: where it goes,
 when, what it sends, what it doesn't, why, and how to turn it off.
 
-We wrote it by reading the apps' source code, not from memory. It describes the **iPhone app 1.1.5** (build 347),
+We wrote it by reading the apps' source code, not from memory. It describes the **iPhone app 1.1.6** (build 351),
 the **Mac app** built from the same code, and **Android 1.1.5** (build 70, from Google Play). We update this page with
 each release that changes anything on it; the [history](#history) at the end says what changed. If you find a
 connection that isn't here, that's a bug in this page or in the app: please [tell us](SECURITY.md).
@@ -28,11 +28,10 @@ Nothing else. There is no analytics, no crash reporting service, no advertising,
 iPhone and Mac apps contain no third-party code. The Android app is built with Google's Flutter toolkit and has no
 third-party code that uses the network.
 
-**What every request carries.** On iPhone and Mac, every request Privatize makes, except those for Linked Computers
-(call 9, see the [known gap](#known-gaps)), uses one setup: a fixed `User-Agent: Privatize`, `Accept-Language: en`, no
-cookies, no cache. So it doesn't name your iPhone model, your iOS version or your languages. On Android, encrypted
-lookups and the list check carry the same fixed label and no language. Like any connection on the internet, each one
-shows your IP address to the server it reaches.
+**What every request carries.** On iPhone and Mac, every request Privatize makes uses one setup: a fixed
+`User-Agent: Privatize`, `Accept-Language: en`, no cookies, no cache. So it doesn't name your iPhone model, your iOS
+version or your languages. On Android, encrypted lookups and the list check carry the same fixed label and no language.
+Like any connection on the internet, each one shows your IP address to the server it reaches.
 
 ## How the VPN works
 
@@ -290,7 +289,8 @@ computer can use your plan without an account. This is the only call that sends 
 - `code`: the code the computer shows, while you're linking it.
 - `id`: which computer to unlink, when you tap Unlink.
 
-"Not me" sends only the code. These requests don't carry the fixed label; see the [known gap](#known-gaps).
+"Not me" sends only the code. Since 1.1.6 these requests carry the fixed label too; 1.1.5 didn't, see the
+[known gap](#known-gaps).
 
 **What is not sent.** Your name, email, Apple Account, activity log, lists or anything your phone looked up. The camera
 picture stays on the phone.
@@ -321,9 +321,10 @@ The notes stay on the Mac.
 
 We'd rather tell you than have you find it.
 
-- **Linked Computers doesn't use the fixed label.** The requests in call 9 carry Apple's standard label instead: the
-  app's name and build number, and the version of iOS's networking code, which points to your iOS version. They also
-  carry your iPhone's preferred languages. Our server doesn't read or keep either.
+- **iPhone 1.1.5 names the iOS version to our server.** In 1.1.5, the requests in call 9 carry Apple's standard label:
+  the app's name and build number, and the version of iOS's networking code, which points to your iOS version. They
+  also carry your iPhone's preferred languages. Our server doesn't read or keep either. Later versions send only
+  `Privatize` and `en`.
 - **Older Android versions name the phone.** In Android 1.1.2 and earlier, the weekly list check carries Android's
   standard label, which names the Android version and the phone model (for example
   `Dalvik/2.1.0 (Linux; U; Android 15; Pixel 8 Build/…)`). Later versions send only `Privatize`.
@@ -338,6 +339,8 @@ We'd rather tell you than have you find it.
 
 ## History
 
+- **2026-12-30**: for iPhone 1.1.6 (351). Linked Computers (call 9) now carries the fixed label like every other request,
+  so that gap applies only to 1.1.5.
 - **2026-12-29**: for iPhone 1.1.5 (347) and Android 1.1.5 (70). Added Linked Computers (call 9), Android's "Test it",
   and three things the first version left out: Apple's notices about Pro plans, the age range, and the photo map's
   pictures. Added that Linked Computers doesn't use the fixed label. Android's list check now sends only `Privatize`, and

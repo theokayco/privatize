@@ -25,7 +25,8 @@ and, with Pro, `threats.privatize.app` once an hour. Nothing else from Privatize
 | A lookup answered "no such domain" by the phone itself | Blocking | Blocked lookups never leave the device: you won't see them on the network at all |
 
 Everything Privatize sends from iPhone or Mac carries `User-Agent: Privatize` and `Accept-Language: en`, and no
-cookies. Linked Computers on iPhone is the one exception (see NETWORK.md, [Known gaps](NETWORK.md#known-gaps)).
+cookies. In iPhone 1.1.5, Linked Computers was the one exception
+(see NETWORK.md, [Known gaps](NETWORK.md#known-gaps)).
 
 ## 1. Watch web requests with a proxy
 
