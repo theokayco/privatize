@@ -3,7 +3,7 @@
 This page lists every connection the Privatize apps open on their own, on iPhone, Mac and Android: where it goes,
 when, what it sends, what it doesn't, why, and how to turn it off.
 
-We wrote it by reading the apps' source code, not from memory. It describes the **iPhone app 1.1.6** (build 351),
+We wrote it by reading the apps' source code, not from memory. It describes the **iPhone app 1.1.7** (build 365),
 the **Mac app** built from the same code, and **Android 1.1.6** (build 120, from Google Play). We update this page with
 each release that changes anything on it; the [history](#history) at the end says what changed. If you find a
 connection that isn't here, that's a bug in this page or in the app: please [tell us](SECURITY.md).
@@ -75,6 +75,8 @@ address, as any DNS service does, including the one your network uses when Priva
 
 **One lookup of our own.** When you let a blocked site through, Privatize looks up that site's address, a few times if
 needed, until it's answered, so it can tell you the site opens now (iPhone). It's the same lookup your browser makes.
+Since 1.1.7, Pro can let a site through for an hour or until you turn it off. While a site is let through, Privatize
+looks it up again when the app starts fresh.
 
 **What is not sent.** Anything else: not which app asked, not the blocked lookups, not your history, not a device
 identifier.
@@ -372,6 +374,8 @@ We'd rather tell you than have you find it.
 
 ## History
 
+- **2026-12-31**: for iPhone 1.1.7 (365). No new connections. Added that a site you let through is looked up again when the
+  app starts fresh, because Pro can now let one through until you turn it off (call 1).
 - **2026-12-31**: for Android 1.1.6 (120), the first Android version with Privatize Pro. Added its hourly check (call 3),
   and buying Pro and the age range through Google Play (call 10).
 - **2026-12-30**: for iPhone 1.1.6 (351). Linked Computers (call 9) now carries the fixed label like every other request,
