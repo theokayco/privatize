@@ -4,7 +4,7 @@ This page lists every connection the Privatize apps open on their own, on iPhone
 when, what it sends, what it doesn't, why, and how to turn it off.
 
 We wrote it by reading the apps' source code, not from memory. It describes the **iPhone app 1.1.6** (build 351),
-the **Mac app** built from the same code, and **Android 1.1.5** (build 70, from Google Play). We update this page with
+the **Mac app** built from the same code, and **Android 1.1.6** (build 120, from Google Play). We update this page with
 each release that changes anything on it; the [history](#history) at the end says what changed. If you find a
 connection that isn't here, that's a bug in this page or in the app: please [tell us](SECURITY.md).
 
@@ -16,17 +16,19 @@ connection that isn't here, that's a bug in this page or in the app: please [tel
 |---|---|---|---|---|---|
 | 1 | Your DNS service: Cloudflare `1.1.1.1` (default), Quad9 `9.9.9.9` or Google `8.8.8.8`, or your network's own | Answers the lookups Privatize doesn't block, so the internet keeps working | Every lookup that isn't blocked, while Privatize is on | All | Turn Privatize off, or pick another service |
 | 2 | `privatizeapp.com/blocklist/` | Newer weekly lists | About once a week | All | Settings: "Update block lists automatically" |
-| 3 | `threats.privatize.app` | Pro: new scam sites and the Premium list | About once an hour, with Pro | iPhone | Turn off the Premium list or Malware and scams |
+| 3 | `threats.privatize.app` | Pro: new scam sites and the Premium list | About once an hour, with Pro | iPhone, Android | Turn off the Premium list or Malware and scams |
 | 4 | `privatizeapp.com/api/feedback` | Feedback you send | Only when you tap Send | iPhone, Mac | Don't send feedback |
 | 5 | `itunes.apple.com` and `*.mzstatic.com` (Apple) | App names and icons on the Apps page | Only if you switch it on | iPhone | Apps page: "Show app names and icons" |
 | 6 | Any list address you add | Extra blocklists you chose | When added, then weekly | iPhone, Mac | Remove the list |
 | 7 | `captive.apple.com` (Apple); on Android `connectivitycheck.gstatic.com` (Google) | Go fully offline's "Test it" | Only when you tap it | iPhone, Android | Don't tap it |
 | 8 | Apple's services: App Store, iCloud, push, maps, age range | Buying Pro, syncing your list (optional), the Dynamic Island card, the photo map, age laws | See below | iPhone, Mac | See below |
 | 9 | `api.privatize.net` | Linked Computers: using Pro on your computer | With Pro: when you use Linked Computers, then about once a day once a computer is linked | iPhone | Don't link a computer |
+| 10 | Google Play, through the Google Play app on your phone | Buying Pro, and age laws | See below | Android | See below |
 
 Nothing else. There is no analytics, no crash reporting service, no advertising, no account and no sign-in. The
-iPhone and Mac apps contain no third-party code. The Android app is built with Google's Flutter toolkit and has no
-third-party code that uses the network.
+iPhone and Mac apps contain no third-party code. The Android app is built with Google's Flutter toolkit. From 1.1.6 it also
+includes two of Google Play's libraries, for buying Pro and for age laws. They talk to the Google Play app on your
+phone (call 10).
 
 **What every request carries.** On iPhone and Mac, every request Privatize makes uses one setup: a fixed
 `User-Agent: Privatize`, `Accept-Language: en`, no cookies, no cache. So it doesn't name your iPhone model, your iOS
@@ -142,11 +144,15 @@ updated. An older signed file can't lower that again.
 Android: Settings › Advanced › "Update block lists automatically". With it off, the app uses the lists it shipped with until
 you tap "Check for new lists now".
 
-## 3. Pro on iPhone: `threats.privatize.app`
+## 3. Pro: `threats.privatize.app`
 
-**When.** Only on iPhone, only with Privatize Pro, only while the Premium list is on, only while at least one of
+**When, on iPhone.** Only with Privatize Pro, only while the Premium list is on, only while at least one of
 "Ads and data collectors" or "Malware and scams" is blocking, and never in Ghost mode. The VPN asks about once an
 hour. If the server doesn't answer, it waits an hour before asking again.
+
+**When, on Android** (1.1.6 or later). Only with Privatize Pro, only while both "Malware and scams" and "Premium scam
+list" are on: about once an hour while Privatize is on, when you open the app if an hour has passed, and once right
+away when Pro starts or you turn one of those switches on. If the server doesn't answer, it waits an hour too.
 
 **What is fetched.**
 
@@ -157,14 +163,18 @@ hour. If the server doesn't answer, it waits an hour before asking again.
 | `premium.json` + `premium.sig` | Signed description of the Premium list | Hourly |
 | `premium-collectors.txt`, `premium-threats.txt` | The Premium list's two parts, a few MB each | Only the part that changed, usually once a day |
 
+Android takes `threats.p256.sig` and `premium.p256.sig` instead of the `.sig` files, asks for both descriptions each time,
+and never fetches `premium-collectors.txt`: that half holds advertising companies, which an app from Google Play has to
+leave alone.
+
 **What is sent.** Plain HTTPS GETs with the fixed label. Nothing about you or your lookups, and nothing that says you
 have Pro: the files are the same for everyone. Cloudflare sees your IP address. We may count daily totals, as for
 the weekly check.
 
-**How it's checked.** Signed with the same Ed25519 key as the weekly lists, and marked `"kind": "threats"` or
-`"kind": "premium"`, so one signed file can't stand in for another. Each file must match its signed SHA-256 and line
+**How it's checked.** Signed with the same keys as the weekly lists (Ed25519 for iPhone, ECDSA P-256 for Android), and
+marked `"kind": "threats"` or `"kind": "premium"`, so one signed file can't stand in for another. Each file must match its signed SHA-256 and line
 count, stay under a fixed size, and be no older than 8 days (scam updates) or 14 days (Premium list), or it isn't
-used.
+used. On Android both limits are 14 days.
 
 **Sources.** The Premium list and scam updates are built from HaGeZi's DNS blocklists (Multi PRO and Threat
 Intelligence Feeds, GPL-3.0) and the Phishing Database (MIT). Their licences are at
@@ -172,8 +182,9 @@ Intelligence Feeds, GPL-3.0) and the Phishing Database (MIT). Their licences are
 
 **Why.** Scam sites live for hours or days. Weekly is too slow for them.
 
-**Turn it off.** Turn off the Premium list switch on the block lists page, or Malware and scams for the scam updates. It
-also stops when Pro ends.
+**Turn it off.** iPhone: turn off the Premium list switch on the block lists page, or Malware and scams for the scam
+updates. Android: turn off Premium scam list or Malware and scams in Settings; either one stops all of it. It also stops
+when Pro ends.
 
 ## 4. Feedback: `privatizeapp.com/api/feedback`
 
@@ -306,6 +317,28 @@ network address for ten minutes. Cloudflare, our host, sees your IP address.
 **Turn it off.** Don't open Linked Computers. If you've linked one, tap Unlink. After that the phone may still send the
 proof about once a day while you have Pro.
 
+## 10. Google Play (Android): buying Pro, and age laws
+
+New in Android 1.1.6. These go to Google, under Google's terms and
+[privacy policy](https://policies.google.com/privacy). Privatize doesn't connect to Google for them itself: it asks the
+Google Play app on your phone, and that app does the rest.
+
+- **Buying Pro.** Google Play is asked for the plans and prices when you open the Pro page. It shows its own buying
+  screen and takes the payment. Privatize also asks it which plan you have: when you open the app, when you tap Restore
+  Purchases, before it sells you a plan, and, if you've bought one, about twice a day while Privatize is on. The answer
+  stays on your phone. After you buy, it confirms the purchase to Google. The app sends us nothing about it.
+- **What Google gives us about an order.** This isn't a connection your phone makes, but you should know about it. As the
+  seller, we can see a record of each order in Google's console: an order number, the plan, the date, the price and tax,
+  any refund, and the buyer's country, state, city and postcode. It doesn't hold your name, email address or card number.
+- **Google's payment library** can report to Google about its own use. We removed the part that sends those reports, so
+  they have nowhere to go.
+- **Your age range.** Each time you open the app, it asks Google Play whether a law where you live makes apps ask for your
+  age (Texas now, California and Brazil from January 2027). Only then does it ask for your age range, never your birthday.
+  The answer is never saved, never reaches us, and is gone when the app closes. It decides one thing: whether Pro is
+  offered.
+
+**Turn it off.** You can't turn off the age law question, or the check for a plan. Neither tells us anything.
+
 ## Links you open
 
 Buttons such as Privacy Policy, Terms, Support, the Checkup guides and opt-out pages open in your browser. Those are
@@ -331,7 +364,7 @@ We'd rather tell you than have you find it.
 
 ## What this page doesn't cover
 
-- Windows editions (not released yet), and Privatize Pro on Android (not released yet).
+- Windows editions (not released yet).
 - What iOS, macOS or Android do on their own (software updates, Apple's or Google's own checks). Some of Apple's
   services go round any VPN by design.
 - The rest of the developer API at `api.privatize.net`, which the apps use only for Linked Computers. See
@@ -339,6 +372,8 @@ We'd rather tell you than have you find it.
 
 ## History
 
+- **2026-12-31**: for Android 1.1.6 (120), the first Android version with Privatize Pro. Added its hourly check (call 3),
+  and buying Pro and the age range through Google Play (call 10).
 - **2026-12-30**: for iPhone 1.1.6 (351). Linked Computers (call 9) now carries the fixed label like every other request,
   so that gap applies only to 1.1.5.
 - **2026-12-29**: for iPhone 1.1.5 (347) and Android 1.1.5 (70). Added Linked Computers (call 9), Android's "Test it",

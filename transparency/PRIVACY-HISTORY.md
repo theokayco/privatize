@@ -18,6 +18,7 @@ earlier drafts, and points out where the two differ.
 
 | Date | What changed | Changed what the app does? | Archived copy |
 |---|---|---|---|
+| 2026-12-31 | For Android 1.1.6, the first Android version with Privatize Pro. Added what Pro on Android checks for about once an hour; how buying it through Google Play works, and the order records Google gives us as the seller, which include the buyer's country, state, city and postcode but no name, email address or card number, and how long we keep them; and the age range the app asks Google Play for where a law requires it (sections 01, 09A, 12, 14, 17, 18). | Yes, on Android: the hourly check, with Pro; the questions to Google Play about your plan; and the age question | `policy-archive/2026-12-31.html` |
 | 2026-12-29 (third update) | Corrected what Apple sends us about Privatize Pro. The policy had said we receive only sales totals. Since 21 December 2026, Apple's server also tells ours when a Pro plan is bought, changes, renews, ends or is refunded, without a name, email address, Apple Account or card. We keep nothing from it unless you linked a computer (sections 01, 04, 10A, 12, 14, 17, 18). | No change in the app. The notices began on 21 December, and the policy should have said so then | `policy-archive/2026-12-29-3.html` |
 | 2026-12-29 (second update) | Corrected the policy to match the apps. Where the law would require a parent's consent to Privatize Pro, the iPhone app doesn't offer Pro on that account; the policy had said since 28 December that a parent could approve it (section 12). The Android section now describes Ghost mode, app names in the log and blocked-site notifications, says the full edition isn't offered for download yet, and says the weekly list check has sent only `Privatize` since Android 1.1.3 (sections 09A, 14). Said that the Android app is built with Google's Flutter toolkit (section 01). | No | `policy-archive/2026-12-29-2.html` |
 | 2026-12-29 | For iPhone 1.1.5: Linked Computers. If you link a computer to your Pro plan, the app sends us Apple's proof of the plan, and we keep its transaction ID and dates until 30 days after the plan ends or is refunded (sections 10A, 14, 17). | Yes, only if you link a computer | `policy-archive/2026-12-29.html` |
@@ -64,5 +65,5 @@ you before it happens.
 
 ## Sources
 
-- The live policy, read on 29 December 2026.
+- The live policy, read on 31 December 2026.
 - The website's own version history, where each version of the policy page is kept.

@@ -19,9 +19,10 @@ and without trusting us.
 
 While Privatize is on, the apps send the lookups they don't block to the DNS service you chose (Cloudflare's
 `1.1.1.1` unless you pick another), encrypted where the network allows. About once a week they check
-`privatizeapp.com` for newer lists, which are signed so nobody can swap them. With Pro on iPhone, they check
+`privatizeapp.com` for newer lists, which are signed so nobody can swap them. With Pro on iPhone or Android, they check
 `threats.privatize.app` about once an hour for new scam sites. Feedback goes out only when you tap Send. That's all,
-apart from optional features you switch on and Apple's own services, which [NETWORK.md](NETWORK.md) lists one by one.
+apart from optional features you switch on and Apple's and Google Play's own services, which
+[NETWORK.md](NETWORK.md) lists one by one.
 
 ## What's open and what isn't
 
